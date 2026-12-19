@@ -1,4 +1,14 @@
 {
+  "mode": "输入框提醒",
+  "warn": "提醒",
+  "off": "关闭",
+  "lead": "提前提醒",
+  "before": "提前 {n} 分钟",
+  "soon": "即将进入高峰",
+  "advance": "{time} 起 API 价格将翻倍。",
+  "advanceSchedule": "DeepSeek 高峰时段将于 {time} 开始。当前连接的价格尚未确认。",
+  "local": "设置仅保存在此 Harness 地址。",
+  "temporary": "无法保存，更改仅在当前窗口生效。",
   "meta": {
     "title": "高峰守卫",
     "description": "按本地时间查看 DeepSeek 官方 API 计费时段。此版本不会拦截请求。"

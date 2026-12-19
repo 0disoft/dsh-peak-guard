@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { runInNewContext } from 'node:vm'
-import { createElement } from 'react'
+import { createElement, Profiler } from 'react'
 import { act, create } from 'react-test-renderer'
 
 const require = createRequire(import.meta.url)
@@ -19,7 +19,7 @@ function store(value) {
   }
 }
 
-function fixture(active = 'ko') {
+function fixture(active = 'ko', count = 0, saved = null, failSave = false) {
   let now = Date.parse('2026-12-21T03:18:30Z')
   const timers = new Map()
   const win = new EventTarget()
@@ -33,9 +33,18 @@ function fixture(active = 'ko') {
     current: { provider, model: 'deepseek-flash' }, routable: true, pending: null,
   })
   const models = { a: store(selection()), b: store(selection('custom')) }
-  let plugin, Component
+  let plugin, Component, Panel, renders = 0
+  const ids = count ? Array.from({length: count}, (_, i) => 'session-' + i) : ['a', 'b']
+  if (count) for (const id of ids) models[id] = store(selection())
   const entries = new Map()
   Object.assign(win, {
+    localStorage: {
+      getItem: () => saved,
+      setItem: (_, value) => {
+        if (failSave) throw Error('Storage disabled')
+        saved = value
+      },
+    },
     __ModuleLoader__: { load: b => { plugin = b.factory(require) } },
     setTimeout: (fn, delay) => { timers.set(fn, delay); return fn },
     clearTimeout: fn => timers.delete(fn),
@@ -46,9 +55,10 @@ function fixture(active = 'ko') {
   })
   plugin.apply({
     slots: {
-      inject(name, fn) { if (name === 'conversation.input.right') fn() },
+      inject(name, fn) { if (name !== 'settings.section.icon') fn() },
       register(options, component) {
         if (options.name === 'conversation.input.right') Component = component
+        else if (options.name === 'settings.section') Panel = component
         else {
           assert.equal(options.name, 'conversation.input.placeholder')
           entries.set(options.select, component)
@@ -63,10 +73,39 @@ function fixture(active = 'ko') {
   const hint = sessionId => [...entries.keys()].map(fn => fn({ sessionId })).find(Boolean)
   let root
   act(() => {
-    root = create(['a', 'b'].map(sessionId => createElement(Component, { sessionId, key: sessionId })))
+    root = create(createElement(Profiler, { id: 'sessions', onRender: () => renders++ },
+      ids.map(sessionId => createElement(Component, { sessionId, key: sessionId }))))
   })
   return {
     timers, models, config, ns, selection, hint, official, entries,
+    renders: () => renders,
+    saved: () => saved,
+    panel() {
+      let view
+      act(() => { view = create(createElement(Panel)) })
+      const fields = () => view.root.findAllByType('select')
+      return {
+        fields,
+        change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
+        message: () => view.root.findByType('small').children.join(''),
+        close() { act(() => view.unmount()) },
+      }
+    },
+    visible(iso, visible) {
+      doc.hidden = !visible
+      now = Date.parse(iso)
+      act(() => doc.dispatchEvent(new Event('visibilitychange')))
+    },
+    sync(value) {
+      saved = value
+      act(() => win.dispatchEvent(Object.assign(new Event('storage'), { key: 'dsh-peak-guard.preferences.v1' })))
+    },
+    fire(iso) {
+      now = Date.parse(iso)
+      const [fn] = timers.keys()
+      timers.delete(fn)
+      act(fn)
+    },
     badges: () => root.root.findAll(n => !!n.props?.['data-peak-guard']).map(n => n.props),
     focus(iso) { now = Date.parse(iso); act(() => win.dispatchEvent(new Event('focus'))) },
     dispose() { act(() => root.unmount()) },
@@ -127,4 +166,78 @@ test('account uses a separate namespace and releases its placeholder on unmount'
   assert.match(f.hint('a'), /2 倍/)
   f.dispose()
   assert.equal(f.entries.size, 0)
+})
+
+for (const count of [1, 20]) test(count + ' sessions share one timer with settings and ignore unchanged snapshots', () => {
+  const f = fixture('ko', count)
+  const p = f.panel()
+  assert.equal(f.timers.size, 1)
+  assert.equal(f.badges().length, count)
+  const before = f.renders()
+  f.focus('2026-12-21T03:18:48Z')
+  assert.equal(f.renders(), before)
+  assert.deepEqual([...f.timers.values()], [12000])
+  f.visible('2026-12-21T03:18:49Z', false)
+  assert.equal(f.timers.size, 0)
+  f.visible('2026-12-21T04:30:00Z', true)
+  assert.equal(f.badges().length, 0)
+  assert.deepEqual([...f.timers.values()], [90 * 60000])
+  f.fire('2026-12-21T06:00:00Z')
+  assert.equal(f.badges().length, count)
+  p.change(0, 'off')
+  assert.equal(f.entries.size, 0)
+  assert.equal(p.fields()[1].props.disabled, true)
+  p.close()
+  assert.equal(f.timers.size, 0)
+  f.sync(null)
+  assert.equal(f.entries.size, count)
+  assert.equal(f.timers.size, 1)
+  f.dispose()
+  assert.equal(f.timers.size, 0)
+})
+
+for (const lead of [5, 10, 30]) test(lead + ' minute advance boundary, peak transition and persistence', () => {
+  const f = fixture()
+  f.focus('2026-12-21T00:00:00Z')
+  const p = f.panel()
+  assert.equal(p.fields()[1].props.value, 0)
+  p.change(1, String(lead))
+  assert.deepEqual([...f.timers.values()], [(60 - lead) * 60000])
+  const start = Date.parse('2026-12-21T01:00:00Z') - lead * 60000
+  f.fire(new Date(start - 1).toISOString())
+  assert.deepEqual([...f.timers.values()], [1])
+  assert.equal(f.entries.size, 0)
+  f.fire(new Date(start).toISOString())
+  assert.equal(f.badges()[0]['data-peak-guard'], 'advance')
+  assert.match(f.hint('a'), /부터/)
+  assert.ok(f.badges()[0]['aria-label'].includes(lead + '분 남음'))
+  f.fire('2026-12-21T01:00:00Z')
+  assert.equal(f.badges()[0]['data-peak-guard'], 'official')
+  p.change(0, 'off')
+  assert.equal(f.hint('a'), undefined)
+  p.close()
+  f.dispose()
+  const restored = fixture('ko', 1, f.saved())
+  const panel = restored.panel()
+  assert.equal(panel.fields()[0].props.value, 'off')
+  assert.equal(panel.fields()[1].props.value, lead)
+  panel.close()
+  restored.dispose()
+})
+
+test('malformed storage, failed writes, unverified address and calendar expiry', () => {
+  const f = fixture('en', 0, '{', true)
+  const p = f.panel()
+  p.change(1, '30')
+  assert.match(p.message(), /window only/)
+  f.focus('2026-12-21T00:45:00Z')
+  act(() => f.config.set(f.ns(undefined)))
+  assert.match(f.hint('a'), /unverified/)
+  assert.doesNotMatch(f.hint('a'), /2×/)
+  f.focus('2027-12-31T15:50:00Z')
+  assert.equal(f.entries.size, 0)
+  f.sync('{"enabled":"no","lead":45}')
+  assert.equal(p.fields()[1].props.value, 0)
+  p.close()
+  f.dispose()
 })

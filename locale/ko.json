@@ -1,4 +1,14 @@
 {
+  "mode": "입력창 경고",
+  "warn": "경고",
+  "off": "끔",
+  "lead": "사전 알림",
+  "before": "{n}분 전",
+  "soon": "피크 임박",
+  "advance": "{time}부터 API 요금이 2배가 됩니다.",
+  "advanceSchedule": "DeepSeek 피크 시간이 {time}에 시작됩니다. 현재 연결의 요금은 확인되지 않았습니다.",
+  "local": "이 하네스 주소에서만 설정이 저장됩니다.",
+  "temporary": "저장할 수 없어 현재 창에서만 적용됩니다.",
   "meta": {
     "title": "피크 가드",
     "description": "DeepSeek 공식 API 요금 시간대를 현지 시각으로 표시합니다. 이 버전에서는 요청을 차단하지 않습니다."

@@ -1,4 +1,6 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import { useCallback, useSyncExternalStore, type ComponentType } from 'react'
+import { useSchedule } from './client/clock.ts'
+import { leads, setPreference, usePreferences } from './client/settings.ts'
 import { evaluatePeak, formatLocal } from './shared/pricing.ts'
 import en from '../locale/en.json'
 import ko from '../locale/ko.json'
@@ -28,27 +30,10 @@ function language(host: Host['locale']) {
 }
 
 function Panel({ host }: { host: Host['locale'] }) {
-  const [revision, refresh] = useState(0)
-  const lang = language(host)
+  const lang = useSyncExternalStore(useCallback(cb => host.subscribe(cb), [host]), () => language(host), () => language(host))
+  const prefs = usePreferences()
   const t = { en, ko, zh }[lang]
-  const { state, reason, nextChange } = evaluatePeak(Date.now())
-  useEffect(() => {
-    const update = () => refresh(n => n + 1)
-    const unsubscribe = host.subscribe(update)
-    window.addEventListener('focus', update)
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      unsubscribe()
-      window.removeEventListener('focus', update)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [host])
-  useEffect(() => {
-    if (nextChange === null) return
-    // Re-arm on early wakeups or clock adjustments even if the boundary is unchanged.
-    const timer = window.setTimeout(() => refresh(n => n + 1), Math.max(1, nextChange - Date.now()))
-    return () => window.clearTimeout(timer)
-  }, [nextChange, revision])
+  const { state, reason, nextChange } = useSchedule()
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
   return <section lang={lang} style={{ padding: '12px 0', lineHeight: 1.6 }}>
@@ -56,6 +41,24 @@ function Panel({ host }: { host: Host['locale'] }) {
     <strong aria-live="polite">{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
     {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
     <p>{t.meta.description}</p>
+    <div style={{ display: 'grid', gap: 12, maxWidth: 480 }}>
+      <label style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        {t.mode}
+        <select value={prefs.enabled ? 'warn' : 'off'} onChange={e => setPreference({ enabled: e.target.value === 'warn' })}>
+          <option value="warn">{t.warn}</option><option value="off">{t.off}</option>
+        </select>
+      </label>
+      <label style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        {t.lead}
+        <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
+          const lead = leads.find(n => String(n) === e.target.value)
+          if (lead !== undefined) setPreference({ lead })
+        }}>
+          {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.off}</option>)}
+        </select>
+      </label>
+      <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
+    </div>
   </section>
 }
 

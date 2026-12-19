@@ -1,15 +1,23 @@
-# Peak Guard 0.2.0
+# Peak Guard 0.3.0
 
 Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
 
 공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. 주소가 확인되지 않으면 시간대만 안내합니다. 입력이나 API 호출을 차단하지 않습니다.
+
+## Warning preferences
+
+In **Settings → Peak Guard**, choose **Warn** (default) or **Off**. The schedule stays available when warnings are off. Advance notice defaults to off. Choose 5, 10 or 30 minutes for an amber reminder before each confirmed peak. The badge counts down to the start, then switches to the peak rate and time remaining. Unverified routes receive neutral schedule information only.
+
+Preferences are stored in local storage for this Harness origin and shared by tabs on that origin. A different browser profile, desktop installation or web port can have separate settings. If storage is unavailable, changes apply in memory for the current window. No system notification permission is needed.
+
+**설정 → 피크 가드**에서 입력창 경고를 끄거나 피크 시작 5·10·30분 전 알림을 선택할 수 있습니다. 공식 연결의 사전 알림은 노란색으로, 피크 시간은 붉은색으로 표시됩니다.
 
 ## Local installation
 
 Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.2.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.3.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 

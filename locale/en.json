@@ -1,4 +1,14 @@
 {
+  "mode": "Composer warnings",
+  "warn": "Warn",
+  "off": "Off",
+  "lead": "Advance notice",
+  "before": "{n} min before",
+  "soon": "Peak soon",
+  "advance": "API rates double at {time}.",
+  "advanceSchedule": "DeepSeek peak hours start at {time}. Pricing for this connection is unverified.",
+  "local": "Saved locally for this Harness address.",
+  "temporary": "Storage unavailable. Changes apply to this window only.",
   "meta": {
     "title": "Peak Guard",
     "description": "Check the official DeepSeek API pricing schedule in local time. This version does not block requests."
