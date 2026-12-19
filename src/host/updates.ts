@@ -3,7 +3,7 @@ import type { Grant, Snapshot } from '../shared/target.ts'
 
 function signature(data: Snapshot) {
   return JSON.stringify([data.generation, data.revision, data.mode, data.state, data.reason,
-    data.nextChange, data.actions, !!data.quota])
+    data.nextChange, data.actions, !!data.quota, data.revokeAll])
 }
 
 function index(data: Snapshot) {

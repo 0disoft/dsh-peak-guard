@@ -1,7 +1,7 @@
 import { cursor, merge, type Delta } from '../shared/updates.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
-import { providers, type Change, type SetQuota, type Provider, type Snapshot } from '../shared/target.ts'
+import { providers, type Mutation, type Provider, type Snapshot } from '../shared/target.ts'
 import { evaluatePeak } from '../shared/pricing.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
@@ -20,7 +20,7 @@ export function createClock(host: Host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
   let channel: BroadcastChannel | undefined
-  async function change(input: Change | SetQuota) {
+  async function change(input: Mutation) {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 5000)
     try {
@@ -42,6 +42,7 @@ export function createClock(host: Host) {
     if (next === reading) return
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (reading && next && zone === localZone && reading.data.generation === next.data.generation &&
+      reading.data.revokeAll === next.data.revokeAll &&
       reading.data.quota?.serial === next.data.quota?.serial &&
       reading.data.quota?.unavailable === next.data.quota?.unavailable &&
       reading.data.exceptions?.serial === next.data.exceptions?.serial &&

@@ -73,11 +73,17 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     AbortController, Event,
     fetch: async (_, init) => {
       if (init.method === 'POST') {
-        const { minutes, sessionId, provider, model, serial } = JSON.parse(init.body)
+        const { minutes, sessionId, provider, model, serial, revokeAll } = JSON.parse(init.body)
         assert.equal(init.headers['X-Peak-Guard'], '1')
         const extra = override.exceptions
         if (serial !== extra.serial) return { status: 409 }
         extra.serial++
+        if (revokeAll || minutes === 0) {
+          const keep = grant => !revokeAll && grant.sessionId !== sessionId
+          extra.grants = extra.grants.filter(keep)
+          if (extra.once) extra.once = extra.once.filter(keep)
+          return { status: 204 }
+        }
         if (minutes === 'once') {
           extra.once = [{ sessionId, provider, model, until: evaluatePeak(now).nextChange }]
           return { status: 204 }
@@ -184,6 +190,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        buttons: () => view.root.findAllByType('button'),
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
         message: () => view.root.findAllByType('small').find(n => n.props.role === 'status').children.join(''),
         checkbox: () => view.root.findByType('input').props,
@@ -715,4 +722,43 @@ test('an unchanged composer pins the latest serial on open and cannot replay sta
     assert.equal(exceptions.serial, 3)
     assert.match(f.hint('session-0'), /Next model call/)
   } finally { f.dispose() }
+})
+
+test('settings can manage approvals without the composer and invalidate stale confirmations', async () => {
+  const f = await fixture('en', 0, null, false, false, ['conversation.input.right'])
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const exceptions = { version: 1, serial: 1, grants: [{ ...approval, sessionId: 'timed-session' }],
+      once: [{ ...approval, sessionId: 'single-session' }] }
+    const click = label => act(async () => {
+      const button = panel.buttons().find(b => b.props['aria-label'] === label || b.children[0] === label)
+      assert.ok(button, label)
+      await button.props.onClick()
+    })
+    await f.response({ exceptions })
+    assert.match(panel.content(), /timed-session/)
+    assert.match(panel.content(), /single-session/)
+    assert.doesNotMatch(panel.content(), /Revoke all/)
+    await f.response({ exceptions, revokeAll: true })
+    assert.match(panel.content(), /Next model call only/)
+    assert.match(panel.content(), /Timed access/)
+    await click('Revoke all')
+    assert.match(panel.content(), /Revoke all 2 approvals/)
+    await click('Cancel')
+    assert.equal(exceptions.serial, 1)
+    await click('Revoke all')
+    exceptions.serial++
+    exceptions.grants.push({ ...approval, sessionId: 'new-session' })
+    await f.response({ exceptions, revokeAll: true })
+    assert.doesNotMatch(panel.content(), /Revoke all 3 approvals/)
+    await click('Revoke · timed-session')
+    assert.doesNotMatch(panel.content(), /timed-session/)
+    assert.match(panel.content(), /new-session/)
+    await click('Revoke all')
+    await click('Revoke all')
+    assert.match(panel.content(), /No current approvals/)
+    assert.deepEqual(exceptions.grants, [])
+    assert.deepEqual(exceptions.once, [])
+  } finally { panel.close(); f.dispose() }
 })

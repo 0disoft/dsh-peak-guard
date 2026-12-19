@@ -65,5 +65,12 @@
   "balance": "{n} of {max} shared calls left",
   "quotaError": "Exceptions paused. Check the profile quota record and host clock.",
   "paused": "Exceptions paused",
-  "empty": "Limit reached"
+  "empty": "Limit reached",
+  "approvals": "Session approvals",
+  "noApprovals": "No current approvals.",
+  "timed": "Timed access",
+  "expiresAt": "Expires at {time}",
+  "revokeHint": "Revocation applies across all windows in this profile. In-flight calls continue and spent quota stays spent.",
+  "revokeAll": "Revoke all",
+  "confirmAll": "Revoke all {n} approvals?"
 }

@@ -3,7 +3,7 @@ import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import type { Change, Policy, SetQuota, Snapshot } from '../shared/target.ts'
+import type { Mutation, Policy, Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -22,7 +22,7 @@ export interface WebScope {
 }
 
 
-async function parse(req: IncomingMessage): Promise<Change | SetQuota | undefined> {
+async function parse(req: IncomingMessage): Promise<Mutation | undefined> {
   const chunks: Buffer[] = []
   let size = 0
   try {
@@ -65,7 +65,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Type', 'application/json')
       const owner = () => active && peer?.principal.kind === 'owner' && !peer.signal?.aborted
-      let change: Change | SetQuota | undefined
+      let change: Mutation | undefined
       if (req.method === 'POST') {
         const site = req.headers['sec-fetch-site']
         if (!owner() || (site && site !== 'same-origin') || req.headers['x-peak-guard'] !== '1' ||
@@ -87,6 +87,23 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
           'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
         },
       }
+      if (change && 'revokeAll' in change) {
+        if (!live) { res.writeHead(403).end(); return }
+        if (change.revokeAll !== true || 'minutes' in change || 'nextLimit' in change) {
+          res.writeHead(400).end()
+          return
+        }
+        // Prune stale entries before comparing the exact list the owner confirmed.
+        const current = exceptions.project(live, revision, issuedAt)
+        if (mode !== 'enforce' || price.state !== 'peak' || change.peakEnd !== price.nextChange ||
+          change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
+          res.writeHead(409).end()
+          return
+        }
+        exceptions.invalidate()
+        res.writeHead(204).end()
+        return
+      }
       if (change && 'nextLimit' in change) {
         const status = !live || !quota ? 403 :
           change.generation !== generation || change.revision !== revision ? 409 :
@@ -96,13 +113,15 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       }
       if (live && quota) data.quota = quota.inspect(issuedAt)
       if (change) {
-        const status = !live ? 403 : data.actions[change.provider] !== 'deny' ? 409 :
+        const status = !live ? 403 : mode !== 'enforce' || price.state !== 'peak' ? 409 :
+          change.minutes !== 0 && data.actions[change.provider] !== 'deny' ? 409 :
           change.minutes !== 0 && data.quota?.remaining === 0 ? 409 :
           exceptions.change(change, live, generation, revision, issuedAt, price.nextChange)
         res.writeHead(status).end()
         return
       }
       if (live && mode === 'enforce' && price.state === 'peak') {
+        data.revokeAll = true
         data.exceptions = exceptions.project(live, revision, issuedAt)
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until)
       }

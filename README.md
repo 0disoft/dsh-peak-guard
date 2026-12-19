@@ -1,4 +1,4 @@
-# Peak Guard 1.4.0
+# Peak Guard 1.5.0
 
 DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
 
@@ -25,7 +25,7 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 ## Install or update
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.4.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.5.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -52,6 +52,14 @@ Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-
 ## Verification
 
 `npm test` runs type checking, compilation, migration checks, offline Harness adapter tests, browser component tests and a local market index round-trip. It never publishes the package. `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]` checks upstream source markers only. Validate the actual host and UI before expanding the supported version range.
+
+## Manage approvals in 1.5
+
+Open **Settings → Peak Guard → Session approvals** during peak enforcement to review this profile's pending single-use and timed approvals, even if the original composer is closed. Each entry shows the session ID, provider, model and local expiry. Entries are ordered by expiry. A listed approval is still subject to the shared quota and host checks.
+
+Choose **Revoke** beside an entry. For two or more approvals, **Revoke all** asks for confirmation. If another window changes the list, review it again. Revocation stops future use in all windows on this host. It leaves in-flight calls, spent quota and protection settings untouched.
+
+Only authenticated owners on writable profiles receive the list. Hosts supporting bulk revocation advertise `revokeAll: true` on the existing decision snapshot. The corresponding POST carries that flag, generation, revision, exception serial and peak end. The host checks the entire version before clearing both approval types in a single operation. Older hosts retain individual controls. No additional persistent data or migration is required.
 
 ## Session updates in 1.4
 

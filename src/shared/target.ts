@@ -12,15 +12,18 @@ export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
 export type Target = { sessionId: string; provider: Provider; model: string }
 export type Grant = Target & { until: number }
 export type Exceptions = { version: 1; serial: number; grants: Grant[]; once?: Grant[] }
-export type Change = Target & {
-  generation: string; revision: number; serial: number; peakEnd: number
+type ApprovalVersion = { generation: string; revision: number; serial: number; peakEnd: number }
+export type RevokeAll = ApprovalVersion & { revokeAll: true }
+export type Change = Target & ApprovalVersion & {
   minutes: 0 | 5 | 15 | 30 | 'peak' | 'once' // zero revokes
 }
 export type Quota = {
   serial: number; next: number; limit: number; remaining: number | null; unavailable?: boolean
 }
 export type SetQuota = { generation: string; revision: number; quotaSerial: number; nextLimit: number }
+export type Mutation = Change | SetQuota | RevokeAll
 export type Snapshot = Schedule & {
+  revokeAll?: true
   sequence?: number
   quota?: Quota
   exceptions?: Exceptions

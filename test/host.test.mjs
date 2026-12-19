@@ -486,3 +486,46 @@ test('owner projection follows issue, consumption, quota and revocation without 
   assert.equal(guest.exceptions, undefined)
   assert.equal(guest.delta, undefined)
 })
+
+test('profile revocation is owner-only, atomic across both kinds and never refunds calls', async t => {
+  const { call, input, configure, setTime, a, b, send, adapter, state } = await approvalFixture(t, temporaryProfile(t))
+  setTime(peak - 1)
+  assert.equal(await configure(3), 204)
+  setTime(peak)
+  assert.equal(await call(await input('peak')), 204)
+  await send(a)
+  const all = async () => {
+    const data = await call()
+    assert.equal(data.revokeAll, true)
+    return { generation: data.generation, revision: data.revision, serial: data.exceptions.serial,
+      peakEnd: data.nextChange, revokeAll: true }
+  }
+  const stale = await all()
+  assert.equal(await call({ ...await input('once'), sessionId: 'B' }), 204)
+  const confirmed = await all()
+  assert.equal(await call(stale), 409)
+  assert.equal(await call(confirmed, 'guest'), 403)
+  assert.equal(await call(confirmed, 'owner', 'cross-site'), 403)
+  assert.equal((await call(undefined, 'guest')).revokeAll, undefined)
+  state.writable = false
+  assert.equal(await call(confirmed), 403)
+  state.writable = true
+  for (const mismatch of [{ generation: 'other' }, { revision: 99 }, { peakEnd: standard + 1 }]) {
+    assert.equal(await call({ ...confirmed, ...mismatch }), 409)
+  }
+  assert.equal(await call({ ...confirmed, minutes: 5 }), 400)
+  assert.equal(await call({ ...confirmed, revokeAll: false }), 400)
+  const before = await call()
+  assert.equal(before.exceptions.grants.length, 1)
+  assert.equal(before.exceptions.once.length, 1)
+  assert.deepEqual((await Promise.all([call(confirmed), call(confirmed)])).sort(), [204, 409])
+  const after = await call()
+  assert.deepEqual(after.exceptions, { version: 1, serial: confirmed.serial + 1, grants: [], once: [] })
+  assert.deepEqual(after.quota, before.quota)
+  assert.equal(after.quota.remaining, 2)
+  await Promise.all([send(a), send(b)])
+  assert.equal(adapter.count, 1)
+  assert.equal(await call(await input('once')), 204)
+  assert.equal(await call(confirmed), 409)
+  assert.equal((await call()).exceptions.once.length, 1)
+})

@@ -65,5 +65,12 @@
   "balance": "共享剩余 {n}/{max} 次",
   "quotaError": "例外许可已暂停，请检查配置存储和主机时间。",
   "paused": "例外已暂停",
-  "empty": "共享额度已用完"
+  "empty": "共享额度已用完",
+  "approvals": "会话许可",
+  "noApprovals": "当前没有许可。",
+  "timed": "限时许可",
+  "expiresAt": "{time} 到期",
+  "revokeHint": "撤销对本配置的所有窗口生效。进行中的调用会继续，已用额度不会返还。",
+  "revokeAll": "全部撤销",
+  "confirmAll": "撤销全部 {n} 项许可？"
 }
