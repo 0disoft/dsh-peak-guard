@@ -1,4 +1,4 @@
-# Peak Guard 0.4.0
+# Peak Guard 0.5.0
 
 Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
 
@@ -19,11 +19,19 @@ Preferences are stored in local storage for this Harness origin and shared by ta
 Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.4.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.5.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
 Restart the web host. For Desktop, initialize it once and fully quit it before substituting `desktop` for `web`. To remove the plugin, run `dsh plugin --profile web remove @0disoft/dsh-peak-guard` for the corresponding profile and restart. Compatibility checks target Harness 0.3.0-rc.4.
+
+## Compatibility and verification
+
+The declared Harness version is **0.3.0-rc.4**. Settings remain available if the composer services cannot mount. Without the badge slot, composer protection stays inactive. If the placeholder slot changes, the badge still works. Missing styling support affects the tint only. The settings page shows calendar coverage, warns when the next year is missing, and reports when the current year is unsupported.
+
+Run `npm test` with Node 24+, npm and tar available. It builds the plugin, checks calendar and compatibility regressions, packs a local archive and validates its files and localized metadata with the official market index parser. The test index stays in memory. It does not publish a package.
+
+For an optional source comparison run `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]`. The checkout must contain the release and candidate commits. The default comparison uses 22a53e17 and 9e7a0955. This checks source markers only. Confirm both web and desktop behavior before expanding the version range.
 
 ## Schedule and limits
 

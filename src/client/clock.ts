@@ -89,12 +89,15 @@ const inactive = () => () => {}
 const getNow = () => panels.size || composers.size ? now : Date.now()
 
 // Keep snapshots referentially stable unless the displayed values change.
-let previous = price
+const beijingYear = (time: number) => new Date(time + beijing).getUTCFullYear()
+let previous = { ...price, year: beijingYear(now) }
 let previousZone = zone
 function panelSnapshot() {
-  const price = sample(getNow())
-  if (previousZone !== zone || price.nextChange !== previous.nextChange || price.reason !== previous.reason) {
-    previous = { ...price }
+  const time = getNow()
+  const price = sample(time)
+  const year = beijingYear(time)
+  if (previous.year !== year || previousZone !== zone || price.nextChange !== previous.nextChange || price.reason !== previous.reason) {
+    previous = { ...price, year }
     previousZone = zone
   }
   return previous

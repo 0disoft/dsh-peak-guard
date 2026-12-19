@@ -16,6 +16,8 @@ for (const { year, ranges } of [y2026, y2027]) {
   }
 }
 
+export const calendarYears = Object.freeze([...years])
+
 export type Schedule = {
   state: 'peak' | 'offPeak' | 'unknown'
   reason: 'window' | 'holiday' | 'weekend' | 'outside' | 'calendar'

@@ -1,24 +1,9 @@
 import { useEffect, useSyncExternalStore, useCallback } from 'react'
-import { identifyTarget, type Selection, type Settings } from '../shared/target.ts'
 import { useWarningTime } from './clock.ts'
 import { usePreferences } from './settings.ts'
-import { useComposerLock, type ComposerBlocks } from './lock.ts'
+import { useComposerLock } from './lock.ts'
 import css from './composer.css'
-import type { Host } from '../client.tsx'
-
-interface Store<T> {
-  subscribe(listener: () => void): () => void
-  getSnapshot(): T
-}
-export interface ComposerServices {
-  conversation?: { blocks?: ComposerBlocks }
-  modelDirectories: { directoryFor(id: string): { store: Store<Selection> } }
-  configForms: { describe(): Store<Settings> & { ensure(): Promise<unknown> } }
-}
-
-function useStore<T>(store: Store<T>) {
-  return useSyncExternalStore(useCallback(cb => store.subscribe(cb), [store]), () => store.getSnapshot())
-}
+import { placeholder, useTarget, type Host } from './harness.ts'
 
 export function Warning({ host, sessionId, language, messages }: {
   host: Host
@@ -26,16 +11,8 @@ export function Warning({ host, sessionId, language, messages }: {
   language: () => 'en' | 'ko' | 'zh'
   messages: Record<'en' | 'ko' | 'zh', typeof import('../../locale/en.json')>
 }) {
-  const selection = useStore(host.modelDirectories.directoryFor(sessionId).store)
-  const settings = host.configForms.describe()
-  const snapshot = useStore(settings)
   const { enabled, block } = usePreferences()
-  const target = enabled ? identifyTarget(selection, snapshot) : 'none'
-  useEffect(() => {
-    if (target === 'schedule' && snapshot.status === 'idle' && !snapshot.error) {
-      void settings.ensure().catch(() => { /* Keep the unverified schedule. */ })
-    }
-  }, [settings, target, snapshot.status, snapshot.error])
+  const target = useTarget(host, sessionId, enabled)
   const warning = useWarningTime(target !== 'none')
   const lang = useSyncExternalStore(useCallback(cb => host.locale.subscribe(cb), [host]), language)
   const t = messages[lang]
@@ -57,10 +34,7 @@ export function Warning({ host, sessionId, language, messages }: {
   // every other session so the native fallback and other plugins still work.
   useEffect(() => {
     if (!text || locked || status === 'external') return
-    return host.slots.register({
-      name: 'conversation.input.placeholder',
-      select: (owner: { sessionId: string }) => owner.sessionId === sessionId ? text : null,
-    }, ({ matched }: { matched: string }) => <>{matched}</>)
+    return placeholder(host, sessionId, text)
   }, [host, sessionId, text, locked, status])
 
   if (!warning) return null

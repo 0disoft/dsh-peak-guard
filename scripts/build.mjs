@@ -1,10 +1,14 @@
 import { build } from 'esbuild'
+import { checkCalendars } from './calendar.mjs'
 import { readFile } from 'node:fs/promises'
 
+const years = checkCalendars()
 const { name } = JSON.parse(await readFile('package.json', 'utf8'))
 const common = { bundle: true, target: 'es2022', charset: 'utf8' }
 await build({ ...common, entryPoints: ['src/index.ts', 'src/shared/pricing.ts'],
   outdir: 'dist', outbase: 'src', entryNames: '[name]', format: 'esm' })
+const { calendarYears } = await import('../dist/pricing.js')
+if (String(calendarYears) !== String(years)) throw Error('Register every holiday calendar in src/shared/pricing.ts')
 await build({
   ...common, entryPoints: ['src/client.tsx'], outfile: 'dist/client.js',
   platform: 'browser', format: 'cjs', external: ['react', 'react/jsx-runtime'],

@@ -19,7 +19,7 @@ function store(value) {
   }
 }
 
-function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false) {
+function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = []) {
   let now = Date.parse('2026-12-21T03:18:30Z')
   const timers = new Map()
   const win = new EventTarget()
@@ -66,10 +66,15 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
     Date: class extends Date { static now() { return now } },
   })
   plugin.apply({
+    inject(services, mount) {
+      assert.ok(services.includes('modelDirectories'))
+      if (!services.some(name => missing.includes(name))) mount(this)
+    },
     conversation: { blocks },
     slots: {
       inject(name, fn) { if (name !== 'settings.section.icon') fn() },
       register(options, component) {
+          if (missing.includes(options.name)) throw Error('Unavailable slot')
         if (options.name === 'conversation.input.right') Component = component
         else if (options.name === 'settings.section') Panel = component
         else {
@@ -87,7 +92,7 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
   let root
   act(() => {
     root = create(createElement(Profiler, { id: 'sessions', onRender: () => renders++ },
-      ids.map(sessionId => createElement(Component, { sessionId, key: sessionId }))))
+      Component ? ids.map(sessionId => createElement(Component, { sessionId, key: sessionId })) : null))
   })
   return {
     timers, models, config, ns, selection, hint, official, entries,
@@ -102,6 +107,7 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
         fields,
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
         message: () => view.root.findByType('small').children.join(''),
+        content: () => JSON.stringify(view.toJSON()),
         close() { act(() => view.unmount()) },
       }
     },
@@ -336,5 +342,34 @@ test('a host that copies block objects gets warnings only and no orphaned cells'
   assert.equal(f.cells.size, 0)
   assert.match(f.hint('a'), /Only warnings/)
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
+  f.dispose()
+})
+
+test('missing composer service or badge slot keeps settings usable and creates no lock', () => {
+  for (const missing of ['conversation.input.right', 'modelDirectories', 'configForms', 'conversation']) {
+    const f = fixture('en', 0, '{"enabled":true,"block":true}', false, false, [missing])
+    const p = f.panel()
+    assert.match(p.content(), /Peak Guard/)
+    assert.equal(f.cells.size, 0)
+    p.close()
+    f.dispose()
+    assert.equal(f.timers.size, 0)
+  }
+})
+
+test('missing placeholder leaves the badge, and calendar expiry clears the lock', () => {
+  const f = fixture('en', 0, null, false, false, ['conversation.input.placeholder'])
+  assert.equal(f.badges()[0]['data-peak-guard'], 'official')
+  assert.equal(f.entries.size, 0)
+  const p = f.panel()
+  p.change(0, 'block')
+  f.focus('2027-12-31T01:30:00Z')
+  assert.match(p.content(), /2028 calendar is missing/)
+  assert.ok(f.cells.get('a').getSnapshot())
+  f.focus('2027-12-31T16:00:00Z')
+  assert.match(p.content(), /Warnings and locking are disabled/)
+  assert.equal(f.cells.get('a').getSnapshot(), undefined)
+  assert.equal(f.badges().length, 0)
+  p.close()
   f.dispose()
 })

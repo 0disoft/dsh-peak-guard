@@ -1,4 +1,7 @@
 {
+  "coverage": "Chinese holiday calendars · {years}",
+  "missing": "The {year} calendar is missing. Update before January to keep warnings and input protection active.",
+  "expired": "Calendar unavailable for this year. Warnings and locking are disabled.",
   "mode": "Composer protection",
   "block": "Block input",
   "scope": "Locks typing and sending during confirmed official peak hours. Drafts stay in place and are never sent automatically. Running agents and automations may continue.",
