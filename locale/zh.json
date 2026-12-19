@@ -10,5 +10,9 @@
   "end": "高峰结束",
   "expiry": "日历截止",
   "holiday": "中国法定节假日",
+  "official": "当前 API 价格为 2 倍，{time} 结束。",
+  "schedule": "DeepSeek 高峰时段于 {time} 结束。当前连接的价格尚未确认。",
+  "minutes": "剩余 {n} 分钟",
+  "short": "高峰",
   "weekend": "周末"
 }

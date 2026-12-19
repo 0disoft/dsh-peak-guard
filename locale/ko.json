@@ -10,5 +10,9 @@
   "end": "피크 종료",
   "expiry": "달력 적용 종료",
   "holiday": "중국 공휴일",
+  "official": "지금은 API 요금이 2배입니다. {time}에 종료됩니다.",
+  "schedule": "DeepSeek 피크 시간은 {time}까지입니다. 현재 연결의 요금은 확인되지 않았습니다.",
+  "minutes": "{n}분 남음",
+  "short": "피크",
   "weekend": "주말"
 }

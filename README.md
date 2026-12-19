@@ -1,15 +1,15 @@
-# Peak Guard 0.1.0
+# Peak Guard 0.2.0
 
-Open **Settings → Peak Guard** in DeepSeek Harness to see the [official DeepSeek API](https://api-docs.deepseek.com/quick_start/pricing/) token pricing period and the next transition in your local time. The panel uses the device clock and bundled calendars. It reads no messages, credentials, usage or provider configuration. The schedule may not apply to your selected model or gateway.
+Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
 
-설정 → 피크 가드에서 공식 API 요금 시간대와 다음 전환 시각을 확인할 수 있습니다. 현재 버전은 입력이나 API 호출을 차단하지 않습니다.
+공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. 주소가 확인되지 않으면 시간대만 안내합니다. 입력이나 API 호출을 차단하지 않습니다.
 
 ## Local installation
 
 Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.1.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.2.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -21,10 +21,10 @@ Peak rates are twice the off-peak rates. Beijing weekdays use [09:00, 12:00) and
 
 The browser bundle and the `./pricing` export share `src/shared/pricing.ts`. To add a year, record the source and inclusive ranges under `data/holidays`, register the file in the evaluator and extend the calendar tests.
 
-## Planned behavior
+## Composer behavior
 
-- Give the chat composer a subtle red tint during peak hours and show when the higher rate ends in the placeholder.
-- Optionally lock input and sending during peak hours. Preserve drafts and unlock automatically when rates drop.
-- Follow the Beijing schedule and Chinese public holiday exceptions. Display times in the user's local time zone.
+- For a routable built-in DeepSeek account or API provider with an explicit official HTTPS base URL, the card turns light red during peak hours. The empty editor shows the local end time and a 2× badge remains while typing. Narrow windows shorten the badge. Hover for the full message.
+- If the host omits the address, a launch environment override is possible. Even a default installation may therefore show only a neutral schedule reminder. A known custom address, another provider, no model, or a missing calendar suppresses warnings.
+- Warnings yield to the host's workspace and steering prompts. The tint depends on the Harness card selector and CSS support for :has and color-mix. When the period ends, native styling and placeholders return without changing drafts.
 
-Composer warnings and locking are future work. Locking the composer alone would leave running agents and scheduled tasks active.
+This version is advisory. It never blocks sending, stops agents or changes providers.

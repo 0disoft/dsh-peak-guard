@@ -10,5 +10,9 @@
   "end": "Peak ends",
   "expiry": "Calendar coverage ends",
   "holiday": "Chinese public holiday",
+  "official": "API rates are 2× until {time}.",
+  "schedule": "DeepSeek peak hours end at {time}. Pricing for this connection is unverified.",
+  "minutes": "{n} min left",
+  "short": "Peak",
   "weekend": "Weekend"
 }

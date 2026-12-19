@@ -5,8 +5,10 @@ import ko from '../locale/ko.json'
 import zh from '../locale/zh.json'
 import iconUrl from '../icon.svg'
 
-export const inject = ['slots', 'locale']
-interface Host {
+import { Warning, type ComposerServices } from './client/Warning.tsx'
+
+export const inject = ['slots', 'locale', 'modelDirectories', 'configForms']
+export interface Host extends ComposerServices {
   slots: {
     inject(name: string, register: () => () => void): void
     register<P>(options: Record<string, unknown>, component: ComponentType<P>): () => void
@@ -57,7 +59,13 @@ function Panel({ host }: { host: Host['locale'] }) {
   </section>
 }
 
-export function apply({ slots, locale }: Host) {
+const translations = { en, ko, zh }
+export function apply(host: Host) {
+  const { slots, locale } = host
+  slots.inject('conversation.input.right', () => slots.register({
+    name: 'conversation.input.right', id: 'peak-guard',
+  }, ({ sessionId }: { sessionId: string }) =>
+    <Warning host={host} sessionId={sessionId} language={() => language(locale)} messages={translations} />))
   slots.inject('settings.section.icon', () => slots.register({
     name: 'settings.section.icon', id: 'peak-guard',
   }, ({ size }: { size: number }) => <img src={iconUrl} alt="" width={size} height={size} />))

@@ -1,0 +1,21 @@
+[data-composer-card]:has([data-peak-guard="official"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);
+}
+[data-peak-guard] {
+  display: inline-flex;
+  align-items: center;
+  gap: .4em;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  padding: 0 .55em;
+  border-radius: 1em;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+[data-peak-guard="official"] {
+  background: color-mix(in srgb, #ee5555 18%, transparent);
+}
+@media (max-width: 700px) {
+  [data-peak-guard] span { display: none; }
+}

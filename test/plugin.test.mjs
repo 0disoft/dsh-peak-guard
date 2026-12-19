@@ -29,9 +29,10 @@ test('package and client registration', () => {
     plugin.apply({
       locale: { getLocale: () => ({ active, locales: [{ id: active }] }) },
       slots: {
-        inject(name, fn) { assert.ok(['settings.section', 'settings.section.icon'].includes(name)); fn() },
+        inject(name, fn) { assert.ok(['settings.section', 'settings.section.icon', 'conversation.input.right'].includes(name)); fn() },
         register(options, panel) {
           assert.equal(options.id, 'peak-guard')
+          if (options.name === 'conversation.input.right') return () => {}
           if (options.name === 'settings.section.icon') {
             const icon = renderToStaticMarkup(createElement(panel, { size: 19 }))
             assert.match(icon, /src="data:image\/svg\+xml/)
