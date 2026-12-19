@@ -25,11 +25,20 @@ test('package and client registration', () => {
   for (const active of ['en', 'ko', 'zh']) {
     const { meta } = require(id + '/locale/' + active + '.json')
     let rendered = false
+    let iconRendered = false
     plugin.apply({
       locale: { getLocale: () => ({ active, locales: [{ id: active }] }) },
       slots: {
-        inject(name, fn) { assert.equal(name, 'settings.section'); fn() },
+        inject(name, fn) { assert.ok(['settings.section', 'settings.section.icon'].includes(name)); fn() },
         register(options, panel) {
+          assert.equal(options.id, 'peak-guard')
+          if (options.name === 'settings.section.icon') {
+            const icon = renderToStaticMarkup(createElement(panel, { size: 19 }))
+            assert.match(icon, /src="data:image\/svg\+xml/)
+            assert.match(icon, /width="19" height="19"/)
+            iconRendered = true
+            return () => {}
+          }
           assert.equal(options.label(), meta.title)
           const html = renderToStaticMarkup(createElement(panel))
           assert.ok(html.includes(meta.description))
@@ -40,5 +49,6 @@ test('package and client registration', () => {
       },
     })
     assert.ok(rendered)
+    assert.ok(iconRendered)
   }
 })

@@ -3,12 +3,13 @@ import { evaluatePeak, formatLocal } from './shared/pricing.ts'
 import en from '../locale/en.json'
 import ko from '../locale/ko.json'
 import zh from '../locale/zh.json'
+import iconUrl from '../icon.svg'
 
 export const inject = ['slots', 'locale']
 interface Host {
   slots: {
     inject(name: string, register: () => () => void): void
-    register(options: Record<string, unknown>, component: ComponentType): () => void
+    register<P>(options: Record<string, unknown>, component: ComponentType<P>): () => void
   }
   locale: {
     getLocale(): { active: string; locales: readonly { id: string }[] }
@@ -25,7 +26,7 @@ function language(host: Host['locale']) {
 }
 
 function Panel({ host }: { host: Host['locale'] }) {
-  const [, refresh] = useState(0)
+  const [revision, refresh] = useState(0)
   const lang = language(host)
   const t = { en, ko, zh }[lang]
   const { state, reason, nextChange } = evaluatePeak(Date.now())
@@ -34,14 +35,18 @@ function Panel({ host }: { host: Host['locale'] }) {
     const unsubscribe = host.subscribe(update)
     window.addEventListener('focus', update)
     document.addEventListener('visibilitychange', update)
-    const timer = nextChange === null ? undefined : window.setTimeout(update, Math.max(1, nextChange - Date.now()))
     return () => {
       unsubscribe()
       window.removeEventListener('focus', update)
       document.removeEventListener('visibilitychange', update)
-      window.clearTimeout(timer)
     }
-  }, [host, nextChange])
+  }, [host])
+  useEffect(() => {
+    if (nextChange === null) return
+    // Re-arm on early wakeups or clock adjustments even if the boundary is unchanged.
+    const timer = window.setTimeout(() => refresh(n => n + 1), Math.max(1, nextChange - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [nextChange, revision])
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
   return <section lang={lang} style={{ padding: '12px 0', lineHeight: 1.6 }}>
@@ -53,6 +58,9 @@ function Panel({ host }: { host: Host['locale'] }) {
 }
 
 export function apply({ slots, locale }: Host) {
+  slots.inject('settings.section.icon', () => slots.register({
+    name: 'settings.section.icon', id: 'peak-guard',
+  }, ({ size }: { size: number }) => <img src={iconUrl} alt="" width={size} height={size} />))
   slots.inject('settings.section', () => slots.register({
     name: 'settings.section', id: 'peak-guard', order: 40,
     label: () => ({ en, ko, zh })[language(locale)].meta.title,
