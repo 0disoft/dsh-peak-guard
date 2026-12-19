@@ -8,11 +8,13 @@ import zh from '../locale/zh.json'
 import iconUrl from '../icon.svg'
 
 import { Warning } from './client/Warning.tsx'
+import { Protection } from './client/Protection.tsx'
 import { language, mountComposer, optionalSlot, type Host } from './client/harness.ts'
 
-export const inject = ['slots', 'locale']
+export const inject = ['slots', 'locale', 'configForms']
 
-function Panel({ host }: { host: Host['locale'] }) {
+function Panel({ context }: { context: Host }) {
+  const host = context.locale
   const lang = useSyncExternalStore(useCallback(cb => host.subscribe(cb), [host]), () => language(host), () => language(host))
   const prefs = usePreferences()
   const t = { en, ko, zh }[lang]
@@ -46,6 +48,7 @@ function Panel({ host }: { host: Host['locale'] }) {
         </select>
       </label>
       <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
+      <Protection host={context} t={t} />
     </div>
   </section>
 }
@@ -60,5 +63,5 @@ export function apply(host: Host) {
   slots.inject('settings.section', () => slots.register({
     name: 'settings.section', id: 'peak-guard', order: 40,
     label: () => ({ en, ko, zh })[language(locale)].meta.title,
-  }, () => <Panel host={locale} />))
+  }, () => <Panel context={host} />))
 }

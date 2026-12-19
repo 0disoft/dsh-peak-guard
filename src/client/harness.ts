@@ -6,10 +6,21 @@ interface Store<T> {
   subscribe(listener: () => void): () => void
   getSnapshot(): T
 }
+export interface ProtectionForm extends Store<{
+  status: 'ready' | 'loading' | 'unavailable'
+  writable: boolean
+  value?: { protectCalls?: boolean }
+}> {
+  set(field: 'protectCalls', value: boolean): Promise<boolean>
+}
+
 export interface ComposerServices {
   conversation?: { blocks?: ComposerBlocks }
   modelDirectories: { directoryFor(id: string): { store: Store<Selection> } }
-  configForms: { describe(): Store<Settings> & { ensure(): Promise<unknown> } }
+  configForms: {
+    describe(): Store<Settings> & { ensure(): Promise<unknown> }
+    get?(id: string): ProtectionForm
+  }
 }
 
 function useStore<T>(store: Store<T>) {

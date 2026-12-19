@@ -1,2 +1,9 @@
-// This release has no host listeners. Harness loads the settings panel via dsh.client.
-export function apply(): void {}
+import z from '@deepseek-ai/schemastery'
+import { installGuard, type GuardHost } from './host/guard.ts'
+
+export const inject = ['deepseekAuth']
+export const Config = z.object({ protectCalls: z.boolean().default(false).volatile() })
+
+export function apply(ctx: GuardHost, config: { protectCalls: { get(): boolean } }) {
+  installGuard(ctx, () => config.protectCalls.get() === true)
+}

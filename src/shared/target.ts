@@ -11,11 +11,15 @@ export interface Settings {
 
 // Built-in adapter ids and settings namespaces in Harness 0.3.0-rc.4.
 // A missing baseURL can still be overridden by the host launch environment.
+export function officialRoute(provider: string) {
+  if (provider === 'deepseek-official') return { namespace: 'llm-deepseek', kind: 'api-key' } as const
+  if (provider === 'deepseek-account') return { namespace: 'llm-deepseek-account', kind: 'account' } as const
+}
+
 export function identifyTarget(selection: Selection, settings: Settings) {
   const { current, routable, pending } = selection
   if (!current || !routable || pending || !current.model) return 'none'
-  const namespace = current.provider === 'deepseek-official' ? 'llm-deepseek'
-    : current.provider === 'deepseek-account' ? 'llm-deepseek-account' : null
+  const namespace = officialRoute(current.provider)?.namespace
   if (!namespace) return 'none'
   if (settings.status !== 'ready' || settings.error) return 'schedule'
   const endpoint = settings.view?.namespaces.find(row => row.ns === namespace)?.value?.baseURL

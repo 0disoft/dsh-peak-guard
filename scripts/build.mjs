@@ -5,8 +5,13 @@ import { readFile } from 'node:fs/promises'
 const years = checkCalendars()
 const { name } = JSON.parse(await readFile('package.json', 'utf8'))
 const common = { bundle: true, target: 'es2022', charset: 'utf8' }
-await build({ ...common, entryPoints: ['src/index.ts', 'src/shared/pricing.ts'],
-  outdir: 'dist', outbase: 'src', entryNames: '[name]', format: 'esm' })
+const licenses = await Promise.all(['cosmokit', 'schemastery'].map(async pkg => {
+  const license = await readFile('node_modules/@deepseek-ai/' + pkg + '/LICENSE', 'utf8')
+  return '/*! @deepseek-ai/' + pkg + '\n' + license + '\n*/'
+}))
+await build({ ...common, entryPoints: ['src/index.ts'], outfile: 'dist/index.js',
+  format: 'esm', banner: { js: licenses.join('\n') } })
+await build({ ...common, entryPoints: ['src/shared/pricing.ts'], outfile: 'dist/pricing.js', format: 'esm' })
 const { calendarYears } = await import('../dist/pricing.js')
 if (String(calendarYears) !== String(years)) throw Error('Register every holiday calendar in src/shared/pricing.ts')
 await build({

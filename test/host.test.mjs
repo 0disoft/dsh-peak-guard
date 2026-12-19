@@ -1,0 +1,143 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Context } from '@deepseek-ai/cordis'
+import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
+import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { LlmAdapter, resolveRetryPolicy, createUserMessage } from '@deepseek-ai/dsh-llm'
+import * as retry from '@deepseek-ai/dsh-llm-retry'
+import { apply } from '../dist/index.js'
+
+const peak = Date.parse('2026-12-21T01:00:00Z')
+const standard = Date.parse('2026-12-21T04:00:00Z')
+const provider = 'deepseek-official'
+const model = 'deepseek-flash'
+
+async function setup(ctx, t) {
+  const options = { enabled: true, official: true, time: peak }
+  t.mock.method(Date, 'now', () => options.time)
+  await ctx.plugin(DeepSeekAuth)
+  for (const [kind, route] of [['api-key', provider], ['account', 'deepseek-account']]) {
+    const disconnect = ctx.deepseekAuth.connect(kind, route, () => ({
+      baseURL: options.official ? 'https://api.deepseek.com/anthropic' : 'https://relay.invalid',
+    }))
+    t.after(disconnect)
+  }
+  apply(ctx, { protectCalls: { get: () => options.enabled } })
+  return options
+}
+
+class Counter extends LlmAdapter {
+  count = 0
+  async resolveModel(provider, id) { return { provider, id, name: id } }
+  providerRetryPolicy() {
+    return resolveRetryPolicy({ mode: 'always', backoff: { initialDelayMs: 50, maxDelayMs: 50, jitterRatio: 0 } }, 'test')
+  }
+  async *stream() {
+    this.count++
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+}
+
+test('Harness agent loop stops before adapter dispatch even with always-retry', {timeout: 8000}, async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  await mountAgentLoopTestDependencies(ctx)
+  await ctx.plugin(AgentLoop, {})
+  const adapter = new Counter()
+  ctx.llm.registerAdapter([provider], adapter)
+  await ctx.plugin(retry)
+  const options = await setup(ctx, t)
+  const agent = await ctx.agentLoop.create('guard-session', { provider, model })
+  const errors = []
+  ctx.on('agent/error', ({ error }) => errors.push(error))
+  const safety = setTimeout(() => agent.cancel({ kind: 'user' }), 2000)
+  try {
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'offline test' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+    assert.equal(adapter.count, 0)
+    const events = agent.session.snapshotEvents()
+    assert.equal(events.filter(e => e.type === 'llm/retry').length, 0)
+    assert.equal(events.filter(e => e.type === 'assistant/attempt').length, 1)
+    assert.equal(errors[0]?.code, 'PEAK_GUARD_BLOCKED')
+    options.enabled = false
+    await Array.fromAsync(ctx.llm.stream({ provider, model, messages: [] }))
+    assert.equal(adapter.count, 1)
+  } finally { clearTimeout(safety) }
+})
+
+test('shared stream routing, live policy changes, calendar edges and retry isolation', async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  const options = await setup(ctx, t)
+  let calls = 0
+  async function* next() { calls++; yield { type: 'finish', reason: { kind: 'stop' } } }
+  const stream = request => ctx.waterfall(ctx, 'llm/stream', { provider, model, messages: [], ...request }, next)
+  for (const request of [{ sessionId: 'parent' }, { sessionId: 'child' },
+    { sessionId: 'scheduled' }, { purpose: 'session-title' }, { provider: 'deepseek-account' }]) {
+    const result = await Array.fromAsync(stream(request))
+    assert.equal(result.length, 1)
+    assert.equal(result[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+    assert.match(result[0].reason.failure.message, /04:00 UTC/)
+  }
+  assert.equal(calls, 0)
+  const previous = stream({})
+  options.time = standard
+  await Array.fromAsync(previous)
+  for (const time of [peak - 1, Date.parse('2027-02-05T01:00Z'), Date.parse('2028-01-03T01:00Z')]) {
+    options.time = time
+    await Array.fromAsync(stream({}))
+  }
+  options.time = peak
+  await Array.fromAsync(stream({ provider: 'other' }))
+  options.official = false
+  await Array.fromAsync(stream({}))
+  options.official = true
+  options.enabled = false
+  await Array.fromAsync(stream({}))
+  assert.equal(calls, 7)
+  const action = await ctx.waterfall(ctx, 'agent/request-error', { failure: { code: 'SERVER' } }, async () => 'retry')
+  assert.equal(action, 'retry')
+})
+
+test('an in-flight stream finishes and the next request observes the peak', async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  const options = await setup(ctx, t)
+  options.time = peak - 1
+  let calls = 0
+  async function* adapter() {
+    calls++
+    yield { type: 'text-delta', text: 'started' }
+    yield { type: 'finish', reason: { kind: 'stop' } }
+  }
+  const stream = () => ctx.waterfall(ctx, 'llm/stream', { provider, model, messages: [] }, adapter)
+  const running = stream()[Symbol.asyncIterator]()
+  assert.equal((await running.next()).value.type, 'text-delta')
+  options.time = peak
+  assert.equal((await running.next()).value.reason.kind, 'stop')
+  assert.equal((await running.next()).done, true)
+  assert.equal((await Array.fromAsync(stream()))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal(calls, 1)
+})
+
+test('Cordis schema defaults off, enables explicitly and releases listeners on unload', async t => {
+  const plugin = await import('../dist/index.js')
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  t.mock.method(Date, 'now', () => peak)
+  await ctx.plugin(DeepSeekAuth)
+  const release = ctx.deepseekAuth.connect('api-key', provider, () => ({ baseURL: 'https://api.deepseek.com/anthropic' }))
+  t.after(release)
+  const request = () => Array.fromAsync(ctx.waterfall(ctx, 'llm/stream', { provider, model, messages: [] },
+    async function* () { yield 'dispatched' }))
+  const initial = ctx.plugin(plugin, {})
+  await initial
+  assert.deepEqual(await request(), ['dispatched'])
+  await initial.dispose()
+  const enabled = ctx.plugin(plugin, { protectCalls: true })
+  await enabled
+  assert.equal((await request())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  await enabled.dispose()
+  assert.deepEqual(await request(), ['dispatched'])
+})

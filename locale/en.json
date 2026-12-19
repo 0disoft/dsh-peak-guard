@@ -1,4 +1,9 @@
 {
+  "protect": "Block peak model calls",
+  "protectionScope": "Applies across this Harness profile, independently of composer warnings. Stops new official DeepSeek model calls, including subtasks and automations routed through this profile. In-flight requests continue. Resume tasks manually.",
+  "unavailable": "Model protection is unavailable in this profile.",
+  "readOnly": "This profile is read-only.",
+  "saveError": "Could not save model protection.",
   "coverage": "Chinese holiday calendars · {years}",
   "missing": "The {year} calendar is missing. Update before January to keep warnings and input protection active.",
   "expired": "Calendar unavailable for this year. Warnings and locking are disabled.",

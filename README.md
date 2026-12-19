@@ -1,8 +1,20 @@
-# Peak Guard 0.5.0
+# Peak Guard 0.6.0
 
 Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
 
 공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. **설정 → 피크 가드 → 입력창 보호 → 입력 금지**를 선택하면 피크 시간에 입력과 전송이 잠깁니다. 주소를 확인할 수 없으면 시간대만 안내합니다. 실행 중인 작업과 자동화는 계속될 수 있습니다.
+
+## Model call protection
+
+**Settings → Peak Guard → Block peak model calls** is off by default. This switch is stored in the current Harness host profile and affects everyone using it, even if they turn composer warnings off. The web and desktop profiles have independent settings. A read-only profile cannot change this setting.
+
+At the start of each model stream the host checks its own clock and bundled calendar. For the built-in DeepSeek API and account routes it uses the connected deployment's destination check. This can confirm the official origin even when the browser sees no explicit URL. No credential lookup or network probe is needed. An unknown calendar, unresolved deployment, custom provider or different origin passes through.
+
+During peak hours a protected stream ends before adapter dispatch with `PEAK_GUARD_BLOCKED` and the end time in UTC. Harness skips its built-in retry handler for that code. Resume manually after the peak. Running streams are left alone. This does not roll back tool actions, refund usage or pause and resume a job.
+
+The same check covers subagents, scheduled jobs and background requests **only when they use the protected profile's llm/stream pipeline**. Other processes, direct HTTP calls, independent task schedulers and retries inside an already dispatched adapter are outside this control. A scheduler can still start another job.
+
+**설정 → 피크 가드 → 피크 시간 모델 호출 차단**은 기본적으로 꺼져 있습니다. 켜면 해당 호스트 프로필의 모든 사용자에게 적용됩니다. 피크 시간에 공식 경로로 나가는 새 모델 호출을 중단하며, 중단된 작업은 직접 재개해야 합니다. 이미 전송된 요청은 계속 진행됩니다.
 
 ## Warning preferences
 
@@ -19,7 +31,7 @@ Preferences are stored in local storage for this Harness origin and shared by ta
 Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.5.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.6.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -45,4 +57,4 @@ The browser bundle and the `./pricing` export share `src/shared/pricing.ts`. To 
 - If the host omits the address, a launch environment override is possible. Even a default installation may therefore show only a neutral schedule reminder. A known custom address, another provider, no model, or a missing calendar suppresses warnings.
 - Warnings yield to the host's workspace and steering prompts. The tint depends on the Harness card selector and CSS support for :has and color-mix. When the period ends, native styling and placeholders return without changing drafts.
 
-This is a composer control. Running agents, previously queued messages, automation and requests outside the composer can still incur charges.
+Composer protection alone leaves running agents and previously queued work untouched. Enable model call protection separately to cover subsequent requests on supported routes.

@@ -1,0 +1,34 @@
+import { useCallback, useState, useSyncExternalStore } from 'react'
+import type { Host, ProtectionForm } from './harness.ts'
+
+type Labels = typeof import('../../locale/en.json')
+export function Protection({ host, t }: { host: Host; t: Labels }) {
+  const form = host.configForms?.get?.('peak-guard')
+  return form ? <Control form={form} t={t} /> : <small>{t.unavailable}</small>
+}
+
+function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
+  const state = useSyncExternalStore(useCallback(cb => form.subscribe(cb), [form]), () => form.getSnapshot())
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState(false)
+  async function save(value: boolean) {
+    setPending(true)
+    setError(false)
+    try { setError(!await form.set('protectCalls', value)) }
+    catch { setError(true) }
+    finally { setPending(false) }
+  }
+  if (state.status !== 'ready' || typeof state.value?.protectCalls !== 'boolean') {
+    return state.status === 'loading' ? null : <small>{t.unavailable}</small>
+  }
+  return <div style={{ display: 'grid', gap: 6, borderTop: '1px solid currentColor', paddingTop: 12 }}>
+    <label style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
+      {t.protect}
+      <input type="checkbox" checked={state.value.protectCalls} disabled={!state.writable || pending}
+        onChange={event => void save(event.target.checked)} />
+    </label>
+    <small>{t.protectionScope}</small>
+    {!state.writable && <small>{t.readOnly}</small>}
+    {error && <small role="alert">{t.saveError}</small>}
+  </div>
+}

@@ -19,7 +19,7 @@ function store(value) {
   }
 }
 
-function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = []) {
+function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form) {
   let now = Date.parse('2026-12-21T03:18:30Z')
   const timers = new Map()
   const win = new EventTarget()
@@ -86,7 +86,10 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
     },
     locale: { getLocale: () => ({ active, locales: [] }), subscribe: () => () => {} },
     modelDirectories: { directoryFor: id => ({ store: models[id] }) },
-    configForms: { describe: () => config },
+    configForms: { describe: () => config, get: id => {
+      assert.equal(id, 'peak-guard')
+      return form
+    } },
   })
   const hint = sessionId => [...entries.keys()].map(fn => fn({ sessionId })).find(Boolean)
   let root
@@ -106,7 +109,8 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
       return {
         fields,
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
-        message: () => view.root.findByType('small').children.join(''),
+        message: () => view.root.findAllByType('small').find(n => n.props.role === 'status').children.join(''),
+        checkbox: () => view.root.findByType('input').props,
         content: () => JSON.stringify(view.toJSON()),
         close() { act(() => view.unmount()) },
       }
@@ -343,6 +347,30 @@ test('a host that copies block objects gets warnings only and no orphaned cells'
   assert.match(f.hint('a'), /Only warnings/)
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
   f.dispose()
+})
+
+test('host switch uses accepted profile state, independent of local choices', async () => {
+  const initial = { status: 'ready', writable: true, value: { protectCalls: false } }
+  const source = store(initial)
+  const writes = []
+  const form = { ...source, set: async (field, value) => {
+    writes.push([field, value])
+    return false
+  } }
+  const f = fixture('en', 0, null, false, false, [], form)
+  const panel = f.panel()
+  assert.equal(panel.checkbox().checked, false)
+  await act(async () => panel.checkbox().onChange({ target: { checked: true } }))
+  assert.deepEqual(writes, [['protectCalls', true]])
+  assert.match(panel.content(), /Could not save/)
+  assert.equal(panel.checkbox().checked, false)
+  act(() => source.set({ ...initial, writable: false, value: { protectCalls: true } }))
+  panel.change(0, 'off')
+  assert.equal(panel.checkbox().checked, true)
+  assert.equal(panel.checkbox().disabled, true)
+  panel.close()
+  f.dispose()
+  assert.equal(source.listeners.size, 0)
 })
 
 test('missing composer service or badge slot keeps settings usable and creates no lock', () => {
