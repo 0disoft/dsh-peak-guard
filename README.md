@@ -1,12 +1,14 @@
-# Peak Guard 0.3.0
+# Peak Guard 0.4.0
 
 Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
 
-공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. 주소가 확인되지 않으면 시간대만 안내합니다. 입력이나 API 호출을 차단하지 않습니다.
+공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. **설정 → 피크 가드 → 입력창 보호 → 입력 금지**를 선택하면 피크 시간에 입력과 전송이 잠깁니다. 주소를 확인할 수 없으면 시간대만 안내합니다. 실행 중인 작업과 자동화는 계속될 수 있습니다.
 
 ## Warning preferences
 
-In **Settings → Peak Guard**, choose **Warn** (default) or **Off**. The schedule stays available when warnings are off. Advance notice defaults to off. Choose 5, 10 or 30 minutes for an amber reminder before each confirmed peak. The badge counts down to the start, then switches to the peak rate and time remaining. Unverified routes receive neutral schedule information only.
+In **Settings → Peak Guard → Composer protection**, choose **Warn** (default), **Block input** or **Off**. The schedule stays available when warnings are off. Advance notice defaults to off. Choose 5, 10 or 30 minutes for an amber reminder before each confirmed peak. Advance notice never locks the editor. Unverified routes receive neutral schedule information only.
+
+**Block input** uses the Harness composer block for each displayed session. It keeps the draft and attachments in the editor. The lock clears when the peak ends, you switch to another route or you disable blocking. Unlocking does not submit the draft. A block owned by Harness or another plugin takes precedence. If the registry cannot preserve block identity, Peak Guard falls back to warnings.
 
 Preferences are stored in local storage for this Harness origin and shared by tabs on that origin. A different browser profile, desktop installation or web port can have separate settings. If storage is unavailable, changes apply in memory for the current window. No system notification permission is needed.
 
@@ -17,7 +19,7 @@ Preferences are stored in local storage for this Harness origin and shared by ta
 Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.3.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.4.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -35,4 +37,4 @@ The browser bundle and the `./pricing` export share `src/shared/pricing.ts`. To 
 - If the host omits the address, a launch environment override is possible. Even a default installation may therefore show only a neutral schedule reminder. A known custom address, another provider, no model, or a missing calendar suppresses warnings.
 - Warnings yield to the host's workspace and steering prompts. The tint depends on the Harness card selector and CSS support for :has and color-mix. When the period ends, native styling and placeholders return without changing drafts.
 
-This version is advisory. It never blocks sending, stops agents or changes providers.
+This is a composer control. Running agents, previously queued messages, automation and requests outside the composer can still incur charges.

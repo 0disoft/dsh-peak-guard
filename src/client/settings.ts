@@ -1,14 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
 export const leads = [0, 5, 10, 30] as const
-type Preferences = { enabled: boolean; lead: typeof leads[number] }
+type Preferences = { enabled: boolean; block: boolean; lead: typeof leads[number] }
 const key = 'dsh-peak-guard.preferences.v1'
-const defaults: Preferences = { enabled: true, lead: 0 }
+const defaults: Preferences = { enabled: true, block: false, lead: 0 }
 const listeners = new Set<() => void>()
 
 function normalize(input: Partial<Preferences> | null): Preferences {
   return {
     enabled: typeof input?.enabled === 'boolean' ? input.enabled : defaults.enabled,
+    block: input?.enabled === true && input.block === true,
     lead: input?.lead && leads.includes(input.lead) ? input.lead : 0,
   }
 }
@@ -20,7 +21,7 @@ function read() {
 
 let current = { ...read(), temporary: false }
 function publish(prefs: Preferences, temporary: boolean) {
-  if (prefs.enabled === current.enabled && prefs.lead === current.lead && temporary === current.temporary) return
+  if (prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return
   current = { ...prefs, temporary }
   for (const notify of listeners) notify()
 }

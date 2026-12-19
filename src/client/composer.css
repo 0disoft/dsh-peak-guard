@@ -1,3 +1,10 @@
+[data-composer-card]:has([data-peak-guard="locked"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);
+}
+[data-peak-guard="locked"] {
+  background: color-mix(in srgb, #df4343 24%, transparent);
+  font-weight: 600;
+}
 [data-composer-card]:has([data-peak-guard="advance"]) {
   background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);
 }

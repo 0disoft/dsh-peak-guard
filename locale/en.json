@@ -1,5 +1,10 @@
 {
-  "mode": "Composer warnings",
+  "mode": "Composer protection",
+  "block": "Block input",
+  "scope": "Locks typing and sending during confirmed official peak hours. Drafts stay in place and are never sent automatically. Running agents and automations may continue.",
+  "locked": "API rates are 2×. Input unlocks at {time}.",
+  "lockBadge": "Locked · 2×",
+  "unsupported": "Only warnings are available in this environment.",
   "warn": "Warn",
   "off": "Off",
   "lead": "Advance notice",
@@ -11,7 +16,7 @@
   "temporary": "Storage unavailable. Changes apply to this window only.",
   "meta": {
     "title": "Peak Guard",
-    "description": "Check the official DeepSeek API pricing schedule in local time. This version does not block requests."
+    "description": "Check the official DeepSeek API schedule and next rate change in local time."
   },
   "peak": "Peak · 2×",
   "offPeak": "Off-peak · 1×",

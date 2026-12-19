@@ -9,7 +9,7 @@ import iconUrl from '../icon.svg'
 
 import { Warning, type ComposerServices } from './client/Warning.tsx'
 
-export const inject = ['slots', 'locale', 'modelDirectories', 'configForms']
+export const inject = ['slots', 'locale', 'modelDirectories', 'configForms', 'conversation']
 export interface Host extends ComposerServices {
   slots: {
     inject(name: string, register: () => () => void): void
@@ -44,10 +44,12 @@ function Panel({ host }: { host: Host['locale'] }) {
     <div style={{ display: 'grid', gap: 12, maxWidth: 480 }}>
       <label style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         {t.mode}
-        <select value={prefs.enabled ? 'warn' : 'off'} onChange={e => setPreference({ enabled: e.target.value === 'warn' })}>
-          <option value="warn">{t.warn}</option><option value="off">{t.off}</option>
+        <select value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
+          onChange={e => setPreference({ enabled: e.target.value !== 'off', block: e.target.value === 'block' })}>
+          <option value="warn">{t.warn}</option><option value="block">{t.block}</option><option value="off">{t.off}</option>
         </select>
       </label>
+      {prefs.block && <small>{t.scope}</small>}
       <label style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         {t.lead}
         <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {

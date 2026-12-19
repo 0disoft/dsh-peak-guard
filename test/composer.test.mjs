@@ -19,7 +19,7 @@ function store(value) {
   }
 }
 
-function fixture(active = 'ko', count = 0, saved = null, failSave = false) {
+function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false) {
   let now = Date.parse('2026-12-21T03:18:30Z')
   const timers = new Map()
   const win = new EventTarget()
@@ -37,6 +37,18 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false) {
   const ids = count ? Array.from({length: count}, (_, i) => 'session-' + i) : ['a', 'b']
   if (count) for (const id of ids) models[id] = store(selection())
   const entries = new Map()
+  const cells = new Map()
+  const blocks = {
+    storeFor(id) {
+      if (!cells.has(id)) cells.set(id, store(undefined))
+      return cells.get(id)
+    },
+    set(id, value) {
+      const cell = this.storeFor(id)
+      if (cell.getSnapshot()?.reason !== value?.reason) cell.set(cloneBlocks && value ? { ...value } : value)
+    },
+    forget(id) { cells.delete(id) },
+  }
   Object.assign(win, {
     localStorage: {
       getItem: () => saved,
@@ -50,10 +62,11 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false) {
     clearTimeout: fn => timers.delete(fn),
   })
   runInNewContext(bundle, {
-    window: win, document: doc, navigator: { language: active }, URL,
+    window: win, document: doc, navigator: { language: active }, URL, crypto: globalThis.crypto,
     Date: class extends Date { static now() { return now } },
   })
   plugin.apply({
+    conversation: { blocks },
     slots: {
       inject(name, fn) { if (name !== 'settings.section.icon') fn() },
       register(options, component) {
@@ -78,6 +91,7 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false) {
   })
   return {
     timers, models, config, ns, selection, hint, official, entries,
+    blocks, cells,
     renders: () => renders,
     saved: () => saved,
     panel() {
@@ -239,5 +253,88 @@ test('malformed storage, failed writes, unverified address and calendar expiry',
   f.sync('{"enabled":"no","lead":45}')
   assert.equal(p.fields()[1].props.value, 0)
   p.close()
+  f.dispose()
+})
+
+test('block is opt-in, survives reload, and only applies to confirmed peak sessions', () => {
+  const f = fixture('ko', 0, '{"enabled":true,"lead":10}')
+  const p = f.panel()
+  assert.equal(p.fields()[0].props.value, 'warn')
+  assert.equal(f.cells.size, 0)
+  f.focus('2026-12-21T00:55:00Z')
+  p.change(0, 'block')
+  assert.equal(f.cells.size, 0)
+  f.fire('2026-12-21T01:00:00Z')
+  assert.equal(f.cells.size, 1)
+  const cell = f.blocks.storeFor('a')
+  const mine = cell.getSnapshot()
+  assert.match(mine.reason, /다시 입력/)
+  assert.equal(f.badges()[0]['data-peak-guard'], 'locked')
+  assert.equal(f.hint('a'), undefined)
+  f.focus('2026-12-21T01:01:00Z')
+  assert.equal(cell.getSnapshot(), mine)
+  f.fire('2026-12-21T04:00:00Z')
+  assert.equal(cell.getSnapshot(), undefined)
+  f.focus('2026-12-21T06:00:00Z')
+  assert.ok(cell.getSnapshot())
+  p.close()
+  f.dispose()
+  assert.equal(cell.getSnapshot(), undefined)
+  assert.equal(cell.listeners.size, 0)
+  const restored = fixture('ko', 0, f.saved())
+  assert.ok(restored.cells.get('a').getSnapshot())
+  restored.dispose()
+})
+
+test('a foreign block always wins, including same-text replacement', () => {
+  const f = fixture()
+  const cell = f.blocks.storeFor('a')
+  const foreign = { reason: 'Choose a model' }
+  cell.set(foreign)
+  const p = f.panel()
+  p.change(0, 'block')
+  assert.equal(cell.getSnapshot(), foreign)
+  assert.equal(f.badges()[0]['data-peak-guard'], 'official')
+  act(() => cell.set(undefined))
+  const replacement = { reason: cell.getSnapshot().reason }
+  act(() => cell.set(replacement))
+  p.change(0, 'off')
+  assert.equal(cell.getSnapshot(), replacement)
+  p.close()
+  f.dispose()
+  assert.equal(cell.getSnapshot(), replacement)
+})
+
+test('selection, route, settings sync and holiday transitions release only our lock', () => {
+  const f = fixture('en')
+  const p = f.panel()
+  p.change(0, 'block')
+  const cell = f.cells.get('a')
+  assert.ok(cell.getSnapshot())
+  act(() => f.models.a.set(f.selection('other')))
+  assert.equal(cell.getSnapshot(), undefined)
+  act(() => f.models.a.set(f.selection()))
+  assert.ok(cell.getSnapshot())
+  act(() => f.config.set(f.ns(undefined)))
+  assert.equal(cell.getSnapshot(), undefined)
+  assert.match(f.hint('a'), /unverified/)
+  act(() => f.config.set(f.ns(f.official)))
+  assert.ok(cell.getSnapshot())
+  f.visible('2027-02-05T02:00:00Z',true)
+  assert.equal(cell.getSnapshot(), undefined)
+  f.focus('2027-02-15T02:00:00Z')
+  assert.ok(cell.getSnapshot())
+  f.sync('{"enabled":true,"block":"true"}')
+  assert.equal(cell.getSnapshot(), undefined)
+  assert.equal(p.fields()[0].props.value, 'warn')
+  p.close()
+  f.dispose()
+})
+
+test('a host that copies block objects gets warnings only and no orphaned cells', () => {
+  const f = fixture('en', 0, '{"enabled":true,"block":true}', false, true)
+  assert.equal(f.cells.size, 0)
+  assert.match(f.hint('a'), /Only warnings/)
+  assert.equal(f.badges()[0]['data-peak-guard'], 'official')
   f.dispose()
 })
