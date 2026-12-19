@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { cursor, merge } from '../src/shared/updates.ts'
 import { syncBuiltinESMExports } from 'node:module'
 import fs, { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -191,11 +192,11 @@ function mount(ctx, options) {
     inject(names, fn) { fn(this) },
     webServer: { register(route) { handler = route.handler; return () => {} } },
   }, { policy: { get: () => ({ schema: 1, mode: 'enforce' }) } })
-  return async (body, kind = 'owner', site = 'same-origin') => {
+  return async (body, kind = 'owner', site = 'same-origin', since) => {
     let status = 200, data
     await handler({
       method: body ? 'POST' : 'GET',
-      headers: { 'sec-fetch-site': site, 'content-type': 'application/json', 'x-peak-guard': '1' },
+      headers: { 'x-peak-guard-since': since, 'sec-fetch-site': site, 'content-type': 'application/json', 'x-peak-guard': '1' },
       async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) },
     }, {
       setHeader() {}, writeHead(code) { status = code; return this },
@@ -447,4 +448,41 @@ test('a failed atomic replacement cannot spend an approval or dispatch a call', 
   assert.equal((await call()).exceptions.once.length, 1)
   assert.equal((await call()).quota.unavailable, true)
   assert.equal(readFileSync(join(profile.dir, 'peak-guard', 'quota.json'), 'utf8'), before)
+})
+
+test('owner projection follows issue, consumption, quota and revocation without crossing generations', async t => {
+  const { call, input, a, send, setTime, configure } = await approvalFixture(t, temporaryProfile(t))
+  setTime(peak - 1)
+  await configure(3)
+  setTime(peak)
+  let base = await call()
+  const initial = cursor(base)
+  const read = since => call(undefined, 'owner', 'same-origin', since)
+  async function compare() {
+    const patch = await read(cursor(base))
+    assert.equal(patch.delta, 1)
+    const restored = merge(base, patch)
+    const full = await call()
+    assert.deepEqual(restored, full)
+    base = full
+  }
+  await compare()
+  assert.equal(await call(await input('once')), 204)
+  await compare()
+  await send(a)
+  await compare()
+  assert.equal(base.quota.remaining, 2)
+  assert.deepEqual(base.exceptions.once, [])
+  assert.deepEqual(await read(initial), base)
+  assert.deepEqual(await read('other:1'), base)
+  assert.equal(await call(await input(5)), 204)
+  await compare()
+  await send(a)
+  await compare()
+  assert.equal(base.quota.remaining, 1)
+  assert.equal(await call(await input(0)), 204)
+  await compare()
+  const guest = await call(undefined, 'guest', 'same-origin', cursor(base))
+  assert.equal(guest.exceptions, undefined)
+  assert.equal(guest.delta, undefined)
 })

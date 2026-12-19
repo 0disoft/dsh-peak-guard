@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore, useCallback } from 'react'
-import { useReading, warningAt, type Clock } from './clock.ts'
+import { useSession } from './session.ts'
+import { warningAt, type Clock } from './clock.ts'
 import { usePreferences } from './settings.ts'
 import { useComposerLock } from './lock.ts'
 import { ExceptionControl } from './ExceptionControl.tsx'
@@ -15,15 +16,15 @@ export function Warning({ clock, host, sessionId, language, messages }: {
 }) {
   const { enabled, block, lead } = usePreferences()
   const { route, model } = useTarget(host, sessionId)
-  const reading = useReading(clock, !!route)
+  const session = useSession(clock, sessionId, route, model)
+  const reading = session?.reading ?? null
   const warning = warningAt(reading, route, enabled, lead)
   const target = warning?.action === 'unknown' ? 'schedule' : 'official'
   const data = warning?.action === 'deny' ? reading?.data : undefined
   const extra = data?.exceptions
   const quota = data?.quota
   const stopped = quota?.remaining === 0
-  const single = extra?.once?.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
-  const held = single ?? extra?.grants.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const { single, held } = session ?? {}
   const once = !stopped && single
   const grant = stopped ? undefined : held
   const denied = warning?.action === 'deny' && !grant
@@ -36,7 +37,7 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   const template = warning?.upcoming
     ? target === 'official' ? t.advance : t.advanceSchedule
     : target === 'official' ? t.official : t.schedule
-  const balance = quota?.unavailable ? t.quotaError : quota && quota.remaining !== null
+  const balance = quota?.unavailable ? t.quotaError : quota && (grant || stopped) && quota.remaining !== null
     ? t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit)) : ''
   const reason = denied && block
     ? [t.locked.replace('{time}', time), balance].filter(Boolean).join(' · ') : ''
@@ -65,7 +66,7 @@ export function Warning({ clock, host, sessionId, language, messages }: {
       {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
     </span>
     {data && extra && (!stopped || held) && sessionId && route && model && <ExceptionControl
-      key={JSON.stringify([sessionId, route, model, data.generation, data.revision, extra.serial])}
+      key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
       clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
         serial: extra.serial, peakEnd: warning.end }} />}

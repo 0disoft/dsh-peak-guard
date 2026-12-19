@@ -1,4 +1,4 @@
-# Peak Guard 1.3.0
+# Peak Guard 1.4.0
 
 DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
 
@@ -25,7 +25,7 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 ## Install or update
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.3.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.4.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -52,6 +52,14 @@ Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-
 ## Verification
 
 `npm test` runs type checking, compilation, migration checks, offline Harness adapter tests, browser component tests and a local market index round-trip. It never publishes the package. `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]` checks upstream source markers only. Validate the actual host and UI before expanding the supported version range.
+
+## Session updates in 1.4
+
+Visible composers share a single profile subscription. A change to one session's approval updates that composer. While a limit is active, the remaining count appears in Settings and on approved composers. Exhaustion or a storage error updates every affected composer. Dispatch and quota checks still run on the host for each call.
+
+During enforcement, an owner's full protocol 1 snapshot can include `sequence`. Clients may send `X-Peak-Guard-Since: <generation>:<sequence>` on the next GET. The host keeps two projections and compares each reconstructed response to its full result. Unknown cursors and policy changes get a full snapshot. A mismatch disables deltas. On a broken patch the client discards the projection and retries one full read, without repeating any approval. Reconnects also start with a full read. Older clients and hosts use full responses. No configuration or stored quota migration is required to return to 1.3.
+
+Run `npm test` for per-session React Profiler checks and a repeatable response-size comparison in `test/updates.test.mjs`. The comparison uses five runs of 30 reads at each session count, including an initial full response, a debit per step and a grant change every five steps. It measures uncompressed JSON bodies, excluding transport headers and compression.
 
 ## Shared peak limit in 1.3
 

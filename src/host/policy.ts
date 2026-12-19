@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
+import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
 import type { Change, Policy, SetQuota, Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
@@ -40,6 +41,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
   const quota = profile && createQuota(profile)
   const generation = crypto.randomUUID()
   const exceptions = createExceptions()
+  const encode = createUpdates()
   const revisionOf = () => ctx.settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'peak-guard')?.revision
   const agents = () => ctx.settings.writable ? ctx.get('agents') : undefined
   ctx.on('session/disposed', session => exceptions.invalidate(session.id))
@@ -104,7 +106,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
         data.exceptions = exceptions.project(live, revision, issuedAt)
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until)
       }
-      res.end(JSON.stringify(data))
+      res.end(encode(data, req.headers?.['x-peak-guard-since']))
     },
   }))
 }

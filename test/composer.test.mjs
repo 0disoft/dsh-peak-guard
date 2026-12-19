@@ -23,6 +23,8 @@ function store(value) {
 async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
   let override = {}
+  const cursors = []
+  let queued
   let held
   let now = Date.parse('2026-12-21T03:18:30Z')
   const legacy = saved
@@ -71,9 +73,10 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     AbortController, Event,
     fetch: async (_, init) => {
       if (init.method === 'POST') {
-        const { minutes, sessionId, provider, model } = JSON.parse(init.body)
+        const { minutes, sessionId, provider, model, serial } = JSON.parse(init.body)
         assert.equal(init.headers['X-Peak-Guard'], '1')
         const extra = override.exceptions
+        if (serial !== extra.serial) return { status: 409 }
         extra.serial++
         if (minutes === 'once') {
           extra.once = [{ sessionId, provider, model, until: evaluatePeak(now).nextChange }]
@@ -84,6 +87,12 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
         return { status: 204 }
       }
       calls++
+      cursors.push(init.headers?.['X-Peak-Guard-Since'])
+      if (queued) {
+        const value = queued
+        queued = undefined
+        return { ok: true, json: async () => value }
+      }
       if (!reachable) throw Error('offline')
       const issuedAt = now + hostOffset
       const price = evaluatePeak(issuedAt)
@@ -132,13 +141,22 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     } },
   })
   const hint = sessionId => [...entries.keys()].map(fn => fn({ sessionId })).find(Boolean)
+  const commits = new Map()
   let root
   await act(async () => {
     root = create(createElement(Profiler, { id: 'sessions', onRender: () => renders++ },
-      Component ? ids.map(sessionId => createElement(Component, { sessionId, key: sessionId })) : null))
+      Component ? ids.map(sessionId => createElement(Profiler, {
+        id: sessionId, key: sessionId,
+        onRender: id => commits.set(id, (commits.get(id) ?? 0) + 1),
+      }, createElement(Component, { sessionId }))) : null))
   })
   return {
-    calls: () => calls,
+    calls: () => calls, cursors,
+    async patch(value, fallback) {
+      queued = value
+      override = fallback
+      await act(async () => { win.dispatchEvent(new Event('focus')) })
+    },
     async response(value) {
       override = value
       await act(async () => { win.dispatchEvent(new Event('focus')) })
@@ -158,7 +176,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     },
     timers, models, config, ns, selection, hint, official, entries,
     blocks, cells,
-    renders: () => renders,
+    renders: () => renders, commits,
     saved: () => saved,
     panel() {
       let view
@@ -592,4 +610,109 @@ test('a shared balance updates and locks both sessions without losing revocation
   assert.match(panel.content(), /0 of 3 shared calls left/)
   panel.close()
   f.dispose()
+})
+
+for (const count of [1, 20, 100]) test('selective updates with ' + count + ' sessions', async () => {
+  const f = await fixture('en', count)
+  try {
+    await f.policy('enforce')
+    const exceptions = { version: 1, serial: 0, grants: [], once: [] }
+    await f.response({ exceptions })
+    const grant = { ...f.selection().current, sessionId: 'session-0', until: Date.parse('2026-12-21T04:00Z') }
+    for (const once of [[grant], []]) {
+      f.commits.clear()
+      exceptions.once = once
+      exceptions.serial++
+      await f.response({ exceptions })
+      assert.equal(f.commits.size, 1)
+      assert.ok(f.commits.has('session-0'))
+      f.commits.clear()
+      await f.response({ exceptions })
+      assert.equal(f.commits.size, 0)
+    }
+    assert.equal(f.timers.size, 1)
+  } finally { f.dispose() }
+})
+
+const issuedAt = Date.parse('2026-12-21T03:18:30Z')
+const approval = { sessionId: 'a', provider: 'deepseek-official', model: 'deepseek-flash', until: issuedAt + 300000 }
+const removal = {
+  delta: 1, base: 'test:1', sequence: 2, issuedAt, validUntil: issuedAt + 60000,
+  serial: 2, count: 0, drop: ['a'], grants: [], once: [],
+}
+const active = { sequence: 1, exceptions: { version: 1, serial: 1, grants: [], once: [approval] } }
+const consumed = { sequence: 2, exceptions: { version: 1, serial: 2, grants: [], once: [] } }
+
+test('a consumed approval relocks from a patch and reconnect requests one fresh projection', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":0}')
+  await f.policy('enforce')
+  await f.response(active)
+  assert.match(f.hint('a'), /Next model call/)
+  const calls = f.calls()
+  await f.patch(removal, consumed)
+  assert.equal(f.calls(), calls + 1)
+  assert.equal(f.cursors.at(-1), 'test:1')
+  assert.ok(f.cells.get('a').getSnapshot())
+  await f.online(false)
+  await f.online(true)
+  assert.equal(f.calls(), calls + 2)
+  assert.equal(f.cursors.at(-1), undefined)
+  assert.ok(f.cells.get('a').getSnapshot())
+  f.dispose()
+})
+
+test('gaps, reordering, wrong generation and incomplete patches recover once without reissuing', async () => {
+  for (const bad of [{ sequence: 3 }, { sequence: 0 }, { base: 'old:1' }, { drop: [] }, { serial: 0 }]) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":0}')
+    await f.policy('enforce')
+    await f.response(active)
+    const calls = f.calls()
+    await f.patch({ ...removal, ...bad }, consumed)
+    assert.deepEqual(f.cursors.slice(calls), ['test:1', undefined])
+    assert.ok(f.cells.get('a').getSnapshot())
+    await f.response(consumed)
+    assert.equal(f.cursors.at(-1), undefined)
+    assert.equal(f.timers.size, 1)
+    f.dispose()
+  }
+})
+
+test('only spenders refresh on a debit, all affected sessions refresh on exhaustion', async () => {
+  const f = await fixture('en', 20)
+  await f.policy('enforce')
+  const exceptions = { version: 1, serial: 1, grants: [{ ...approval, sessionId: 'session-0' }], once: [] }
+  const quota = { serial: 1, limit: 2, remaining: 2, next: 2 }
+  await f.response({ quota, exceptions })
+  f.commits.clear()
+  await f.response({ quota: { ...quota, remaining: 1, serial: 2 }, exceptions })
+  assert.deepEqual([...f.commits.keys()], ['session-0'])
+  f.commits.clear()
+  await f.response({ quota: { ...quota, remaining: 0, serial: 3 }, exceptions })
+  assert.equal(f.commits.size, 20)
+  assert.equal(f.buttons().length, 1)
+  assert.equal(f.buttons()[0].children[0], 'Revoke')
+  f.dispose()
+})
+
+test('an unchanged composer pins the latest serial on open and cannot replay stale consent', async () => {
+  const f = await fixture('en', 2)
+  try {
+    await f.policy('enforce')
+    const exceptions = { version: 1, serial: 1, grants: [], once: [] }
+    await f.response({ exceptions })
+    const click = label => act(async () => {
+      await f.buttons().find(b => b.children[0] === label).props.onClick()
+    })
+    await click('Allow this session')
+    exceptions.once = [{ ...approval, sessionId: 'session-1' }]
+    exceptions.serial++
+    await f.response({ exceptions })
+    await click('Allow one call')
+    assert.equal(exceptions.serial, 2)
+    assert.match(f.hint('session-0'), /blocks/)
+    await click('Allow this session')
+    await click('Allow one call')
+    assert.equal(exceptions.serial, 3)
+    assert.match(f.hint('session-0'), /Next model call/)
+  } finally { f.dispose() }
 })

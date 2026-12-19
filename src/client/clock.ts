@@ -1,3 +1,4 @@
+import { cursor, merge, type Delta } from '../shared/updates.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
 import { providers, type Change, type SetQuota, type Provider, type Snapshot } from '../shared/target.ts'
@@ -5,7 +6,7 @@ import { evaluatePeak } from '../shared/pricing.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
 // session selection at render time; only explicit owner changes submit a target.
-type Reading = { data: Snapshot; time: number }
+export type Reading = { data: Snapshot; time: number; zone?: string }
 const empty = () => null
 const inactive = () => () => {}
 
@@ -15,6 +16,7 @@ export function createClock(host: Host) {
   let timer: number | undefined
   let remove: (() => void) | undefined
   let previous: Snapshot | undefined
+  let fullOnly = false
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
   let channel: BroadcastChannel | undefined
@@ -48,7 +50,7 @@ export function createClock(host: Host) {
       Math.floor(reading.time / 60000) === Math.floor(next.time / 60000) &&
       providers.every(p => reading?.data.actions[p] === next.data.actions[p])) return
     zone = localZone
-    reading = next
+    reading = next && { ...next, zone }
     for (const fn of listeners) fn()
   }
   function stop() {
@@ -59,10 +61,12 @@ export function createClock(host: Host) {
   function refresh(event?: Event, retain = false) {
     stop()
     if ((!retain && event?.type !== 'focus') || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
-    if (!listeners.size || document.hidden || navigator.onLine === false) return
-    void load()
+    if (!listeners.size || event?.type === 'offline' || document.hidden || navigator.onLine === false) return
+    void load(!retain && event?.type !== 'focus')
   }
-  async function load() {
+  async function load(forceFull = false, recovering = false) {
+    const base = previous
+    const token = !fullOnly && !forceFull && reading ? cursor(base) : undefined
     const controller = new AbortController()
     request = controller
     const start = Date.now()
@@ -72,11 +76,20 @@ export function createClock(host: Host) {
     }, reading ? Math.max(1, Math.min(5000, expires - start)) : 5000)
     try {
       const response = await fetch('./peak-guard/decision', {
+        headers: token ? { 'X-Peak-Guard-Since': token } : undefined,
         cache: 'no-store', signal: controller.signal, redirect: 'error',
       })
       if (!response.ok) throw Error('decision unavailable')
-      const data: Snapshot = await response.json()
+      const reply: Snapshot | Delta = await response.json()
       if (request !== controller) return
+      if (controller.signal.aborted) throw Error('Timed out')
+      const partial = 'delta' in reply
+      if (partial && (!base || !token)) throw Error('Missing base')
+      const data = partial ? merge(base!, reply) : reply
+      if (data.sequence !== undefined && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 ||
+        (base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) ||
+          (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) ||
+          (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0))))) throw Error('Out of order')
       const form = host.configForms.get?.('peak-guard')?.getSnapshot()
       const time = data.issuedAt + Math.max(0, Date.now() - start)
       const schedule = evaluatePeak(time)
@@ -97,6 +110,7 @@ export function createClock(host: Host) {
       if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
         (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
           !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
+        if (partial) throw Error('Invalid balance')
         delete data.exceptions
         delete data.quota
       }
@@ -106,7 +120,10 @@ export function createClock(host: Host) {
         !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
         [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
           !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
-          g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) delete data.exceptions
+          g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
+        if (partial) throw Error('Invalid exception')
+        delete data.exceptions
+      }
       previous = data
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
@@ -133,6 +150,11 @@ export function createClock(host: Host) {
     } catch {
       if (request !== controller) return
       window.clearTimeout(timer)
+      if (!recovering && token && !controller.signal.aborted) {
+        fullOnly = true
+        publish(null)
+        return void load(true, true)
+      }
       publish(null)
       timer = window.setTimeout(refresh, 15000)
     }
@@ -159,6 +181,7 @@ export function createClock(host: Host) {
         document.removeEventListener('visibilitychange', refresh)
         stop()
         reading = null
+        previous = undefined
       }
       refresh()
     }

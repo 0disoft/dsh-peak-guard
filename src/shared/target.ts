@@ -21,6 +21,7 @@ export type Quota = {
 }
 export type SetQuota = { generation: string; revision: number; quotaSerial: number; nextLimit: number }
 export type Snapshot = Schedule & {
+  sequence?: number
   quota?: Quota
   exceptions?: Exceptions
   protocol: 1
