@@ -8,6 +8,7 @@ import zh from '../locale/zh.json'
 import iconUrl from '../icon.svg'
 
 import { Warning } from './client/Warning.tsx'
+import { QuotaControl } from './client/QuotaControl.tsx'
 import { Protection } from './client/Protection.tsx'
 import { language, mountComposer, optionalSlot, type Host } from './client/harness.ts'
 
@@ -51,6 +52,8 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
       </label>
       <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
       <Protection host={context} t={t} />
+      {reading?.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
+        clock={clock} data={reading.data} quota={reading.data.quota} t={t} />}
     </div>
   </section>
 }

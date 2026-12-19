@@ -11,7 +11,7 @@ const licenses = await Promise.all(['cosmokit', 'schemastery'].map(async pkg => 
   const license = await readFile('node_modules/@deepseek-ai/' + pkg + '/LICENSE', 'utf8')
   return '/*! @deepseek-ai/' + pkg + '\n' + license + '\n*/'
 }))
-await build({ ...common, entryPoints: ['src/index.ts'], outfile: 'dist/index.js',
+await build({ ...common, entryPoints: ['src/index.ts'], platform: 'node', outfile: 'dist/index.js',
   format: 'esm', banner: { js: licenses.join('\n') } })
 await build({ ...common, entryPoints: ['src/shared/pricing.ts'], outfile: 'dist/pricing.js', format: 'esm' })
 const { calendarYears } = await import('../dist/pricing.js')

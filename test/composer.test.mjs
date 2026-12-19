@@ -569,3 +569,27 @@ test('one-call capability defaults to explicit consent and shared clock relocks 
   assert.equal([...f.timers.values()][0], 28000)
   f.dispose()
 })
+
+test('a shared balance updates and locks both sessions without losing revocation', async () => {
+  const f = await fixture('en', 0, JSON.stringify({ display: 'warn', lockWhenDenied: true, lead: 0 }))
+  await act(async () => f.models.b.set(f.selection()))
+  await f.policy('enforce')
+  const quota = { serial: 1, limit: 3, remaining: 1, next: 5 }
+  const grants = ['a', 'b'].map(sessionId => ({
+    ...f.selection().current, sessionId, until: Date.parse('2026-12-21T04:00Z'),
+  }))
+  await f.response({ quota, exceptions: { version: 1, serial: 2, grants, once: [] } })
+  assert.match(f.hint('a'), /1 of 3 shared calls left/)
+  assert.equal(f.timers.size, 1)
+  assert.equal([...f.timers.values()][0], 2000)
+  quota.serial++
+  quota.remaining = 0
+  await f.fire('2026-12-21T03:18:32Z')
+  for (const id of ['a', 'b']) assert.match(f.cells.get(id).getSnapshot().reason, /0 of 3 shared calls left/)
+  assert.deepEqual(f.buttons().map(b => b.children[0]), ['Revoke', 'Revoke'])
+  assert.equal([...f.timers.values()][0], 28000)
+  const panel = f.panel()
+  assert.match(panel.content(), /0 of 3 shared calls left/)
+  panel.close()
+  f.dispose()
+})

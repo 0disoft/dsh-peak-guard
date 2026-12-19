@@ -1,11 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
-import type { Change, Policy, Snapshot } from '../shared/target.ts'
+import { createQuota, type Profile } from './quota.ts'
+import type { Change, Policy, SetQuota, Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
   deepseekAuth: Routes
+  get(name: 'profileContext'): Profile | undefined
   get(name: 'agents'): Agents | undefined
   on(name: 'session/disposed', fn: (session: { id: string }) => void): void
   on(name: 'session/event', fn: (session: { id: string }, event: { type: string }) => void): void
@@ -19,7 +21,7 @@ export interface WebScope {
 }
 
 
-async function parse(req: IncomingMessage): Promise<Change | undefined> {
+async function parse(req: IncomingMessage): Promise<Change | SetQuota | undefined> {
   const chunks: Buffer[] = []
   let size = 0
   try {
@@ -34,6 +36,8 @@ async function parse(req: IncomingMessage): Promise<Change | undefined> {
 }
 
 export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?: (request: Request) => Permit) => void) {
+  const profile = ctx.get?.('profileContext')
+  const quota = profile && createQuota(profile)
   const generation = crypto.randomUUID()
   const exceptions = createExceptions()
   const revisionOf = () => ctx.settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'peak-guard')?.revision
@@ -48,7 +52,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
   let active = true
   ctx.effect(() => {
     bind(request => {
-      try { return active && exceptions.permits(request, agents(), revisionOf) }
+      try { return active && exceptions.permits(request, agents(), revisionOf, now => quota?.consume(now) ?? true) }
       catch { return false }
     })
     return () => { active = false; exceptions.invalidate(); bind() }
@@ -59,7 +63,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Type', 'application/json')
       const owner = () => active && peer?.principal.kind === 'owner' && !peer.signal?.aborted
-      let change: Change | undefined
+      let change: Change | SetQuota | undefined
       if (req.method === 'POST') {
         const site = req.headers['sec-fetch-site']
         if (!owner() || (site && site !== 'same-origin') || req.headers['x-peak-guard'] !== '1' ||
@@ -81,8 +85,17 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
           'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
         },
       }
+      if (change && 'nextLimit' in change) {
+        const status = !live || !quota ? 403 :
+          change.generation !== generation || change.revision !== revision ? 409 :
+          quota.configure(issuedAt, change.quotaSerial, change.nextLimit)
+        res.writeHead(status).end()
+        return
+      }
+      if (live && quota) data.quota = quota.inspect(issuedAt)
       if (change) {
         const status = !live ? 403 : data.actions[change.provider] !== 'deny' ? 409 :
+          change.minutes !== 0 && data.quota?.remaining === 0 ? 409 :
           exceptions.change(change, live, generation, revision, issuedAt, price.nextChange)
         res.writeHead(status).end()
         return

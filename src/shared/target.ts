@@ -16,7 +16,12 @@ export type Change = Target & {
   generation: string; revision: number; serial: number; peakEnd: number
   minutes: 0 | 5 | 15 | 30 | 'peak' | 'once' // zero revokes
 }
+export type Quota = {
+  serial: number; next: number; limit: number; remaining: number | null; unavailable?: boolean
+}
+export type SetQuota = { generation: string; revision: number; quotaSerial: number; nextLimit: number }
 export type Snapshot = Schedule & {
+  quota?: Quota
   exceptions?: Exceptions
   protocol: 1
   generation: string

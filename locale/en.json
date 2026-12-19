@@ -57,5 +57,13 @@
   "onceConsent": "Allow the next eligible call to this model in this session at 2× rates. An automatic call may use it first. One message may need several calls. A failed dispatch still uses the approval. Expires at {time}.",
   "onceConfirm": "Allow one call",
   "onceAllowed": "Next model call only at 2× rates. Expires at {time}.",
-  "onceBadge": "1 call · 2×"
+  "onceBadge": "1 call · 2×",
+  "quota": "Shared call limit from next peak",
+  "quotaHint": "0 means unlimited. Sessions in this profile share exception calls per Beijing morning or afternoon peak. This counts calls, not tokens or charges.",
+  "unlimited": "Unlimited this peak",
+  "saveQuota": "Save shared limit",
+  "balance": "{n} of {max} shared calls left",
+  "quotaError": "Exceptions paused. Check the profile quota record and host clock.",
+  "paused": "Exceptions paused",
+  "empty": "Limit reached"
 }

@@ -1,4 +1,4 @@
-# Peak Guard 1.2.0
+# Peak Guard 1.3.0
 
 DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
 
@@ -25,7 +25,7 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 ## Install or update
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.2.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.3.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -52,6 +52,16 @@ Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-
 ## Verification
 
 `npm test` runs type checking, compilation, migration checks, offline Harness adapter tests, browser component tests and a local market index round-trip. It never publishes the package. `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]` checks upstream source markers only. Validate the actual host and UI before expanding the supported version range.
+
+## Shared peak limit in 1.3
+
+In Settings → Peak Guard, enter the maximum exception calls per peak and save. **0 means unlimited** (default). Changes apply from the next Beijing peak. Enabling or editing the limit mid-peak never estimates prior calls or refills the current balance. Morning and afternoon peaks have separate allowances.
+
+All sessions and both official routes on one Harness profile host share this limit. It counts stream handoffs under a timed or single-use approval, independently of tokens, charges or completion. Granting or revoking access spends nothing. When the balance reaches zero, new exception calls stop, including those covered by an existing grant. A pending approval does not reserve a slot. With active limited grants, visible windows check the balance every two seconds. Enforcement is synchronous on the host.
+
+The optional owner projection adds `quota` with the current limit, remaining calls (null for unlimited), next limit and serial. Owner POSTs to the decision route include `generation`, `revision`, `quotaSerial` and `nextLimit`. The profile directory contains `peak-guard/quota.json` after opt-in. It stores a profile policy identifier, peak end, counts, next limit, serial and integrity checksum. No session IDs or messages are written. Updates flush a temporary file before replacing the record. Independent hosts are not coordinated.
+
+If the clock moves into a previous window, or storage is inconsistent or fails, exceptions pause while base protection remains in force. Check the host clock and storage before restarting. Never delete the record to retry a failed approval. To downgrade, revoke all grants, stop the host and keep the quota directory unchanged. Version 1.2 ignores the limit, so leave exceptions disabled until upgrading again.
 
 ## One model call in 1.2
 

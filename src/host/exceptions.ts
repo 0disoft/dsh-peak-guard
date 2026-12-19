@@ -41,12 +41,15 @@ export function createExceptions() {
       match(agents, entry.grant) === entry.session) return entry.grant
     invalidate(id)
   }
-  function permits(request: Request, agents: Agents | undefined, revision: () => number | undefined) {
+  function permits(request: Request, agents: Agents | undefined, revision: () => number | undefined, consume: (now: number) => boolean) {
     const id = request.sessionId
     if (!id || request.purpose !== undefined || !entries.has(id)) return false
-    const grant = current(id, agents, revision(), Date.now())
+    const rev = revision()
+    const now = Date.now()
+    const grant = current(id, agents, rev, now)
     if (!grant || request.provider !== grant.provider || request.model !== grant.model || request.signal?.aborted) return false
     // No asynchronous gap between validation, consumption and stream handoff.
+    if (!consume(now)) return false
     if (!entries.get(id)?.once) return true
     invalidate(id)
     return 'once' as const

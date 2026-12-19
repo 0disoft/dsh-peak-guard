@@ -1,4 +1,8 @@
 import test from 'node:test'
+import { syncBuiltinESMExports } from 'node:module'
+import fs, { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
@@ -181,7 +185,7 @@ function mount(ctx, options) {
   apply({
     deepseekAuth: ctx.deepseekAuth,
     on: ctx.on.bind(ctx),
-    get: name => ctx.get(name),
+    get: name => name === 'profileContext' ? options.profile : ctx.get(name),
     settings: { get writable() { return options.writable }, describe: () => [{ ns: 'peak-guard', revision: options.rev }] },
     effect(fn) { options.cleanup.push(fn()) },
     inject(names, fn) { fn(this) },
@@ -201,7 +205,7 @@ function mount(ctx, options) {
   }
 }
 
-async function approvalFixture(t) {
+async function approvalFixture(t, profile) {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
@@ -210,7 +214,8 @@ async function approvalFixture(t) {
   ctx.llm.registerAdapter([provider], adapter)
   await ctx.plugin(DeepSeekAuth)
   t.after(ctx.deepseekAuth.connect('api-key', provider, () => ({ baseURL: 'https://api.deepseek.com/anthropic' })))
-  const state = { writable: true, rev: 1, cleanup: [] }
+  const state = { writable: true, rev: 1, cleanup: [], profile }
+  t.after(() => state.cleanup.forEach(fn => fn()))
   let now = peak
   t.mock.method(Date, 'now', () => now)
   const call = mount(ctx, state)
@@ -227,7 +232,11 @@ async function approvalFixture(t) {
     const { generation, revision, exceptions, nextChange } = await call()
     return { sessionId: 'A', provider, model, generation, revision, serial: exceptions.serial, minutes, peakEnd: nextChange }
   }
-  return { ctx, adapter, state, call, a, b, child, send, input, setTime(value) { now = value } }
+  const configure = async nextLimit => {
+    const { generation, revision, quota } = await call()
+    return call({ generation, revision, quotaSerial: quota.serial, nextLimit })
+  }
+  return { ctx, adapter, state, call, a, b, child, send, input, configure, setTime(value) { now = value } }
 }
 
 test('owner approval is scoped to one live agent and rechecked before every dispatch', async t => {
@@ -332,4 +341,110 @@ test('expiry, revocation and revision take precedence over streams created earli
     assert.deepEqual((await call()).exceptions.once, [])
   }
   assert.equal(adapter.count, 0)
+})
+
+function temporaryProfile(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-peak-guard-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  return { name: 'web', dir }
+}
+const afternoon = Date.parse('2026-12-21T06:00Z')
+const nextDay = Date.parse('2026-12-22T01:00Z')
+
+test('a shared peak budget survives restarts, policy saves, clock reversal and concurrent mixed grants', async t => {
+  const profile = temporaryProfile(t)
+  await t.test('opt-in is deferred and 100 concurrent streams share three slots', async t => {
+    const { ctx, adapter, call, configure, input, setTime, state } = await approvalFixture(t, profile)
+    assert.equal((await call()).quota.remaining, null)
+    const { generation, revision, quota } = await call()
+    const edit = { generation, revision, quotaSerial: quota.serial, nextLimit: 3 }
+    assert.equal(await call(edit, 'guest'), 403)
+    assert.equal(await configure(-1), 400)
+    assert.equal(await configure(3), 204)
+    assert.equal(await call(edit), 409)
+    assert.equal((await call()).quota.remaining, null)
+    setTime(afternoon)
+    assert.equal((await call()).quota.remaining, 3)
+    assert.equal(await call(await input('once')), 204)
+    assert.equal(await call({ ...await input('peak'), sessionId: 'B' }), 204)
+    const stream = (sessionId, fields = {}) => Array.fromAsync(ctx.llm.stream({ provider, model, sessionId, messages: [], ...fields }))
+    await stream('A', { purpose: 'title' })
+    await assert.rejects(stream('A', { signal: AbortSignal.abort() }), { name: 'AbortError' })
+    assert.equal((await call()).quota.remaining, 3)
+    const replies = await Promise.all(Array.from({ length: 100 }, (_, i) => stream(i % 2 ? 'B' : 'A')))
+    assert.equal(replies.filter(([event]) => event.reason.kind === 'stop').length, 3)
+    assert.equal(adapter.count, 3)
+    assert.equal((await call()).quota.remaining, 0)
+    assert.deepEqual((await call()).exceptions.once, [])
+    assert.equal(await call(await input()), 409)
+    assert.equal(await configure(3), 204)
+    assert.equal(await configure(5), 204)
+    state.rev++
+    assert.equal((await call()).quota.remaining, 0)
+    assert.equal((await call()).quota.next, 5)
+  })
+  await t.test('new host neither refills the same window nor reopens a past one', async t => {
+    const { call, setTime, input } = await approvalFixture(t, profile)
+    assert.equal((await call()).quota.unavailable, true)
+    assert.equal(await call(await input()), 409)
+    setTime(afternoon)
+    assert.equal((await call()).quota.remaining, 0)
+    setTime(nextDay)
+    assert.equal((await call()).quota.remaining, 5)
+    setTime(afternoon)
+    assert.equal((await call()).quota.unavailable, true)
+    setTime(nextDay)
+    assert.equal((await call()).quota.remaining, 5)
+  })
+})
+
+test('quota storage mismatch pauses only exceptions and preserves the corrupted record', async t => {
+  const profile = temporaryProfile(t)
+  const path = join(profile.dir, 'peak-guard', 'quota.json')
+  await t.test('off-peak opt-in applies at the next boundary, then disk changes block admission', async t => {
+    const { call, setTime, input, configure, adapter, a, send } = await approvalFixture(t, profile)
+    setTime(peak - 1)
+    assert.equal(await configure(1), 204)
+    setTime(peak)
+    assert.equal((await call()).quota.remaining, 1)
+    assert.equal(await call(await input('once')), 204)
+    writeFileSync(path, 'invalid')
+    await send(a)
+    assert.equal(adapter.count, 0)
+    const data = await call()
+    assert.equal(data.quota.unavailable, true)
+    assert.equal(data.exceptions.once.length, 1)
+    assert.equal(data.actions[provider], 'deny')
+    assert.equal(await configure(0), 503)
+    setTime(standard)
+    await send(a)
+    assert.equal(adapter.count, 1)
+  })
+  await t.test('restart does not replace damaged quota data', async t => {
+    const { call, input } = await approvalFixture(t, profile)
+    assert.equal((await call()).quota.unavailable, true)
+    assert.equal(await call(await input()), 409)
+    assert.equal(readFileSync(path, 'utf8'), 'invalid')
+  })
+})
+
+test('a failed atomic replacement cannot spend an approval or dispatch a call', async t => {
+  const profile = temporaryProfile(t)
+  const { call, setTime, input, configure, adapter, a, send } = await approvalFixture(t, profile)
+  setTime(peak - 1)
+  assert.equal(await configure(3), 204)
+  setTime(peak)
+  assert.equal(await call(await input('once')), 204)
+  const before = readFileSync(join(profile.dir, 'peak-guard', 'quota.json'), 'utf8')
+  const rename = t.mock.method(fs, 'renameSync', () => { throw Error('disk failure') })
+  syncBuiltinESMExports()
+  try { await send(a) }
+  finally {
+    rename.mock.restore()
+    syncBuiltinESMExports()
+  }
+  assert.equal(adapter.count, 0)
+  assert.equal((await call()).exceptions.once.length, 1)
+  assert.equal((await call()).quota.unavailable, true)
+  assert.equal(readFileSync(join(profile.dir, 'peak-guard', 'quota.json'), 'utf8'), before)
 })

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
-import { providers, type Change, type Provider, type Snapshot } from '../shared/target.ts'
+import { providers, type Change, type SetQuota, type Provider, type Snapshot } from '../shared/target.ts'
 import { evaluatePeak } from '../shared/pricing.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
@@ -18,7 +18,7 @@ export function createClock(host: Host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
   let channel: BroadcastChannel | undefined
-  async function change(input: Change) {
+  async function change(input: Change | SetQuota) {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 5000)
     try {
@@ -40,6 +40,8 @@ export function createClock(host: Host) {
     if (next === reading) return
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (reading && next && zone === localZone && reading.data.generation === next.data.generation &&
+      reading.data.quota?.serial === next.data.quota?.serial &&
+      reading.data.quota?.unavailable === next.data.quota?.unavailable &&
       reading.data.exceptions?.serial === next.data.exceptions?.serial &&
       reading.data.revision === next.data.revision && reading.data.mode === next.data.mode &&
       reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
@@ -91,6 +93,13 @@ export function createClock(host: Host) {
         || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
         throw Error('stale decision')
       }
+      const quota = data.quota
+      if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
+          !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
+        delete data.exceptions
+        delete data.quota
+      }
       const extra = data.exceptions
       if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
         (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
@@ -102,8 +111,10 @@ export function createClock(host: Host) {
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
       publish({ data, time })
-      // Poll only while a single-use approval can disappear between reads.
-      const pollAt = data.exceptions?.once?.length ? Date.now() + 2000 : Infinity
+      // One timer per window, even when several sessions share the balance.
+      const spending = data.quota?.limit && data.exceptions?.grants.length
+      const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length)
+        ? Date.now() + 2000 : Infinity
       const advance = () => {
         if (request !== controller) return
         const current = data.issuedAt + Math.max(0, Date.now() - start)

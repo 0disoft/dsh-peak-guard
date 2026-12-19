@@ -20,8 +20,12 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   const target = warning?.action === 'unknown' ? 'schedule' : 'official'
   const data = warning?.action === 'deny' ? reading?.data : undefined
   const extra = data?.exceptions
-  const once = extra?.once?.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
-  const grant = once ?? extra?.grants.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const quota = data?.quota
+  const stopped = quota?.remaining === 0
+  const single = extra?.once?.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const held = single ?? extra?.grants.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const once = !stopped && single
+  const grant = stopped ? undefined : held
   const denied = warning?.action === 'deny' && !grant
   const lang = useSyncExternalStore(useCallback(cb => host.locale.subscribe(cb), [host]), language)
   const t = messages[lang]
@@ -32,13 +36,15 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   const template = warning?.upcoming
     ? target === 'official' ? t.advance : t.advanceSchedule
     : target === 'official' ? t.official : t.schedule
+  const balance = quota?.unavailable ? t.quotaError : quota && quota.remaining !== null
+    ? t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit)) : ''
   const reason = denied && block
-    ? t.locked.replace('{time}', time) : ''
+    ? [t.locked.replace('{time}', time), balance].filter(Boolean).join(' · ') : ''
   const status = useComposerLock(host.conversation?.blocks, sessionId, reason)
   const locked = status === 'locked'
   const prompt = once ? t.onceAllowed : grant ? t.allowed : denied ? t.denied : template
   const text = locked ? reason : warning
-    ? prompt.replace('{time}', time) + (status === 'unsupported' ? ' ' + t.unsupported : '')
+    ? [prompt.replace('{time}', time), balance].filter(Boolean).join(' · ') + (status === 'unsupported' ? ' ' + t.unsupported : '')
     : ''
 
   // Register only while active. The chain selector must be pure and decline
@@ -56,11 +62,11 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   return <>
     <style>{css}</style>
     <span data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
-      {once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {remaining}</span>
+      {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
     </span>
-    {data && extra && sessionId && route && model && <ExceptionControl
+    {data && extra && (!stopped || held) && sessionId && route && model && <ExceptionControl
       key={JSON.stringify([sessionId, route, model, data.generation, data.revision, extra.serial])}
-      clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!grant} time={time}
+      clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
         serial: extra.serial, peakEnd: warning.end }} />}
   </>
