@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
-import { providers, type Provider, type Snapshot } from '../shared/target.ts'
+import { providers, type Change, type Provider, type Snapshot } from '../shared/target.ts'
 import { evaluatePeak } from '../shared/pricing.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
-// session selection at render time; no conversation identifiers leave the UI.
+// session selection at render time; only explicit owner changes submit a target.
 type Reading = { data: Snapshot; time: number }
 const empty = () => null
 const inactive = () => () => {}
@@ -17,11 +17,30 @@ export function createClock(host: Host) {
   let previous: Snapshot | undefined
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
+  let channel: BroadcastChannel | undefined
+  async function change(input: Change) {
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 5000)
+    try {
+      const response = await fetch('./peak-guard/decision', {
+        method: 'POST', redirect: 'error', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'X-Peak-Guard': '1' },
+        body: JSON.stringify(input),
+      })
+      return response.status === 204
+    } catch { return false }
+    finally {
+      window.clearTimeout(timeout)
+      channel?.postMessage('refresh')
+      refresh(undefined, true)
+    }
+  }
   const listeners = new Set<() => void>()
   function publish(next: Reading | null) {
     if (next === reading) return
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (reading && next && zone === localZone && reading.data.generation === next.data.generation &&
+      reading.data.exceptions?.serial === next.data.exceptions?.serial &&
       reading.data.revision === next.data.revision && reading.data.mode === next.data.mode &&
       reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
       Math.floor(reading.time / 60000) === Math.floor(next.time / 60000) &&
@@ -35,9 +54,9 @@ export function createClock(host: Host) {
     request?.abort()
     request = undefined
   }
-  function refresh(event?: Event) {
+  function refresh(event?: Event, retain = false) {
     stop()
-    if (event?.type !== 'focus' || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
+    if ((!retain && event?.type !== 'focus') || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
     if (!listeners.size || document.hidden || navigator.onLine === false) return
     void load()
   }
@@ -72,6 +91,12 @@ export function createClock(host: Host) {
         || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
         throw Error('stale decision')
       }
+      const extra = data.exceptions
+      if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
+        (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
+        !Array.isArray(extra.grants) || extra.grants.some(g => !g.sessionId || !g.model ||
+          !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
+          g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) delete data.exceptions
       previous = data
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
@@ -82,7 +107,7 @@ export function createClock(host: Host) {
         if (current >= data.validUntil || Date.now() < start) return refresh()
         // Renew a still-valid projection before its lease ends. Never extend it
         // beyond a pricing boundary or leave the composer unlocked between reads.
-        const renew = data.validUntil !== data.nextChange ? 5000 : 0
+        const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some(g => g.until === data.validUntil) ? 5000 : 0
         if (renew && data.validUntil - current <= renew) {
           void load()
           return
@@ -107,7 +132,13 @@ export function createClock(host: Host) {
       const events = ['focus', 'pageshow', 'online', 'offline']
       for (const event of events) window.addEventListener(event, refresh)
       document.addEventListener('visibilitychange', refresh)
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('peak-guard-v1')
+        channel.onmessage = () => refresh(undefined, true)
+      }
       remove = () => {
+        channel?.close()
+        channel = undefined
         off?.()
         offSettings()
         for (const event of events) window.removeEventListener(event, refresh)
@@ -122,7 +153,7 @@ export function createClock(host: Host) {
       if (!listeners.size) remove?.()
     }
   }
-  return { subscribe, get: () => reading }
+  return { change, subscribe, get: () => reading }
 }
 export type Clock = ReturnType<typeof createClock>
 export function useReading(clock: Clock, active = true) {

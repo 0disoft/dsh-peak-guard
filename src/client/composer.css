@@ -32,3 +32,26 @@
 @media (max-width: 700px) {
   [data-peak-guard] span { display: none; }
 }
+.peak-exception button, .peak-exception select {
+  cursor: pointer;
+  font-size: 12px;
+  padding: .25em .65em;
+  border-radius: .65em;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  white-space: nowrap;
+}
+.peak-exception dialog {
+  margin: auto;
+  padding: 22px;
+  width: min(380px, 90vw);
+  border-radius: 18px;
+  background: var(--dsw-specific-input-major, Canvas);
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.peak-exception dialog::backdrop { background: #0007; }
+.peak-exception p { margin: .8em 0; }
+.peak-exception footer { display: flex; justify-content: end; gap: 8px; margin-top: 20px; }
+.peak-exception footer button:last-child { background: #b83236; color: white; }

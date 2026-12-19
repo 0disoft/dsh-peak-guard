@@ -175,3 +175,103 @@ test('host projection and stream use the same official origin and expiry boundar
   assert.equal(reply.generation, generation)
   assert.equal(reply.actions[provider], 'allow')
 })
+
+function mount(ctx, options) {
+  let handler
+  apply({
+    deepseekAuth: ctx.deepseekAuth,
+    on: ctx.on.bind(ctx),
+    get: name => ctx.get(name),
+    settings: { get writable() { return options.writable }, describe: () => [{ ns: 'peak-guard', revision: options.rev }] },
+    effect(fn) { options.cleanup.push(fn()) },
+    inject(names, fn) { fn(this) },
+    webServer: { register(route) { handler = route.handler; return () => {} } },
+  }, { policy: { get: () => ({ schema: 1, mode: 'enforce' }) } })
+  return async (body, kind = 'owner', site = 'same-origin') => {
+    let status = 200, data
+    await handler({
+      method: body ? 'POST' : 'GET',
+      headers: { 'sec-fetch-site': site, 'content-type': 'application/json', 'x-peak-guard': '1' },
+      async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) },
+    }, {
+      setHeader() {}, writeHead(code) { status = code; return this },
+      end(raw) { if (raw) data = JSON.parse(raw) },
+    }, { principal: { kind } })
+    return body ? status : data
+  }
+}
+
+test('owner approval is scoped to one live agent and rechecked before every dispatch', async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  await mountAgentLoopTestDependencies(ctx)
+  await ctx.plugin(AgentLoop, {})
+  const adapter = new Counter()
+  ctx.llm.registerAdapter([provider], adapter)
+  await ctx.plugin(DeepSeekAuth)
+  t.after(ctx.deepseekAuth.connect('api-key', provider, () => ({ baseURL: 'https://api.deepseek.com/anthropic' })))
+  const state = { writable: true, rev: 1, cleanup: [] }
+  let now = peak
+  t.mock.method(Date, 'now', () => now)
+  const call = mount(ctx, state)
+  const a = await ctx.agentLoop.create('A', { provider, model })
+  const b = await ctx.agentLoop.create('B', { provider, model })
+  const { agent: child } = await ctx.agents.create({
+    sessionId: 'child', agentOptions: { provider, model }, meta: { origin: 'subagent' },
+  })
+  const send = async agent => {
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'offline test' }], source: { kind: 'user' } }))
+    await agent.whenIdle()
+  }
+  async function input(minutes = 5) {
+    const { generation, revision, exceptions, nextChange } = await call()
+    return { sessionId: 'A', provider, model, generation, revision, serial: exceptions.serial, minutes, peakEnd: nextChange }
+  }
+  const initial = await input()
+  assert.equal(await call(initial, 'guest'), 403)
+  assert.equal(await call(initial, 'owner', 'cross-site'), 403)
+  assert.equal((await call(undefined, 'guest')).exceptions, undefined)
+  state.writable = false
+  assert.equal(await call(initial), 403)
+  state.writable = true
+  assert.equal(await call({ ...initial, sessionId: 'missing' }), 409)
+  assert.equal(await call({ ...initial, minutes: -1 }), 400)
+  assert.equal(await call({ ...initial, generation: 'other' }), 409)
+  assert.equal(await call({ ...initial, model: 'other' }), 409)
+  assert.equal(await call(initial), 204)
+  await send(a)
+  await send(b)
+  await send(child)
+  assert.equal(await call({ ...await input(), sessionId: 'child' }), 409)
+  await send(a)
+  assert.equal(adapter.count, 2)
+  for (const fields of [{}, { sessionId: 'A', purpose: 'title' }, { sessionId: 'A', model: 'other' }]) {
+    const [event] = await Array.fromAsync(ctx.llm.stream({ provider, model, messages: [], ...fields }))
+    assert.equal(event.reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  }
+  assert.equal(await call(await input(0)), 204)
+  assert.equal(await call(initial), 409)
+  await send(a)
+  assert.equal(adapter.count, 2)
+  assert.equal(await call(await input()), 204)
+  now += 300000
+  await send(a)
+  assert.equal(adapter.count, 2)
+  assert.equal(await call(await input()), 204)
+  state.rev++
+  await send(a)
+  assert.equal(adapter.count, 2)
+  assert.equal(await call(await input()), 204)
+  a.session.append('model/selection', { provider, model: 'other' })
+  a.session.append('model/selection', { provider, model })
+  assert.deepEqual((await call()).exceptions.grants, [])
+  assert.equal(await call(await input('peak')), 204)
+  ctx.emit(ctx, 'settings/document-updated', 'llm-deepseek', 1)
+  assert.deepEqual((await call()).exceptions.grants, [])
+  now = standard - 500
+  assert.equal(await call(await input(30)), 204)
+  assert.equal((await call()).exceptions.grants[0].until, standard)
+  state.cleanup.forEach(fn => fn())
+  await send(a)
+  assert.equal(adapter.count, 2)
+})

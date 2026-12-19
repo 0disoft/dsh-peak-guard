@@ -9,7 +9,15 @@ export type Policy = { schema: 1; mode: 'observe' | 'enforce' }
 export const providers = ['deepseek-official', 'deepseek-account'] as const
 export type Provider = typeof providers[number]
 export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
+export type Target = { sessionId: string; provider: Provider; model: string }
+export type Grant = Target & { until: number }
+export type Exceptions = { version: 1; serial: number; grants: Grant[] }
+export type Change = Target & {
+  generation: string; revision: number; serial: number; peakEnd: number
+  minutes: 0 | 5 | 15 | 30 | 'peak' // zero revokes
+}
 export type Snapshot = Schedule & {
+  exceptions?: Exceptions
   protocol: 1
   generation: string
   revision: number

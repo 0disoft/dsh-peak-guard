@@ -11,7 +11,7 @@ export interface Routes {
   }): { kind: Kind; endpoint?: string }[]
 }
 
-interface Request { provider: string; model: string; signal?: AbortSignal }
+export interface Request { sessionId?: string; purpose?: unknown; provider: string; model: string; signal?: AbortSignal }
 type Stream = AsyncIterable<unknown>
 export interface GuardHost {
   deepseekAuth: Routes
@@ -37,7 +37,7 @@ export function decide(routes: Routes, provider: string, mode: Policy["mode"], s
   } catch { return 'unknown' }
 }
 
-export function installGuard(ctx: GuardHost, policy: () => Policy) {
+export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (request: Request) => boolean) {
   // llm-retry's "always" policy ignores retryableCodes. End only our own
   // terminal failures before that handler can schedule another attempt.
   ctx.on('agent/request-error', async ({ failure }, next) =>
@@ -46,7 +46,8 @@ export function installGuard(ctx: GuardHost, policy: () => Policy) {
   ctx.on('llm/stream', async function* (request, next) {
     if (!request.signal?.aborted && request.model && officialRoute(request.provider)) {
       const price = evaluatePeak(Date.now())
-      if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny') {
+      if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny'
+        && !permits(request)) {
         const end = new Date(price.nextChange).toISOString().slice(11, 16)
         yield {
           type: 'finish',

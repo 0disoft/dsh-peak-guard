@@ -41,5 +41,16 @@
   "weekend": "Weekend",
   "checking": "Checking policy",
   "denied": "The host blocks model calls until {time}.",
-  "deniedBadge": "Calls blocked"
+  "deniedBadge": "Calls blocked",
+  "exception": "Allow this session",
+  "revoke": "Revoke",
+  "consent": "Allow multiple calls at 2× rates for this model in this session only. Child sessions stay blocked. Ends by {time}.",
+  "duration": "Duration",
+  "period": "{n} min",
+  "untilEnd": "Until peak ends ({time})",
+  "cancel": "Cancel",
+  "confirm": "Allow multiple calls",
+  "changeError": "Change unconfirmed. Check status again.",
+  "allowed": "Calls allowed in this session until {time} at 2× rates.",
+  "allowedBadge": "Allowed · 2×"
 }

@@ -52,7 +52,8 @@ export function language(host: Host['locale']) {
 
 
 export function useTarget(host: Host, sessionId: string) {
-  return selected(useStore(host.modelDirectories.directoryFor(sessionId).store))
+  const selection = useStore(host.modelDirectories.directoryFor(sessionId).store)
+  return { route: selected(selection), model: selection.current?.model }
 }
 
 // Optional slots can disappear or change kind independently of the settings UI.

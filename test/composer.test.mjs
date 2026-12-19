@@ -68,8 +68,16 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     clearTimeout: fn => timers.delete(fn),
   })
   runInNewContext(bundle, {
-    AbortController,
-    fetch: async () => {
+    AbortController, Event,
+    fetch: async (_, init) => {
+      if (init.method === 'POST') {
+        const { minutes, sessionId, provider, model } = JSON.parse(init.body)
+        assert.equal(init.headers['X-Peak-Guard'], '1')
+        const extra = override.exceptions
+        extra.serial++
+        extra.grants = minutes ? [{ sessionId, provider, model, until: now + minutes * 60000 }] : []
+        return { status: 204 }
+      }
       calls++
       if (!reachable) throw Error('offline')
       const issuedAt = now + hostOffset
@@ -84,7 +92,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const data = { protocol: 1, generation: 'test', revision: 1, scope: 'profile', mode, issuedAt,
         validUntil: Math.min(issuedAt + 60000, price.nextChange ?? Infinity), ...price,
         actions: { 'deepseek-official': action('llm-deepseek'), 'deepseek-account': action('llm-deepseek-account') } }
-      const reply = { ...data, ...override }
+      const reply = structuredClone({ ...data, ...override })
       if (held) await held.promise
       return { ok: true, json: async () => reply }
     },
@@ -175,6 +183,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       timers.delete(fn)
       await act(async () => { fn() })
     },
+    buttons: () => root.root.findAllByType('button'),
     badges: () => root.root.findAll(n => !!n.props?.['data-peak-guard']).map(n => n.props),
     async focus(iso) { now = Date.parse(iso); await act(async () => { win.dispatchEvent(new Event('focus')) }) },
     dispose() { act(() => root.unmount()) },
@@ -508,5 +517,28 @@ test('expired replies, incompatible contracts and late responses never re-lock a
   await act(async () => { release() })
   assert.equal(cell.getSnapshot(), undefined)
   assert.match(f.hint('a'), /2×/)
+  f.dispose()
+})
+
+test('composer confirmation unlocks only A, revoke restores its lock and a stale model cannot inherit', async () => {
+  const f = await fixture('en', 0, JSON.stringify({ display: 'warn', lockWhenDenied: true, lead: 0 }))
+  await act(async () => f.models.b.set(f.selection()))
+  await f.policy('enforce')
+  await f.response({ exceptions: { version: 1, serial: 0, grants: [] } })
+  const locked = id => !!f.cells.get(id)?.getSnapshot()
+  assert.ok(locked('a') && locked('b'))
+  const click = label => act(async () => {
+    await f.buttons().find(button => button.children[0] === label).props.onClick()
+  })
+  await click('Allow multiple calls')
+  assert.equal(locked('a'), false)
+  assert.ok(locked('b'))
+  assert.match(f.hint('a'), /allowed in this session/)
+  assert.match(f.badges()[0]['aria-label'], /5 min/)
+  await click('Revoke')
+  assert.ok(locked('a') && locked('b'))
+  await click('Allow multiple calls')
+  act(() => f.models.a.set({ ...f.selection(), current: { provider: 'deepseek-official', model: 'other' } }))
+  assert.ok(locked('a') && locked('b'))
   f.dispose()
 })

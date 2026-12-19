@@ -1,28 +1,74 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { evaluatePeak } from '../shared/pricing.ts'
-import type { Policy, Snapshot } from '../shared/target.ts'
-import { decide, type Routes } from './guard.ts'
+import { createExceptions, type Agents } from './exceptions.ts'
+import type { Change, Policy, Snapshot } from '../shared/target.ts'
+import { decide, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
   deepseekAuth: Routes
-  settings: { describe(options: { redactSecrets: true }): { ns: string; revision: number }[] }
+  get(name: 'agents'): Agents | undefined
+  on(name: 'session/disposed', fn: (session: { id: string }) => void): void
+  on(name: 'session/event', fn: (session: { id: string }, event: { type: string }) => void): void
+  on(name: 'settings/document-updated', fn: (ns: string) => void): void
+  settings: { writable: boolean; describe(options: { redactSecrets: true }): { ns: string; revision: number }[] }
   webServer: { register(route: {
     path: string; kind: 'exact'; auth: 'required'
-    handler(req: IncomingMessage, res: ServerResponse): Promise<void>
+    handler(req: IncomingMessage, res: ServerResponse, peer?: { principal: { kind: string }; signal?: AbortSignal }): Promise<void>
   }): () => void }
   effect(setup: () => () => void): void
 }
 
-// Profile-wide projection only. Never send session data, settings or endpoints.
-export function registerPolicy(ctx: WebScope, read: () => Policy) {
+
+async function parse(req: IncomingMessage): Promise<Change | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
+  try {
+    for await (const chunk of req) {
+      size += chunk.length
+      if (size > 4096) return
+      chunks.push(chunk)
+    }
+    const value = JSON.parse(Buffer.concat(chunks).toString())
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value
+  } catch { /* Malformed or interrupted request. */ }
+}
+
+export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?: (request: Request) => boolean) => void) {
   const generation = crypto.randomUUID()
+  const exceptions = createExceptions()
+  const revisionOf = () => ctx.settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'peak-guard')?.revision
+  const agents = () => ctx.settings.writable ? ctx.get('agents') : undefined
+  ctx.on('session/disposed', session => exceptions.invalidate(session.id))
+  ctx.on('session/event', (session, event) => {
+    if (event.type === 'model/selection') exceptions.invalidate(session.id)
+  })
+  ctx.on('settings/document-updated', ns => {
+    if (['peak-guard', 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
+  })
+  let active = true
+  ctx.effect(() => {
+    bind(request => {
+      try { return active && exceptions.permits(request, agents(), revisionOf) }
+      catch { return false }
+    })
+    return () => { active = false; exceptions.invalidate(); bind() }
+  })
   ctx.effect(() => ctx.webServer.register({
     path: '/peak-guard/decision', kind: 'exact', auth: 'required',
-    async handler(req, res) {
+    async handler(req, res, peer) {
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Type', 'application/json')
-      if (req.method !== 'GET') { res.writeHead(405).end(); return }
-      const revision = ctx.settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'peak-guard')?.revision
+      const owner = () => active && peer?.principal.kind === 'owner' && !peer.signal?.aborted
+      let change: Change | undefined
+      if (req.method === 'POST') {
+        const site = req.headers['sec-fetch-site']
+        if (!owner() || (site && site !== 'same-origin') || req.headers['x-peak-guard'] !== '1' ||
+          req.headers['content-type'] !== 'application/json') { res.writeHead(403).end(); return }
+        change = await parse(req)
+        if (!change) { res.writeHead(400).end(); return }
+      } else if (req.method !== 'GET') { res.writeHead(405).end(); return }
+      const live = owner() ? agents() : undefined
+      const revision = revisionOf()
       if (revision === undefined) { res.writeHead(503).end(); return }
       const { mode } = read()
       const issuedAt = Date.now()
@@ -34,6 +80,16 @@ export function registerPolicy(ctx: WebScope, read: () => Policy) {
           'deepseek-official': decide(ctx.deepseekAuth, 'deepseek-official', mode, price.state),
           'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
         },
+      }
+      if (change) {
+        const status = !live ? 403 : data.actions[change.provider] !== 'deny' ? 409 :
+          exceptions.change(change, live, generation, revision, issuedAt, price.nextChange)
+        res.writeHead(status).end()
+        return
+      }
+      if (live && mode === 'enforce' && price.state === 'peak') {
+        data.exceptions = exceptions.project(live, revision, issuedAt)
+        for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until)
       }
       res.end(JSON.stringify(data))
     },

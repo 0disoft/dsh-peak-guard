@@ -41,5 +41,16 @@
   "weekend": "주말",
   "checking": "정책 확인 중",
   "denied": "호스트가 {time}까지 모델 호출을 차단합니다.",
-  "deniedBadge": "호출 차단"
+  "deniedBadge": "호출 차단",
+  "exception": "이 세션만 허용",
+  "revoke": "허용 철회",
+  "consent": "이 세션의 위 모델에서 여러 번 호출할 수 있으며 매번 2배 요금이 적용됩니다. 하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
+  "duration": "허용 시간",
+  "period": "{n}분",
+  "untilEnd": "피크 종료까지 ({time})",
+  "cancel": "취소",
+  "confirm": "여러 호출 허용",
+  "changeError": "변경을 확인하지 못했습니다. 상태를 다시 확인하세요.",
+  "allowed": "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
+  "allowedBadge": "허용 중 · 2×"
 }

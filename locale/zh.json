@@ -41,5 +41,16 @@
   "weekend": "周末",
   "checking": "正在确认策略",
   "denied": "主机已阻止模型调用，{time} 解除。",
-  "deniedBadge": "已阻止调用"
+  "deniedBadge": "已阻止调用",
+  "exception": "仅允许此会话",
+  "revoke": "撤销",
+  "consent": "仅允许此会话中的上述模型多次调用，每次按双倍费率计费。子会话仍受保护，最迟于 {time} 结束。",
+  "duration": "允许时长",
+  "period": "{n} 分钟",
+  "untilEnd": "至高峰结束（{time}）",
+  "cancel": "取消",
+  "confirm": "允许多次调用",
+  "changeError": "无法确认更改，请重新检查状态。",
+  "allowed": "此会话允许调用至 {time}，费率为双倍。",
+  "allowedBadge": "已允许 · 2×"
 }
