@@ -1,5 +1,5 @@
 import z from '@deepseek-ai/schemastery'
-import { installGuard, type Request, type GuardHost } from './host/guard.ts'
+import { installGuard, type Permit, type Request, type GuardHost } from './host/guard.ts'
 import { registerPolicy, type WebScope } from './host/policy.ts'
 import type { Policy } from './shared/target.ts'
 
@@ -16,7 +16,7 @@ export function apply(ctx: GuardHost & {
   inject(services: string[], mount: (scope: WebScope) => void): void
 }, config: { policy: { get(): Policy } }) {
   const read = () => config.policy.get()
-  let permit: ((request: Request) => boolean) | undefined
+  let permit: ((request: Request) => Permit) | undefined
   installGuard(ctx, read, request => permit?.(request) ?? false)
   ctx.inject(['webServer', 'settings', 'deepseekAuth'], scope => registerPolicy(scope, read, check => { permit = check }))
 }

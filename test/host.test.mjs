@@ -201,7 +201,7 @@ function mount(ctx, options) {
   }
 }
 
-test('owner approval is scoped to one live agent and rechecked before every dispatch', async t => {
+async function approvalFixture(t) {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
@@ -227,6 +227,11 @@ test('owner approval is scoped to one live agent and rechecked before every disp
     const { generation, revision, exceptions, nextChange } = await call()
     return { sessionId: 'A', provider, model, generation, revision, serial: exceptions.serial, minutes, peakEnd: nextChange }
   }
+  return { ctx, adapter, state, call, a, b, child, send, input, setTime(value) { now = value } }
+}
+
+test('owner approval is scoped to one live agent and rechecked before every dispatch', async t => {
+  const { ctx, adapter, state, call, a, b, child, send, input, setTime } = await approvalFixture(t)
   const initial = await input()
   assert.equal(await call(initial, 'guest'), 403)
   assert.equal(await call(initial, 'owner', 'cross-site'), 403)
@@ -254,7 +259,7 @@ test('owner approval is scoped to one live agent and rechecked before every disp
   await send(a)
   assert.equal(adapter.count, 2)
   assert.equal(await call(await input()), 204)
-  now += 300000
+  setTime(peak + 300000)
   await send(a)
   assert.equal(adapter.count, 2)
   assert.equal(await call(await input()), 204)
@@ -268,10 +273,63 @@ test('owner approval is scoped to one live agent and rechecked before every disp
   assert.equal(await call(await input('peak')), 204)
   ctx.emit(ctx, 'settings/document-updated', 'llm-deepseek', 1)
   assert.deepEqual((await call()).exceptions.grants, [])
-  now = standard - 500
+  setTime(standard - 500)
   assert.equal(await call(await input(30)), 204)
   assert.equal((await call()).exceptions.grants[0].until, standard)
   state.cleanup.forEach(fn => fn())
   await send(a)
   assert.equal(adapter.count, 2)
+})
+
+test('single approval admits exactly one of 100 streams and rejects duplicate approval or overlap', async t => {
+  const { ctx, adapter, call, input } = await approvalFixture(t)
+  const grant = await input('once')
+  assert.deepEqual((await Promise.all([call(grant), call(grant)])).sort(), [204, 409])
+  assert.equal(await call(await input(5)), 409)
+  const stream = (fields = {}) => Array.fromAsync(ctx.llm.stream({ provider, model, messages: [], sessionId: 'A', ...fields }))
+  for (const fields of [{ purpose: 'summary' }, { sessionId: 'child' }, { model: 'other' }]) {
+    assert.equal((await stream(fields))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  }
+  const signal = AbortSignal.abort()
+  await assert.rejects(stream({ signal }), { name: 'AbortError' })
+  assert.equal(adapter.count, 0)
+  assert.equal((await call()).exceptions.once.length, 1)
+  const results = await Promise.all(Array.from({ length: 100 }, () => stream()))
+  assert.equal(results.filter(([event]) => event.reason.failure?.code === 'PEAK_GUARD_BLOCKED').length, 99)
+  assert.equal(adapter.count, 1)
+  assert.deepEqual((await call()).exceptions.once, [])
+  assert.equal(await call(grant), 409)
+  assert.equal(await call(await input(5)), 204)
+  assert.equal(await call(await input('once')), 409)
+})
+
+test('single approval cannot be refunded or retried after adapter failure', { timeout: 8000 }, async t => {
+  const { ctx, adapter, a, call, input, send } = await approvalFixture(t)
+  await ctx.plugin(retry)
+  adapter.stream = async function* () {
+    this.count++
+    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'SERVER', message: 'offline' } } }
+  }
+  assert.equal(await call(await input('once')), 204)
+  await send(a)
+  assert.equal(adapter.count, 1)
+  const events = a.session.snapshotEvents()
+  assert.equal(events.filter(e => e.type === 'llm/retry').length, 0)
+  assert.equal(events.filter(e => e.type === 'assistant/attempt').length, 1)
+  await send(a)
+  assert.equal(adapter.count, 1)
+})
+
+test('expiry, revocation and revision take precedence over streams created earlier', async t => {
+  const { ctx, state, call, input, adapter, setTime } = await approvalFixture(t)
+  for (const action of ['revoke', 'revision', 'expire']) {
+    assert.equal(await call(await input('once')), 204)
+    const pending = ctx.llm.stream({ provider, model, messages: [], sessionId: 'A' })
+    if (action === 'revoke') assert.equal(await call(await input(0)), 204)
+    if (action === 'revision') state.rev++
+    if (action === 'expire') setTime(Date.parse('2026-12-21T06:00Z'))
+    assert.equal((await Array.fromAsync(pending))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+    assert.deepEqual((await call()).exceptions.once, [])
+  }
+  assert.equal(adapter.count, 0)
 })

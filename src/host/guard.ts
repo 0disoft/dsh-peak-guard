@@ -11,13 +11,14 @@ export interface Routes {
   }): { kind: Kind; endpoint?: string }[]
 }
 
+export type Permit = boolean | 'once'
 export interface Request { sessionId?: string; purpose?: unknown; provider: string; model: string; signal?: AbortSignal }
 type Stream = AsyncIterable<unknown>
 export interface GuardHost {
   deepseekAuth: Routes
   on(event: 'llm/stream', fn: (options: Request, next: () => Stream) => Stream, options: { prepend: true }): void
   on(event: 'agent/request-error', fn: (
-    payload: { failure: { code: string } }, next: () => Promise<unknown>
+    payload: { signal?: AbortSignal; failure: { code: string } }, next: () => Promise<unknown>
   ) => Promise<unknown>, options: { prepend: true }): void
 }
 
@@ -37,17 +38,32 @@ export function decide(routes: Routes, provider: string, mode: Policy["mode"], s
   } catch { return 'unknown' }
 }
 
-export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (request: Request) => boolean) {
+export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (request: Request) => Permit) {
+  const singleFailures = new WeakSet<AbortSignal>()
   // llm-retry's "always" policy ignores retryableCodes. End only our own
-  // terminal failures before that handler can schedule another attempt.
-  ctx.on('agent/request-error', async ({ failure }, next) =>
-    failure.code === code ? undefined : next(), { prepend: true })
+  // denials and failed single-use calls before it schedules another attempt.
+  ctx.on('agent/request-error', async ({ failure, signal }, next) =>
+    failure.code === code || (signal && singleFailures.delete(signal)) ? undefined : next(), { prepend: true })
 
   ctx.on('llm/stream', async function* (request, next) {
-    if (!request.signal?.aborted && request.model && officialRoute(request.provider)) {
+    if (request.model && officialRoute(request.provider)) {
       const price = evaluatePeak(Date.now())
-      if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny'
-        && !permits(request)) {
+      if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny') {
+        request.signal?.throwIfAborted()
+        const permit = permits(request)
+        if (permit) {
+          if (permit !== 'once') {
+            yield* next()
+            return
+          }
+          // A turn can reuse its signal. Suppress retries only for this failure.
+          for await (const chunk of next()) {
+            const event = chunk as { type?: string; reason?: { failure?: object } }
+            if (event?.type === 'finish' && event.reason?.failure && request.signal) singleFailures.add(request.signal)
+            yield chunk
+          }
+          return
+        }
         const end = new Date(price.nextChange).toISOString().slice(11, 16)
         yield {
           type: 'finish',

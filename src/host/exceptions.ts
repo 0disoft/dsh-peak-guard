@@ -21,7 +21,7 @@ function match(agents: Agents, target: Target) {
 
 export function createExceptions() {
   let serial = 0
-  const entries = new Map<string, { grant: Grant; session: Agent['session']; revision: number; start: number; timer: NodeJS.Timeout }>()
+  const entries = new Map<string, { grant: Grant; once: boolean; session: Agent['session']; revision: number; start: number; timer: NodeJS.Timeout }>()
   function invalidate(id?: string) {
     if (id === undefined) {
       for (const entry of entries.values()) clearTimeout(entry.timer)
@@ -45,20 +45,25 @@ export function createExceptions() {
     const id = request.sessionId
     if (!id || request.purpose !== undefined || !entries.has(id)) return false
     const grant = current(id, agents, revision(), Date.now())
-    return !!grant && request.provider === grant.provider && request.model === grant.model
+    if (!grant || request.provider !== grant.provider || request.model !== grant.model || request.signal?.aborted) return false
+    // No asynchronous gap between validation, consumption and stream handoff.
+    if (!entries.get(id)?.once) return true
+    invalidate(id)
+    return 'once' as const
   }
   function project(agents: Agents, revision: number, now: number): Exceptions {
     const grants: Grant[] = []
+    const once: Grant[] = []
     for (const id of entries.keys()) {
       const grant = current(id, agents, revision, now)
-      if (grant) grants.push(grant)
+      if (grant) (entries.get(id)?.once ? once : grants).push(grant)
     }
-    return { version: 1, serial, grants }
+    return { version: 1, serial, grants, once }
   }
   function change(input: Change, agents: Agents, generation: string, revision: number, now: number, end: number | null) {
     const { sessionId, provider, model, minutes } = input
     if (typeof sessionId !== 'string' || !sessionId.trim() || typeof model !== 'string' || !model.trim() ||
-      !officialRoute(provider) || ![0, 5, 15, 30, 'peak'].includes(minutes)) return 400
+      !officialRoute(provider) || ![0, 5, 15, 30, 'peak', 'once'].includes(minutes)) return 400
     if (generation !== input.generation || revision !== input.revision || serial !== input.serial ||
       end === null || input.peakEnd !== end) return 409
     const existing = current(sessionId, agents, revision, now)
@@ -68,10 +73,11 @@ export function createExceptions() {
     } else {
       const session = match(agents, input)
       if (!session || existing || serial !== input.serial) return 409
-      const until = minutes === 'peak' ? end : Math.min(end, now + minutes * 60000)
+      const once = minutes === 'once'
+      const until = once || minutes === 'peak' ? end : Math.min(end, now + minutes * 60000)
       const timer = setTimeout(() => invalidate(sessionId), until - now)
       timer.unref()
-      entries.set(sessionId, { session, timer, start: now, revision, grant: { sessionId, provider, model, until } })
+      entries.set(sessionId, { session, timer, once, start: now, revision, grant: { sessionId, provider, model, until } })
       serial++
     }
     return 204

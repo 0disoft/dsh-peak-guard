@@ -52,5 +52,10 @@
   "confirm": "允许多次调用",
   "changeError": "无法确认更改，请重新检查状态。",
   "allowed": "此会话允许调用至 {time}，费率为双倍。",
-  "allowedBadge": "已允许 · 2×"
+  "allowedBadge": "已允许 · 2×",
+  "onceOption": "仅下一次模型调用",
+  "onceConsent": "仅允许此会话中上述模型的下一次符合条件的调用，按双倍费率计费。自动调用可能先使用许可，一条消息可能需要多次调用。发出后即使失败也消耗许可。未使用时于 {time} 到期。",
+  "onceConfirm": "仅允许一次",
+  "onceAllowed": "仅允许下一次模型调用，费率为双倍。许可于 {time} 到期。",
+  "onceBadge": "剩余一次 · 2×"
 }

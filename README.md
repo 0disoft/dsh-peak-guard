@@ -1,4 +1,4 @@
-# Peak Guard 1.1.0
+# Peak Guard 1.2.0
 
 DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
 
@@ -25,7 +25,7 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 ## Install or update
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.1.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.2.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
@@ -53,9 +53,17 @@ Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-
 
 `npm test` runs type checking, compilation, migration checks, offline Harness adapter tests, browser component tests and a local market index round-trip. It never publishes the package. `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]` checks upstream source markers only. Validate the actual host and UI before expanding the supported version range.
 
-## Temporary session access in 1.1
+## One model call in 1.2
 
-With peak protection enabled, choose **Allow this session** beside the blocked badge. Confirm 5, 15 or 30 minutes, or the remainder of this peak. The earlier of the chosen duration and peak end wins. **Multiple calls** in that live session on that provider and model may incur 2× rates, including follow-up calls. Use **Revoke** to stop new calls. Other sessions, child sessions and requests with an auxiliary purpose stay protected. The exception follows the session across windows. It is not a per-person limit within a shared session.
+Choose **Allow this session → Next model call only → Allow one call**. The next eligible stream for the live session, provider and model consumes the approval at handoff. Rates remain 2×. One message can require several calls, and an automatic call without a distinct purpose can consume the approval first. Calls with an auxiliary purpose do not qualify. This is not a whole-turn cost guarantee.
+
+An unused approval expires at peak end. Revoke before switching between timed and single-use access. Cancellation observed before handoff preserves the approval. Failure afterwards does not restore it or trigger the built-in agent retry. Consumption is synchronous on the host. Active windows refresh every two seconds while an approval is pending, so the display can briefly lag behind enforcement.
+
+The optional `exceptions.once` array advertises support separately from timed grants. POST `minutes: "once"` uses the same generation, policy revision, peak boundary and serial checks. Replayed approvals with an old serial are rejected. Older clients see only timed grants. Before reverting to 1.1, revoke unused approvals and restart the host. No approval is converted to timed access.
+
+## Timed session access
+
+With peak protection enabled, choose **Allow this session** beside the blocked badge. Select and confirm 5, 15 or 30 minutes, or the remainder of this peak. The earlier of the chosen duration and peak end wins. **Multiple calls** in that live session on that provider and model may incur 2× rates, including follow-up calls. Use **Revoke** to stop new calls. Other sessions, child sessions and requests with an auxiliary purpose stay protected. The exception follows the session across windows. It is not a per-person limit within a shared session.
 
 Only the authenticated Harness profile owner can change access on a writable host. The client POSTs the session ID, provider, model, duration, generation, revision, serial and peak end to the same route. No prompt or credential is included in the payload. The host checks the live session and selection, rejects stale changes, and rechecks every dispatch even when another window has an old display. Same-origin windows refresh via BroadcastChannel when available. Other displays may lag until focus or the next refresh.
 

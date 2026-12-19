@@ -52,5 +52,10 @@
   "confirm": "Allow multiple calls",
   "changeError": "Change unconfirmed. Check status again.",
   "allowed": "Calls allowed in this session until {time} at 2× rates.",
-  "allowedBadge": "Allowed · 2×"
+  "allowedBadge": "Allowed · 2×",
+  "onceOption": "Next model call only",
+  "onceConsent": "Allow the next eligible call to this model in this session at 2× rates. An automatic call may use it first. One message may need several calls. A failed dispatch still uses the approval. Expires at {time}.",
+  "onceConfirm": "Allow one call",
+  "onceAllowed": "Next model call only at 2× rates. Expires at {time}.",
+  "onceBadge": "1 call · 2×"
 }

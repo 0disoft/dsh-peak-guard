@@ -11,10 +11,10 @@ export type Provider = typeof providers[number]
 export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
 export type Target = { sessionId: string; provider: Provider; model: string }
 export type Grant = Target & { until: number }
-export type Exceptions = { version: 1; serial: number; grants: Grant[] }
+export type Exceptions = { version: 1; serial: number; grants: Grant[]; once?: Grant[] }
 export type Change = Target & {
   generation: string; revision: number; serial: number; peakEnd: number
-  minutes: 0 | 5 | 15 | 30 | 'peak' // zero revokes
+  minutes: 0 | 5 | 15 | 30 | 'peak' | 'once' // zero revokes
 }
 export type Snapshot = Schedule & {
   exceptions?: Exceptions

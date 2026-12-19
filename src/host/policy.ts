@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import type { Change, Policy, Snapshot } from '../shared/target.ts'
-import { decide, type Request, type Routes } from './guard.ts'
+import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
   deepseekAuth: Routes
@@ -33,7 +33,7 @@ async function parse(req: IncomingMessage): Promise<Change | undefined> {
   } catch { /* Malformed or interrupted request. */ }
 }
 
-export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?: (request: Request) => boolean) => void) {
+export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?: (request: Request) => Permit) => void) {
   const generation = crypto.randomUUID()
   const exceptions = createExceptions()
   const revisionOf = () => ctx.settings.describe({ redactSecrets: true }).find(entry => entry.ns === 'peak-guard')?.revision

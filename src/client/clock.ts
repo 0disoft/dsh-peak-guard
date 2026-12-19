@@ -94,13 +94,16 @@ export function createClock(host: Host) {
       const extra = data.exceptions
       if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
         (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
-        !Array.isArray(extra.grants) || extra.grants.some(g => !g.sessionId || !g.model ||
+        !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
+        [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
           !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
           g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) delete data.exceptions
       previous = data
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
       publish({ data, time })
+      // Poll only while a single-use approval can disappear between reads.
+      const pollAt = data.exceptions?.once?.length ? Date.now() + 2000 : Infinity
       const advance = () => {
         if (request !== controller) return
         const current = data.issuedAt + Math.max(0, Date.now() - start)
@@ -108,12 +111,12 @@ export function createClock(host: Host) {
         // Renew a still-valid projection before its lease ends. Never extend it
         // beyond a pricing boundary or leave the composer unlocked between reads.
         const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some(g => g.until === data.validUntil) ? 5000 : 0
-        if (renew && data.validUntil - current <= renew) {
+        if (Date.now() >= pollAt || (renew && data.validUntil - current <= renew)) {
           void load()
           return
         }
         if (Math.floor(current / 60000) !== Math.floor((reading?.time ?? 0) / 60000)) publish({ data, time: current })
-        timer = window.setTimeout(advance, Math.min(data.validUntil - current - renew, 60000 - current % 60000))
+        timer = window.setTimeout(advance, Math.min(pollAt - Date.now(), data.validUntil - current - renew, 60000 - current % 60000))
       }
       advance()
     } catch {

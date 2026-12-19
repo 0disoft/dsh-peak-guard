@@ -20,7 +20,8 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   const target = warning?.action === 'unknown' ? 'schedule' : 'official'
   const data = warning?.action === 'deny' ? reading?.data : undefined
   const extra = data?.exceptions
-  const grant = extra?.grants.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const once = extra?.once?.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
+  const grant = once ?? extra?.grants.find(g => g.sessionId === sessionId && g.provider === route && g.model === model)
   const denied = warning?.action === 'deny' && !grant
   const lang = useSyncExternalStore(useCallback(cb => host.locale.subscribe(cb), [host]), language)
   const t = messages[lang]
@@ -35,7 +36,7 @@ export function Warning({ clock, host, sessionId, language, messages }: {
     ? t.locked.replace('{time}', time) : ''
   const status = useComposerLock(host.conversation?.blocks, sessionId, reason)
   const locked = status === 'locked'
-  const prompt = grant ? t.allowed : denied ? t.denied : template
+  const prompt = once ? t.onceAllowed : grant ? t.allowed : denied ? t.denied : template
   const text = locked ? reason : warning
     ? prompt.replace('{time}', time) + (status === 'unsupported' ? ' ' + t.unsupported : '')
     : ''
@@ -55,11 +56,11 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   return <>
     <style>{css}</style>
     <span data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
-      {grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {remaining}</span>
+      {once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {remaining}</span>
     </span>
     {data && extra && sessionId && route && model && <ExceptionControl
       key={JSON.stringify([sessionId, route, model, data.generation, data.revision, extra.serial])}
-      clock={clock} t={t} allowed={!!grant} time={time}
+      clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!grant} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
         serial: extra.serial, peakEnd: warning.end }} />}
   </>

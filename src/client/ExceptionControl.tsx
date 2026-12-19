@@ -2,15 +2,16 @@ import { useRef, useState } from 'react'
 import type { Change } from '../shared/target.ts'
 import type { Clock } from './clock.ts'
 
-export function ExceptionControl({ clock, target, allowed, time, t }: {
+export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }: {
   clock: Clock
   target: Omit<Change, 'minutes'>
+  supportsOnce: boolean
   allowed: boolean
   time: string
   t: typeof import('../../locale/en.json')
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [minutes, setMinutes] = useState<Change['minutes']>(5)
+  const [minutes, setMinutes] = useState<Change['minutes']>(supportsOnce ? 'once' : 5)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   async function submit() {
@@ -30,16 +31,17 @@ export function ExceptionControl({ clock, target, allowed, time, t }: {
     {!allowed && <dialog ref={dialog} aria-label={t.exception}>
       <strong>{t.exception}</strong>
       <p>{target.provider} · {target.model}</p>
-      <p>{t.consent.replace('{time}', time)}</p>
+      <p>{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
       <select aria-label={t.duration} disabled={busy} value={minutes}
-        onChange={e => setMinutes(e.target.value === 'peak' ? 'peak' : Number(e.target.value) as 5 | 15 | 30)}>
+        onChange={e => setMinutes(e.target.value === 'once' || e.target.value === 'peak' ? e.target.value : Number(e.target.value) as 5 | 15 | 30)}>
+        {supportsOnce && <option value="once">{t.onceOption}</option>}
         {[5, 15, 30].map(n => <option key={n} value={n}>{t.period.replace('{n}', String(n))}</option>)}
         <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
       </select>
       {error && <p role="alert">{t.changeError}</p>}
       <footer>
         <button type="button" onClick={() => dialog.current?.close()} disabled={busy}>{t.cancel}</button>
-        <button type="button" disabled={busy} onClick={submit}>{t.confirm}</button>
+        <button type="button" disabled={busy} onClick={submit}>{minutes === 'once' ? t.onceConfirm : t.confirm}</button>
       </footer>
     </dialog>}
   </div>

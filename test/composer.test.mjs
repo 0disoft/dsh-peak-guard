@@ -75,6 +75,11 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
         assert.equal(init.headers['X-Peak-Guard'], '1')
         const extra = override.exceptions
         extra.serial++
+        if (minutes === 'once') {
+          extra.once = [{ sessionId, provider, model, until: evaluatePeak(now).nextChange }]
+          return { status: 204 }
+        }
+        if (extra.once) extra.once = []
         extra.grants = minutes ? [{ sessionId, provider, model, until: now + minutes * 60000 }] : []
         return { status: 204 }
       }
@@ -540,5 +545,27 @@ test('composer confirmation unlocks only A, revoke restores its lock and a stale
   await click('Allow multiple calls')
   act(() => f.models.a.set({ ...f.selection(), current: { provider: 'deepseek-official', model: 'other' } }))
   assert.ok(locked('a') && locked('b'))
+  f.dispose()
+})
+
+test('one-call capability defaults to explicit consent and shared clock relocks after use', async () => {
+  const f = await fixture('en', 0, JSON.stringify({ display: 'warn', lockWhenDenied: true, lead: 0 }))
+  await f.policy('enforce')
+  const exceptions = { version: 1, serial: 0, grants: [], once: [] }
+  await f.response({ exceptions })
+  const locked = () => !!f.cells.get('a')?.getSnapshot()
+  assert.ok(locked())
+  await act(async () => {
+    await f.buttons().find(b => b.children[0] === 'Allow one call').props.onClick()
+  })
+  assert.equal(locked(), false)
+  assert.match(f.hint('a'), /Next model call only/)
+  assert.equal(f.timers.size, 1)
+  assert.equal([...f.timers.values()][0], 2000)
+  exceptions.serial++
+  exceptions.once = []
+  await f.fire('2026-12-21T03:18:32Z')
+  assert.ok(locked())
+  assert.equal([...f.timers.values()][0], 28000)
   f.dispose()
 })
