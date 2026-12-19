@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { evaluatePeak, formatLocal } from '../dist/pricing.js'
+import { readFileSync } from 'node:fs'
+
+const bj = s => Date.parse(s + '+08:00')
+for (const [hour, before, after] of [
+  ['09', 'offPeak', 'peak'], ['12', 'peak', 'offPeak'],
+  ['14', 'offPeak', 'peak'], ['18', 'peak', 'offPeak'],
+]) {
+  test('Beijing boundary ' + hour, () => {
+    const time = bj('2026-12-18T' + hour + ':00')
+    assert.equal(evaluatePeak(time - 1).state, before)
+    assert.equal(evaluatePeak(time - 1).nextChange, time)
+    for (const delta of [0, 1]) assert.equal(evaluatePeak(time + delta).state, after)
+  })
+}
+
+test('Friday evening through Monday and the local date across midnight', () => {
+  const next = evaluatePeak(bj('2026-12-18T18:00')).nextChange
+  assert.equal(next, bj('2026-12-21T09:00'))
+  assert.match(formatLocal(next, 'en', 'Asia/Seoul'), /Mon.*10:00/)
+  assert.match(formatLocal(next, 'en', 'America/New_York'), /Sun.*20:00/)
+  assert.match(formatLocal(bj('2026-07-06T09:00'), 'en', 'America/New_York'), /Sun.*21:00/)
+})
+
+test('holiday ranges, weekend make-up days and year boundaries', () => {
+  for (const md of ['2026-02-14', '2026-05-09', '2027-01-31', '2027-10-09'])
+    assert.equal(evaluatePeak(bj(md + 'T10:00')).reason, 'weekend')
+  for (const [during, next] of [
+    ['2026-02-16', '2026-02-24'], ['2026-10-07', '2026-10-08'],
+    ['2027-02-05', '2027-02-15'], ['2027-06-09', '2027-06-10'],
+    ['2027-09-15', '2027-09-16']
+  ]) assert.deepEqual(evaluatePeak(bj(during + 'T15:00')), {
+    state: 'offPeak', reason: 'holiday', nextChange: bj(next + 'T09:00'),
+  })
+  assert.equal(evaluatePeak(bj('2026-12-31T18:00')).nextChange, bj('2027-01-04T09:00'))
+  assert.equal(evaluatePeak(bj('2027-12-31T18:00')).nextChange, bj('2028-01-01T00:00'))
+  for (const year of [2025, 2028]) assert.deepEqual(evaluatePeak(bj(year + '-01-03T10:00')),
+    { state: 'unknown', reason: 'calendar', nextChange: null })
+  assert.throws(() => evaluatePeak(NaN), RangeError)
+})
+
+for (const year of [2026, 2027]) test('complete, ordered calendar ' + year, () => {
+  const calendar = JSON.parse(readFileSync('data/holidays/' + year + '.json'))
+  assert.equal(calendar.year, year)
+  assert.match(new URL(calendar.source).hostname, /\.gov\.cn$/)
+  assert.equal(calendar.ranges.length, 7)
+  let previous = ''
+  for (const range of calendar.ranges) {
+    const [start, end] = range.split('/')
+    assert.ok(previous < start && start <= end)
+    previous = end
+    for (const md of [start, end]) {
+      const iso = year + '-' + md
+      assert.equal(new Date(iso).toISOString().slice(0, 10), iso)
+      assert.equal(evaluatePeak(bj(iso + 'T10:00')).reason, 'holiday')
+    }
+  }
+  // Walk all transitions, including lunch breaks, to the next calendar year.
+  let instant = bj(year + '-01-01T00:00')
+  while (instant < bj((year + 1) + '-01-01T00:00')) {
+    const { state, nextChange } = evaluatePeak(instant)
+    assert.ok(nextChange > instant)
+    assert.equal(evaluatePeak(nextChange - 1).state, state)
+    assert.notEqual(evaluatePeak(nextChange).state, state)
+    instant = nextChange
+  }
+})

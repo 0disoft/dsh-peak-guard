@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "피크 가드",
+    "description": "DeepSeek 공식 API 요금 시간대를 현지 시각으로 표시합니다. 이 버전에서는 요청을 차단하지 않습니다."
+  },
+  "peak": "피크 시간 · 2배",
+  "offPeak": "일반 시간 · 1배",
+  "unknown": "공휴일 달력 없음",
+  "start": "피크 시작",
+  "end": "피크 종료",
+  "expiry": "달력 적용 종료",
+  "holiday": "중국 공휴일",
+  "weekend": "주말"
+}

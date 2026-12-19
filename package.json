@@ -1,0 +1,55 @@
+{
+  "name": "@0disoft/dsh-peak-guard",
+  "version": "0.1.0",
+  "description": "Local DeepSeek peak schedule and Chinese holiday calendar for DeepSeek Harness.",
+  "type": "module",
+  "author": "0disoft",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0disoft/dsh-peak-guard.git"
+  },
+  "homepage": "https://github.com/0disoft/dsh-peak-guard",
+  "license": "UNLICENSED",
+  "engines": {
+    "dsh": ">=0.3.0-rc.4 <0.4.0"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "dist",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./client": "./dist/client.js",
+    "./pricing": "./dist/pricing.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "npm run check && npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "esbuild": "0.28.2",
+    "typescript": "^7.0.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: peak-guard
+      name: '@0disoft/dsh-peak-guard'

@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "Peak Guard",
+    "description": "Check the official DeepSeek API pricing schedule in local time. This version does not block requests."
+  },
+  "peak": "Peak · 2×",
+  "offPeak": "Off-peak · 1×",
+  "unknown": "Holiday calendar unavailable",
+  "start": "Peak starts",
+  "end": "Peak ends",
+  "expiry": "Calendar coverage ends",
+  "holiday": "Chinese public holiday",
+  "weekend": "Weekend"
+}

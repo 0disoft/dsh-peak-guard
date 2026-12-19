@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "title": "高峰守卫",
+    "description": "按本地时间查看 DeepSeek 官方 API 计费时段。此版本不会拦截请求。"
+  },
+  "peak": "高峰时段 · 2 倍",
+  "offPeak": "空闲时段 · 1 倍",
+  "unknown": "缺少节假日数据",
+  "start": "高峰开始",
+  "end": "高峰结束",
+  "expiry": "日历截止",
+  "holiday": "中国法定节假日",
+  "weekend": "周末"
+}

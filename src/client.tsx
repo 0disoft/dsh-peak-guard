@@ -1,0 +1,60 @@
+import { useEffect, useState, type ComponentType } from 'react'
+import { evaluatePeak, formatLocal } from './shared/pricing.ts'
+import en from '../locale/en.json'
+import ko from '../locale/ko.json'
+import zh from '../locale/zh.json'
+
+export const inject = ['slots', 'locale']
+interface Host {
+  slots: {
+    inject(name: string, register: () => () => void): void
+    register(options: Record<string, unknown>, component: ComponentType): () => void
+  }
+  locale: {
+    getLocale(): { active: string; locales: readonly { id: string }[] }
+    subscribe(listener: () => void): () => void
+  }
+}
+
+function language(host: Host['locale']) {
+  const { active, locales } = host.getLocale()
+  const browser = navigator.language.split('-')[0]
+  const code = active.startsWith('en') && !locales.some(l => l.id.startsWith(browser))
+    ? browser : active.split(/[-_]/)[0]
+  return code === 'ko' || code === 'zh' ? code : 'en'
+}
+
+function Panel({ host }: { host: Host['locale'] }) {
+  const [, refresh] = useState(0)
+  const lang = language(host)
+  const t = { en, ko, zh }[lang]
+  const { state, reason, nextChange } = evaluatePeak(Date.now())
+  useEffect(() => {
+    const update = () => refresh(n => n + 1)
+    const unsubscribe = host.subscribe(update)
+    window.addEventListener('focus', update)
+    document.addEventListener('visibilitychange', update)
+    const timer = nextChange === null ? undefined : window.setTimeout(update, Math.max(1, nextChange - Date.now()))
+    return () => {
+      unsubscribe()
+      window.removeEventListener('focus', update)
+      document.removeEventListener('visibilitychange', update)
+      window.clearTimeout(timer)
+    }
+  }, [host, nextChange])
+  const label = state === 'peak' ? t.end
+    : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
+  return <section lang={lang} style={{ padding: '12px 0', lineHeight: 1.6 }}>
+    <h3>{t.meta.title}</h3>
+    <strong aria-live="polite">{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
+    {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
+    <p>{t.meta.description}</p>
+  </section>
+}
+
+export function apply({ slots, locale }: Host) {
+  slots.inject('settings.section', () => slots.register({
+    name: 'settings.section', id: 'peak-guard', order: 40,
+    label: () => ({ en, ko, zh })[language(locale)].meta.title,
+  }, () => <Panel host={locale} />))
+}
