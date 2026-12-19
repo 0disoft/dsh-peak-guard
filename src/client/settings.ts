@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 
 export const leads = [0, 5, 10, 30] as const
 type Preferences = { enabled: boolean; block: boolean; lead: typeof leads[number] }
-const key = 'dsh-peak-guard.preferences.v1'
+const legacyKey = 'dsh-peak-guard.preferences.v1'
+const key = 'dsh-peak-guard.preferences.v2'
 const defaults: Preferences = { enabled: true, block: false, lead: 0 }
 const listeners = new Set<() => void>()
 
@@ -14,25 +15,44 @@ function normalize(input: Partial<Preferences> | null): Preferences {
   }
 }
 
-function read() {
-  try { return normalize(JSON.parse(window.localStorage.getItem(key) ?? 'null')) }
-  catch { return defaults }
+function encode(prefs: Preferences) {
+  return JSON.stringify({ display: prefs.enabled ? 'warn' : 'quiet', lockWhenDenied: prefs.block, lead: prefs.lead })
 }
 
-let current = { ...read(), temporary: false }
+function read() {
+  let prefs = defaults
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (raw === null) {
+      prefs = normalize(JSON.parse(window.localStorage.getItem(legacyKey) ?? 'null'))
+      // Leave the old key intact for rollback. Never publish a host setting here.
+      window.localStorage.setItem(key, encode(prefs))
+    } else {
+      const value = JSON.parse(raw)
+      prefs = normalize({ enabled: value?.display !== 'quiet', block: value?.lockWhenDenied === true, lead: value?.lead })
+    }
+    return { ...prefs, temporary: false }
+  } catch { return { ...prefs, temporary: true } }
+}
+
+let current = read()
+function reload() {
+  const prefs = read()
+  publish(prefs, prefs.temporary)
+}
 function publish(prefs: Preferences, temporary: boolean) {
   if (prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return
   current = { ...prefs, temporary }
   for (const notify of listeners) notify()
 }
 function sync(event: StorageEvent) {
-  if (event.key === key || event.key === null) publish(read(), false)
+  if (event.key === key || event.key === null) reload()
 }
 export function subscribePreferences(notify: () => void) {
   listeners.add(notify)
   if (listeners.size === 1) {
     window.addEventListener('storage', sync)
-    if (!current.temporary) publish(read(), false)
+    if (!current.temporary) reload()
   }
   return () => {
     listeners.delete(notify)
@@ -42,7 +62,7 @@ export function subscribePreferences(notify: () => void) {
 
 export function setPreference(change: Partial<Preferences>) {
   const prefs = normalize({ ...current, ...change })
-  try { window.localStorage.setItem(key, JSON.stringify(prefs)) }
+  try { window.localStorage.setItem(key, encode(prefs)) }
   catch { publish(prefs, true); return }
   publish(prefs, false)
 }

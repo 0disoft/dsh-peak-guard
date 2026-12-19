@@ -1,60 +1,54 @@
-# Peak Guard 0.6.0
+# Peak Guard 1.0.0
 
-Peak Guard shows [DeepSeek API peak hours](https://api-docs.deepseek.com/quick_start/pricing/) in the Harness composer. Open **Settings → Peak Guard** to see the schedule and next transition in local time. The plugin uses the device clock, bundled calendars, session model selection and the host's redacted settings mirror. It does not inspect messages or request credentials.
+DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
 
-공식 API 주소를 확인하면 피크 시간에 입력창이 붉어지고 종료 시각과 남은 시간이 표시됩니다. **설정 → 피크 가드 → 입력창 보호 → 입력 금지**를 선택하면 피크 시간에 입력과 전송이 잠깁니다. 주소를 확인할 수 없으면 시간대만 안내합니다. 실행 중인 작업과 자동화는 계속될 수 있습니다.
+**v1 changes the meaning of input locking.** In **Settings → Peak Guard**, the host profile controls model admission. The local composer can lock only when the host denies a call. Turning off reminders never hides a confirmed denial. Confirmed peak rates are twice off-peak rates.
 
-## Model call protection
+**설정 → 피크 가드 → 피크 시간 모델 호출 차단**은 같은 호스트 프로필 전체에 적용됩니다. **차단 시 입력 잠금**은 현재 창에서 호스트의 거부가 확인될 때만 동작합니다. 이전 버전에서 입력만 잠갔다면 업데이트 후 입력이 잠기지 않습니다. 기존 동작이 필요하다면 0.6.0을 유지하세요.
 
-**Settings → Peak Guard → Block peak model calls** is off by default. This switch is stored in the current Harness host profile and affects everyone using it, even if they turn composer warnings off. The web and desktop profiles have independent settings. A read-only profile cannot change this setting.
+## Upgrade from 0.6.0
 
-At the start of each model stream the host checks its own clock and bundled calendar. For the built-in DeepSeek API and account routes it uses the connected deployment's destination check. This can confirm the official origin even when the browser sees no explicit URL. No credential lookup or network probe is needed. An unknown calendar, unresolved deployment, custom provider or different origin passes through.
+Stop work and close the host, including tray windows. Keep the exact previous package. Review each profile separately. Do not install over an explicit legacy `protectCalls` override until it has been converted. A profile without this setting defaults to observe. The converter never writes browser preferences or changes other plugins' settings.
 
-During peak hours a protected stream ends before adapter dispatch with `PEAK_GUARD_BLOCKED` and the end time in UTC. Harness skips its built-in retry handler for that code. Resume manually after the peak. Running streams are left alone. This does not roll back tool actions, refund usage or pause and resume a job.
-
-The same check covers subagents, scheduled jobs and background requests **only when they use the protected profile's llm/stream pipeline**. Other processes, direct HTTP calls, independent task schedulers and retries inside an already dispatched adapter are outside this control. A scheduler can still start another job.
-
-**설정 → 피크 가드 → 피크 시간 모델 호출 차단**은 기본적으로 꺼져 있습니다. 켜면 해당 호스트 프로필의 모든 사용자에게 적용됩니다. 피크 시간에 공식 경로로 나가는 새 모델 호출을 중단하며, 중단된 작업은 직접 재개해야 합니다. 이미 전송된 요청은 계속 진행됩니다.
-
-## Warning preferences
-
-In **Settings → Peak Guard → Composer protection**, choose **Warn** (default), **Block input** or **Off**. The schedule stays available when warnings are off. Advance notice defaults to off. Choose 5, 10 or 30 minutes for an amber reminder before each confirmed peak. Advance notice never locks the editor. Unverified routes receive neutral schedule information only.
-
-**Block input** uses the Harness composer block for each displayed session. It keeps the draft and attachments in the editor. The lock clears when the peak ends, you switch to another route or you disable blocking. Unlocking does not submit the draft. A block owned by Harness or another plugin takes precedence. If the registry cannot preserve block identity, Peak Guard falls back to warnings.
-
-Preferences are stored in local storage for this Harness origin and shared by tabs on that origin. A different browser profile, desktop installation or web port can have separate settings. If storage is unavailable, changes apply in memory for the current window. No system notification permission is needed.
-
-**설정 → 피크 가드**에서 입력창 경고를 끄거나 피크 시작 5·10·30분 전 알림을 선택할 수 있습니다. 공식 연결의 사전 알림은 노란색으로, 피크 시간은 붉은색으로 표시됩니다.
-
-## Local installation
-
-Build with Node 24 or newer and npm. Run `npm ci`, `npm test` and `npm pack` in this directory. Install the resulting archive from an absolute path. The example uses PowerShell.
+From a source checkout with Node 24+, npm and tar run `npm ci`, `npm test` and `npm pack`. The migration command is also in the tarball at `package/dist/migrate.cjs`. If using the archive alone, extract it into a new folder before running the converter.
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-0.6.0.tgz).Path
+# Set this to the actual profile path. Repeat for desktop if installed.
+$patch = Join-Path $env:DSH_HOME 'profiles/web/cordis.patch.yml'
+node ./dist/migrate.cjs check $patch
+# After reviewing the reported mode
+node ./dist/migrate.cjs apply $patch
+```
+
+Use an explicit absolute path if DSH_HOME is unset. The tool updates only a single explicit peak-guard entry in a regular patch list. It maps false to observe and true to enforce, records the original mode beside the patch in `.peak-guard-v1.json`, checks for concurrent edits and preserves unrelated text. Mixed, invalid or duplicate settings stop conversion. If the profile has custom base configuration, check those overrides separately. Do not edit while the host is running.
+
+## Install or update
+
+```powershell
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.0.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 
-Restart the web host. For Desktop, initialize it once and fully quit it before substituting `desktop` for `web`. To remove the plugin, run `dsh plugin --profile web remove @0disoft/dsh-peak-guard` for the corresponding profile and restart. Compatibility checks target Harness 0.3.0-rc.4.
+Restart Harness and refresh all tabs. For Desktop, initialize the application once, quit fully and substitute `desktop` for `web`. Profiles are independent. Only clients supporting schema 1 should edit the policy. Check the displayed mode before resuming tasks.
 
-## Compatibility and verification
+**Rollback** — Stop the host again. For a migrated override run `node ./dist/migrate.cjs rollback $patch`, then install the saved 0.6.0 package using the same profile command. The converter refuses rollback without a matching receipt or after a mode change. When a policy was created after migration, review the change and restore the previous plugin configuration explicitly. The v0.6 browser key remains available; v1 edits do not propagate backwards. Previously submitted requests, tool actions and charges cannot be undone. To uninstall, use `dsh plugin --profile web remove @0disoft/dsh-peak-guard` and restart.
 
-The declared Harness version is **0.3.0-rc.4**. Settings remain available if the composer services cannot mount. Without the badge slot, composer protection stays inactive. If the placeholder slot changes, the badge still works. Missing styling support affects the tint only. The settings page shows calendar coverage, warns when the next year is missing, and reports when the current year is unsupported.
+## Policy and scope
 
-Run `npm test` with Node 24+, npm and tar available. It builds the plugin, checks calendar and compatibility regressions, packs a local archive and validates its files and localized metadata with the official market index parser. The test index stays in memory. It does not publish a package.
+- The host schema is `policy: { schema: 1, mode: observe | enforce }`. Observe is the default. The previous whole-profile boolean is rejected. Settings writes use the revision of the displayed form and require host acceptance. A failed edit must be reviewed before retrying.
+- The authenticated read-only GET route `./peak-guard/decision` returns protocol 1, host generation, settings revision, profile scope, mode, time, calendar state and reason, next transition, validity deadline and an action per built-in route. The client binds the relevant action to the current session's live selection. No message, session ID, credentials, endpoint or per-model metadata is sent by the client. This release grants no session exceptions.
+- A window shares one clock and one in-flight projection across visible sessions. The projection lasts up to 60 seconds and expires at pricing boundaries. Settings changes, focus and reconnect refresh it. If missing, expired or incompatible, the client reports an unconfirmed policy and releases only its own lock. It cannot override the host. A local calendar preview is informational.
+- The host rechecks the connected official origin and host time for every new stream. Unresolved routes, other providers and uncovered calendar years pass through. A denial emits `PEAK_GUARD_BLOCKED` before adapter dispatch. Built-in retry is suppressed for that code only. Already dispatched requests continue. Resume manually after the peak.
+- The same rules cover subagents and automation only in the same protected stream pipeline. External HTTP requests, separate processes, independent schedulers and an adapter's internal retries are outside this control. There is no spending cap or automatic replay.
 
-For an optional source comparison run `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]`. The checkout must contain the release and candidate commits. The default comparison uses 22a53e17 and 9e7a0955. This checks source markers only. Confirm both web and desktop behavior before expanding the version range.
+## Local display and calendar
 
-## Schedule and limits
+The first load maps enabled, block and lead from `dsh-peak-guard.preferences.v1` to display, lockWhenDenied and lead in `dsh-peak-guard.preferences.v2`. The old key is left intact. Site storage is per origin. If unavailable, preferences apply to the current window only. A block from another plugin takes precedence. Unlocking never sends a draft automatically.
 
-Peak rates are twice the off-peak rates. Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-up workdays and published Chinese holidays are off-peak. The calendar uses the full published breaks for [2026](https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html) and [2027](https://www.gov.cn/zhengce/content/202611/content_7085101.htm). Outside these years the panel reports missing calendar coverage. Check DeepSeek for billing changes.
+Choose warnings, lock on denial, or muted optional reminders. Advance notices (off, 5, 10 or 30 minutes) never block input. Amber indicates an upcoming peak, red a current peak. An unknown endpoint gets neutral guidance only. The host decides whether calls are blocked even when the composer or its slot is unavailable.
 
-The browser bundle and the `./pricing` export share `src/shared/pricing.ts`. To add a year, record the source and inclusive ranges under `data/holidays`, register the file in the evaluator and extend the calendar tests.
+Beijing weekdays use [09:00, 12:00) and [14:00, 18:00). Weekends including make-up workdays and published Chinese breaks are off-peak. Calendar sources are the [2026 notice](https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html) and [2027 notice](https://www.gov.cn/zhengce/content/202611/content_7085101.htm). The public `./pricing` exports remain `calendarYears`, `evaluatePeak(now)` and `formatLocal(time, locale, timeZone?)`.
 
-## Composer behavior
+## Verification
 
-- For a routable built-in DeepSeek account or API provider with an explicit official HTTPS base URL, the card turns light red during peak hours. The empty editor shows the local end time and a 2× badge remains while typing. Narrow windows shorten the badge. Hover for the full message.
-- If the host omits the address, a launch environment override is possible. Even a default installation may therefore show only a neutral schedule reminder. A known custom address, another provider, no model, or a missing calendar suppresses warnings.
-- Warnings yield to the host's workspace and steering prompts. The tint depends on the Harness card selector and CSS support for :has and color-mix. When the period ends, native styling and placeholders return without changing drafts.
-
-Composer protection alone leaves running agents and previously queued work untouched. Enable model call protection separately to cover subsequent requests on supported routes.
+`npm test` runs type checking, compilation, migration checks, offline Harness adapter tests, browser component tests and a local market index round-trip. It never publishes the package. `node scripts/check-harness.mjs <harness-checkout> [candidate-full-sha]` checks upstream source markers only. Validate the actual host and UI before expanding the supported version range.

@@ -23,7 +23,7 @@ async function setup(ctx, t) {
     }))
     t.after(disconnect)
   }
-  apply(ctx, { protectCalls: { get: () => options.enabled } })
+  apply(ctx, { policy: { get: () => ({ schema: 1, mode: options.enabled ? 'enforce' : 'observe' }) } })
   return options
 }
 
@@ -135,9 +135,43 @@ test('Cordis schema defaults off, enables explicitly and releases listeners on u
   await initial
   assert.deepEqual(await request(), ['dispatched'])
   await initial.dispose()
-  const enabled = ctx.plugin(plugin, { protectCalls: true })
+  assert.throws(() => plugin.Config({ protectCalls: true }))
+  const enabled = ctx.plugin(plugin, { policy: { schema: 1, mode: 'enforce' } })
   await enabled
   assert.equal((await request())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
   await enabled.dispose()
   assert.deepEqual(await request(), ['dispatched'])
+})
+
+test('host projection and stream use the same official origin and expiry boundaries', async t => {
+  let route, enabled = true
+  const now = Date.parse('2026-12-21T03:59:59Z')
+  t.mock.method(Date, 'now', () => now)
+  const ctx = {
+    settings: { describe: () => [{ns: 'peak-guard', revision: 7}] },
+    deepseekAuth: {
+      routeKind: name => name === provider ? 'api-key' : 'account',
+      candidates: ({billing, destination}) => billing === 'api-key' ? [{kind: billing, endpoint: destination.url}] : [],
+    },
+    effect(fn) { fn() },
+    on() {},
+    inject(names, fn) { fn(this) },
+    webServer: { register(options) { route = options; return () => {} } },
+  }
+  apply(ctx, {policy: {get: () => ({schema: 1, mode: enabled ? 'enforce' : 'observe'})}})
+  assert.equal(route.auth, 'required')
+  assert.equal(route.path, '/peak-guard/decision')
+  let reply
+  const read = () => route.handler({method: 'GET'}, {setHeader() {}, end(data) { reply = JSON.parse(data) }})
+  await read()
+  assert.equal(reply.protocol, 1)
+  assert.equal(reply.revision, 7)
+  assert.equal(reply.validUntil, now + 1000)
+  assert.equal(reply.actions[provider], 'deny')
+  assert.equal(reply.actions['deepseek-account'], 'bypass')
+  const generation = reply.generation
+  enabled = false
+  await read()
+  assert.equal(reply.generation, generation)
+  assert.equal(reply.actions[provider], 'allow')
 })

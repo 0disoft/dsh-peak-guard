@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useSyncExternalStore, type ComponentType } from 'react'
-import { identifyTarget, type Selection, type Settings } from '../shared/target.ts'
+import { useCallback, useSyncExternalStore, type ComponentType } from 'react'
+import { selected, type Selection, type Policy } from '../shared/target.ts'
 import type { ComposerBlocks } from './lock.ts'
 
 interface Store<T> {
@@ -9,16 +9,17 @@ interface Store<T> {
 export interface ProtectionForm extends Store<{
   status: 'ready' | 'loading' | 'unavailable'
   writable: boolean
-  value?: { protectCalls?: boolean }
+  revision?: number
+  value?: { policy?: Policy }
 }> {
-  set(field: 'protectCalls', value: boolean): Promise<boolean>
+  mutate(ops: { op: 'set'; path: ['policy']; value: Policy }[], expectedRevision: number): Promise<boolean>
 }
 
 export interface ComposerServices {
   conversation?: { blocks?: ComposerBlocks }
   modelDirectories: { directoryFor(id: string): { store: Store<Selection> } }
   configForms: {
-    describe(): Store<Settings> & { ensure(): Promise<unknown> }
+    describe(): Store<{ error: string | null }> & { ensure(): Promise<unknown> }
     get?(id: string): ProtectionForm
   }
 }
@@ -50,17 +51,8 @@ export function language(host: Host['locale']) {
 }
 
 
-export function useTarget(host: Host, sessionId: string, enabled: boolean) {
-  const selection = useStore(host.modelDirectories.directoryFor(sessionId).store)
-  const settings = host.configForms.describe()
-  const snapshot = useStore(settings)
-  const target = enabled ? identifyTarget(selection, snapshot) : 'none'
-  useEffect(() => {
-    if (target === 'schedule' && snapshot.status === 'idle' && !snapshot.error) {
-      void settings.ensure().catch(() => { /* Keep the unverified schedule. */ })
-    }
-  }, [settings, target, snapshot.status, snapshot.error])
-  return target
+export function useTarget(host: Host, sessionId: string) {
+  return selected(useStore(host.modelDirectories.directoryFor(sessionId).store))
 }
 
 // Optional slots can disappear or change kind independently of the settings UI.

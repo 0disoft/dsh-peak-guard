@@ -1,36 +1,32 @@
+import type { Schedule } from './pricing.ts'
+
 export interface Selection {
   current: { provider: string; model: string } | null
   routable: boolean | null
   pending: unknown
 }
-export interface Settings {
-  status: string
-  error: string | null
-  view?: { namespaces: readonly { ns: string; value: { baseURL?: unknown } | null }[] }
+export type Policy = { schema: 1; mode: 'observe' | 'enforce' }
+export const providers = ['deepseek-official', 'deepseek-account'] as const
+export type Provider = typeof providers[number]
+export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
+export type Snapshot = Schedule & {
+  protocol: 1
+  generation: string
+  revision: number
+  mode: Policy['mode']
+  issuedAt: number
+  validUntil: number
+  scope: 'profile'
+  actions: Record<Provider, Action>
 }
 
-// Built-in adapter ids and settings namespaces in Harness 0.3.0-rc.4.
-// A missing baseURL can still be overridden by the host launch environment.
 export function officialRoute(provider: string) {
-  if (provider === 'deepseek-official') return { namespace: 'llm-deepseek', kind: 'api-key' } as const
-  if (provider === 'deepseek-account') return { namespace: 'llm-deepseek-account', kind: 'account' } as const
+  if (provider === 'deepseek-official') return 'api-key'
+  if (provider === 'deepseek-account') return 'account'
 }
 
-export function identifyTarget(selection: Selection, settings: Settings) {
-  const { current, routable, pending } = selection
-  if (!current || !routable || pending || !current.model) return 'none'
-  const namespace = officialRoute(current.provider)?.namespace
-  if (!namespace) return 'none'
-  if (settings.status !== 'ready' || settings.error) return 'schedule'
-  const endpoint = settings.view?.namespaces.find(row => row.ns === namespace)?.value?.baseURL
-  if (endpoint == null || endpoint === '') return 'schedule'
-  if (typeof endpoint !== 'string') return 'none'
-  try {
-    const url = new URL(endpoint)
-    return url.origin === 'https://api.deepseek.com' && !url.username && !url.password &&
-      !url.search && !url.hash && /^\/(?:anthropic\/?|v1\/?)?$/.test(url.pathname)
-      ? 'official' : 'none'
-  } catch {
-    return 'none'
-  }
+export function selected(selection: Selection): Provider | undefined {
+  const route = selection.current
+  if (!selection.routable || selection.pending || !route?.model || !officialRoute(route.provider)) return
+  return route.provider as Provider
 }

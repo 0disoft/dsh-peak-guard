@@ -14,17 +14,21 @@ function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
   async function save(value: boolean) {
     setPending(true)
     setError(false)
-    try { setError(!await form.set('protectCalls', value)) }
+    try {
+      if (state.revision === undefined || !await form.mutate([{
+        op: 'set', path: ['policy'], value: { schema: 1, mode: value ? 'enforce' : 'observe' },
+      }], state.revision)) setError(true)
+    }
     catch { setError(true) }
     finally { setPending(false) }
   }
-  if (state.status !== 'ready' || typeof state.value?.protectCalls !== 'boolean') {
+  if (state.status !== 'ready' || state.value?.policy?.schema !== 1 || state.revision === undefined) {
     return state.status === 'loading' ? null : <small>{t.unavailable}</small>
   }
   return <div style={{ display: 'grid', gap: 6, borderTop: '1px solid currentColor', paddingTop: 12 }}>
     <label style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
       {t.protect}
-      <input type="checkbox" checked={state.value.protectCalls} disabled={!state.writable || pending}
+      <input type="checkbox" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}
         onChange={event => void save(event.target.checked)} />
     </label>
     <small>{t.protectionScope}</small>

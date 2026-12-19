@@ -1,3 +1,4 @@
+import { evaluatePeak } from '../dist/pricing.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -19,8 +20,13 @@ function store(value) {
   }
 }
 
-function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form) {
+async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form) {
+  let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
+  let override = {}
+  let held
   let now = Date.parse('2026-12-21T03:18:30Z')
+  const legacy = saved
+  if (!saved?.includes('display')) saved = null
   const timers = new Map()
   const win = new EventTarget()
   const doc = new EventTarget()
@@ -51,7 +57,7 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
   }
   Object.assign(win, {
     localStorage: {
-      getItem: () => saved,
+      getItem: key => key.endsWith('.v1') ? legacy : saved,
       setItem: (_, value) => {
         if (failSave) throw Error('Storage disabled')
         saved = value
@@ -62,9 +68,30 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
     clearTimeout: fn => timers.delete(fn),
   })
   runInNewContext(bundle, {
+    AbortController,
+    fetch: async () => {
+      calls++
+      if (!reachable) throw Error('offline')
+      const issuedAt = now + hostOffset
+      const price = evaluatePeak(issuedAt)
+      const { view, error } = config.getSnapshot()
+      const action = ns => {
+        const url = view.namespaces.find(row => row.ns === ns)?.value.baseURL
+        if (error || !url || price.state === 'unknown') return 'unknown'
+        if (url !== official) return 'bypass'
+        return mode === 'enforce' && price.state === 'peak' ? 'deny' : 'allow'
+      }
+      const data = { protocol: 1, generation: 'test', revision: 1, scope: 'profile', mode, issuedAt,
+        validUntil: Math.min(issuedAt + 60000, price.nextChange ?? Infinity), ...price,
+        actions: { 'deepseek-official': action('llm-deepseek'), 'deepseek-account': action('llm-deepseek-account') } }
+      const reply = { ...data, ...override }
+      if (held) await held.promise
+      return { ok: true, json: async () => reply }
+    },
     window: win, document: doc, navigator: { language: active }, URL, crypto: globalThis.crypto,
     Date: class extends Date { static now() { return now } },
   })
+  const policyStore = store({ revision: 1, status: 'ready', writable: false, value: { policy: { schema: 1, mode } } })
   plugin.apply({
     inject(services, mount) {
       assert.ok(services.includes('modelDirectories'))
@@ -88,16 +115,34 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
     modelDirectories: { directoryFor: id => ({ store: models[id] }) },
     configForms: { describe: () => config, get: id => {
       assert.equal(id, 'peak-guard')
-      return form
+      return form ?? policyStore
     } },
   })
   const hint = sessionId => [...entries.keys()].map(fn => fn({ sessionId })).find(Boolean)
   let root
-  act(() => {
+  await act(async () => {
     root = create(createElement(Profiler, { id: 'sessions', onRender: () => renders++ },
       Component ? ids.map(sessionId => createElement(Component, { sessionId, key: sessionId })) : null))
   })
   return {
+    calls: () => calls,
+    async response(value) {
+      override = value
+      await act(async () => { win.dispatchEvent(new Event('focus')) })
+    },
+    hold() {
+      held = Promise.withResolvers()
+      return () => { const old = held; held = undefined; return old.resolve }
+    },
+    async policy(value, offset = 0) {
+      mode = value
+      hostOffset = offset
+      await act(async () => { policyStore.set({ ...policyStore.getSnapshot(), value: { policy: { schema: 1, mode } } }) })
+    },
+    async online(value) {
+      reachable = value
+      await act(async () => { win.dispatchEvent(new Event(value ? 'online' : 'offline')) })
+    },
     timers, models, config, ns, selection, hint, official, entries,
     blocks, cells,
     renders: () => renders,
@@ -115,47 +160,47 @@ function fixture(active = 'ko', count = 0, saved = null, failSave = false, clone
         close() { act(() => view.unmount()) },
       }
     },
-    visible(iso, visible) {
+    async visible(iso, visible) {
       doc.hidden = !visible
       now = Date.parse(iso)
-      act(() => doc.dispatchEvent(new Event('visibilitychange')))
+      await act(async () => { doc.dispatchEvent(new Event('visibilitychange')) })
     },
     sync(value) {
       saved = value
-      act(() => win.dispatchEvent(Object.assign(new Event('storage'), { key: 'dsh-peak-guard.preferences.v1' })))
+      act(() => win.dispatchEvent(Object.assign(new Event('storage'), { key: 'dsh-peak-guard.preferences.v2' })))
     },
-    fire(iso) {
+    async fire(iso) {
       now = Date.parse(iso)
       const [fn] = timers.keys()
       timers.delete(fn)
-      act(fn)
+      await act(async () => { fn() })
     },
     badges: () => root.root.findAll(n => !!n.props?.['data-peak-guard']).map(n => n.props),
-    focus(iso) { now = Date.parse(iso); act(() => win.dispatchEvent(new Event('focus'))) },
+    async focus(iso) { now = Date.parse(iso); await act(async () => { win.dispatchEvent(new Event('focus')) }) },
     dispose() { act(() => root.unmount()) },
   }
 }
 
-test('separate sessions, model switching, shared minute deadline and cleanup', () => {
-  const f = fixture()
+test('separate sessions, model switching, shared minute deadline and cleanup', async () => {
+  const f = await fixture()
   assert.equal(f.timers.size, 1)
   assert.equal([...f.timers.values()][0], 30000)
   assert.match(f.hint('a'), /2배/)
   assert.equal(f.hint('b'), undefined)
   assert.match(f.badges()[0]['aria-label'], /42분 남음/)
-  act(() => f.models.b.set(f.selection()))
+  await act(async () => f.models.b.set(f.selection()))
   assert.equal(f.badges().length, 2)
-  act(() => f.models.a.set({ ...f.selection(), pending: f.selection('custom').current }))
+  await act(async () => f.models.a.set({ ...f.selection(), pending: f.selection('custom').current }))
   assert.equal(f.hint('a'), undefined)
   assert.match(f.hint('b'), /2배/)
-  f.focus('2026-12-21T04:00:00Z')
+  await f.focus('2026-12-21T04:00:00Z')
   assert.equal(f.entries.size, 0)
   assert.deepEqual(f.badges(), [])
-  f.focus('2026-12-21T06:00:00Z')
+  await f.focus('2026-12-21T06:00:00Z')
   assert.equal(f.badges().length, 1)
-  f.focus('2027-02-05T06:00:00Z')
+  await f.focus('2027-02-05T06:00:00Z')
   assert.equal(f.entries.size, 0)
-  f.focus('2028-01-03T01:00:00Z')
+  await f.focus('2028-01-03T01:00:00Z')
   assert.equal(f.entries.size, 0)
   f.dispose()
   assert.equal(f.timers.size, 0)
@@ -163,56 +208,57 @@ test('separate sessions, model switching, shared minute deadline and cleanup', (
   assert.equal(f.models.b.listeners.size, 0)
 })
 
-test('no multiplier for unconfirmed settings, relays or unavailable models', () => {
-  const f = fixture('en')
+test('no multiplier for unconfirmed settings, relays or unavailable models', async () => {
+  const f = await fixture('en')
   for (const endpoint of ['https://api.deepseek.com.invalid', 'http://api.deepseek.com',
     'https://example.org/anthropic', 'invalid', 'https://api.deepseek.com:8888']) {
-    act(() => f.config.set(f.ns(endpoint)))
+    await act(async () => f.config.set(f.ns(endpoint)))
     assert.equal(f.hint('a'), undefined)
     assert.equal(f.badges().length, 0)
   }
   for (const config of [f.ns(undefined), { ...f.ns(f.official), error: 'offline' }]) {
-    act(() => f.config.set(config))
+    await act(async () => f.config.set(config))
     assert.match(f.hint('a'), /unverified/)
     assert.doesNotMatch(f.hint('a'), /2×/)
     assert.equal(f.badges()[0]['data-peak-guard'], 'schedule')
   }
-  act(() => f.models.a.set({ ...f.selection(), routable: false }))
+  await act(async () => f.models.a.set({ ...f.selection(), routable: false }))
   assert.equal(f.hint('a'), undefined)
   f.dispose()
 })
 
-test('account uses a separate namespace and releases its placeholder on unmount', () => {
-  const f = fixture('zh')
-  act(() => f.models.a.set(f.selection('deepseek-account')))
+test('account uses a separate namespace and releases its placeholder on unmount', async () => {
+  const f = await fixture('zh')
+  await act(async () => f.models.a.set(f.selection('deepseek-account')))
   assert.equal(f.badges()[0]['data-peak-guard'], 'schedule')
-  act(() => f.config.set(f.ns(f.official, 'llm-deepseek-account')))
+  await act(async () => f.config.set(f.ns(f.official, 'llm-deepseek-account')))
   assert.match(f.hint('a'), /2 倍/)
   f.dispose()
   assert.equal(f.entries.size, 0)
 })
 
-for (const count of [1, 20]) test(count + ' sessions share one timer with settings and ignore unchanged snapshots', () => {
-  const f = fixture('ko', count)
+for (const count of [1, 20]) test(count + ' sessions share one timer with settings and ignore unchanged snapshots', async () => {
+  const f = await fixture('ko', count)
   const p = f.panel()
   assert.equal(f.timers.size, 1)
   assert.equal(f.badges().length, count)
   const before = f.renders()
-  f.focus('2026-12-21T03:18:48Z')
+  await f.focus('2026-12-21T03:18:48Z')
   assert.equal(f.renders(), before)
+  assert.equal(f.calls(), 2)
   assert.deepEqual([...f.timers.values()], [12000])
-  f.visible('2026-12-21T03:18:49Z', false)
+  await f.visible('2026-12-21T03:18:49Z', false)
   assert.equal(f.timers.size, 0)
-  f.visible('2026-12-21T04:30:00Z', true)
+  await f.visible('2026-12-21T04:30:00Z', true)
   assert.equal(f.badges().length, 0)
-  assert.deepEqual([...f.timers.values()], [90 * 60000])
-  f.fire('2026-12-21T06:00:00Z')
+  assert.deepEqual([...f.timers.values()], [55000])
+  await f.fire('2026-12-21T06:00:00Z')
   assert.equal(f.badges().length, count)
   p.change(0, 'off')
   assert.equal(f.entries.size, 0)
   assert.equal(p.fields()[1].props.disabled, true)
   p.close()
-  assert.equal(f.timers.size, 0)
+  assert.equal(f.timers.size, 1)
   f.sync(null)
   assert.equal(f.entries.size, count)
   assert.equal(f.timers.size, 1)
@@ -220,28 +266,28 @@ for (const count of [1, 20]) test(count + ' sessions share one timer with settin
   assert.equal(f.timers.size, 0)
 })
 
-for (const lead of [5, 10, 30]) test(lead + ' minute advance boundary, peak transition and persistence', () => {
-  const f = fixture()
-  f.focus('2026-12-21T00:00:00Z')
+for (const lead of [5, 10, 30]) test(lead + ' minute advance boundary, peak transition and persistence', async () => {
+  const f = await fixture()
+  await f.focus('2026-12-21T00:00:00Z')
   const p = f.panel()
   assert.equal(p.fields()[1].props.value, 0)
   p.change(1, String(lead))
-  assert.deepEqual([...f.timers.values()], [(60 - lead) * 60000])
+  assert.deepEqual([...f.timers.values()], [55000])
   const start = Date.parse('2026-12-21T01:00:00Z') - lead * 60000
-  f.fire(new Date(start - 1).toISOString())
+  await f.fire(new Date(start - 1).toISOString())
   assert.deepEqual([...f.timers.values()], [1])
   assert.equal(f.entries.size, 0)
-  f.fire(new Date(start).toISOString())
+  await f.fire(new Date(start).toISOString())
   assert.equal(f.badges()[0]['data-peak-guard'], 'advance')
   assert.match(f.hint('a'), /부터/)
   assert.ok(f.badges()[0]['aria-label'].includes(lead + '분 남음'))
-  f.fire('2026-12-21T01:00:00Z')
+  await f.fire('2026-12-21T01:00:00Z')
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
   p.change(0, 'off')
   assert.equal(f.hint('a'), undefined)
   p.close()
   f.dispose()
-  const restored = fixture('ko', 1, f.saved())
+  const restored = await fixture('ko', 1, f.saved())
   const panel = restored.panel()
   assert.equal(panel.fields()[0].props.value, 'off')
   assert.equal(panel.fields()[1].props.value, lead)
@@ -249,16 +295,16 @@ for (const lead of [5, 10, 30]) test(lead + ' minute advance boundary, peak tran
   restored.dispose()
 })
 
-test('malformed storage, failed writes, unverified address and calendar expiry', () => {
-  const f = fixture('en', 0, '{', true)
+test('malformed storage, failed writes, unverified address and calendar expiry', async () => {
+  const f = await fixture('en', 0, '{', true)
   const p = f.panel()
   p.change(1, '30')
   assert.match(p.message(), /window only/)
-  f.focus('2026-12-21T00:45:00Z')
-  act(() => f.config.set(f.ns(undefined)))
+  await f.focus('2026-12-21T00:45:00Z')
+  await act(async () => f.config.set(f.ns(undefined)))
   assert.match(f.hint('a'), /unverified/)
   assert.doesNotMatch(f.hint('a'), /2×/)
-  f.focus('2027-12-31T15:50:00Z')
+  await f.focus('2027-12-31T15:50:00Z')
   assert.equal(f.entries.size, 0)
   f.sync('{"enabled":"no","lead":45}')
   assert.equal(p.fields()[1].props.value, 0)
@@ -266,42 +312,46 @@ test('malformed storage, failed writes, unverified address and calendar expiry',
   f.dispose()
 })
 
-test('block is opt-in, survives reload, and only applies to confirmed peak sessions', () => {
-  const f = fixture('ko', 0, '{"enabled":true,"lead":10}')
+test('block is opt-in, survives reload, and only applies to confirmed peak sessions', async () => {
+  const f = await fixture('ko', 0, '{"enabled":true,"lead":10}')
   const p = f.panel()
   assert.equal(p.fields()[0].props.value, 'warn')
   assert.equal(f.cells.size, 0)
-  f.focus('2026-12-21T00:55:00Z')
+  await f.focus('2026-12-21T00:55:00Z')
+  await f.policy('enforce')
   p.change(0, 'block')
   assert.equal(f.cells.size, 0)
-  f.fire('2026-12-21T01:00:00Z')
+  await f.fire('2026-12-21T01:00:00Z')
   assert.equal(f.cells.size, 1)
   const cell = f.blocks.storeFor('a')
   const mine = cell.getSnapshot()
   assert.match(mine.reason, /다시 입력/)
   assert.equal(f.badges()[0]['data-peak-guard'], 'locked')
   assert.equal(f.hint('a'), undefined)
-  f.focus('2026-12-21T01:01:00Z')
-  assert.equal(cell.getSnapshot(), mine)
-  f.fire('2026-12-21T04:00:00Z')
+  await f.focus('2026-12-21T01:01:00Z')
+  assert.equal(cell.getSnapshot().reason, mine.reason)
+  await f.fire('2026-12-21T04:00:00Z')
   assert.equal(cell.getSnapshot(), undefined)
-  f.focus('2026-12-21T06:00:00Z')
+  await f.focus('2026-12-21T06:00:00Z')
   assert.ok(cell.getSnapshot())
   p.close()
   f.dispose()
   assert.equal(cell.getSnapshot(), undefined)
   assert.equal(cell.listeners.size, 0)
-  const restored = fixture('ko', 0, f.saved())
+  const restored = await fixture('ko', 0, f.saved())
+  assert.equal(restored.cells.size, 0)
+  await restored.policy('enforce')
   assert.ok(restored.cells.get('a').getSnapshot())
   restored.dispose()
 })
 
-test('a foreign block always wins, including same-text replacement', () => {
-  const f = fixture()
+test('a foreign block always wins, including same-text replacement', async () => {
+  const f = await fixture()
   const cell = f.blocks.storeFor('a')
   const foreign = { reason: 'Choose a model' }
   cell.set(foreign)
   const p = f.panel()
+  await f.policy('enforce')
   p.change(0, 'block')
   assert.equal(cell.getSnapshot(), foreign)
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
@@ -315,24 +365,25 @@ test('a foreign block always wins, including same-text replacement', () => {
   assert.equal(cell.getSnapshot(), replacement)
 })
 
-test('selection, route, settings sync and holiday transitions release only our lock', () => {
-  const f = fixture('en')
+test('selection, route, settings sync and holiday transitions release only our lock', async () => {
+  const f = await fixture('en')
   const p = f.panel()
+  await f.policy('enforce')
   p.change(0, 'block')
   const cell = f.cells.get('a')
   assert.ok(cell.getSnapshot())
-  act(() => f.models.a.set(f.selection('other')))
+  await act(async () => f.models.a.set(f.selection('other')))
   assert.equal(cell.getSnapshot(), undefined)
-  act(() => f.models.a.set(f.selection()))
+  await act(async () => f.models.a.set(f.selection()))
   assert.ok(cell.getSnapshot())
-  act(() => f.config.set(f.ns(undefined)))
+  await act(async () => f.config.set(f.ns(undefined)))
   assert.equal(cell.getSnapshot(), undefined)
   assert.match(f.hint('a'), /unverified/)
-  act(() => f.config.set(f.ns(f.official)))
+  await act(async () => f.config.set(f.ns(f.official)))
   assert.ok(cell.getSnapshot())
-  f.visible('2027-02-05T02:00:00Z',true)
+  await f.visible('2027-02-05T02:00:00Z',true)
   assert.equal(cell.getSnapshot(), undefined)
-  f.focus('2027-02-15T02:00:00Z')
+  await f.focus('2027-02-15T02:00:00Z')
   assert.ok(cell.getSnapshot())
   f.sync('{"enabled":true,"block":"true"}')
   assert.equal(cell.getSnapshot(), undefined)
@@ -341,30 +392,31 @@ test('selection, route, settings sync and holiday transitions release only our l
   f.dispose()
 })
 
-test('a host that copies block objects gets warnings only and no orphaned cells', () => {
-  const f = fixture('en', 0, '{"enabled":true,"block":true}', false, true)
+test('a host that copies block objects gets warnings only and no orphaned cells', async () => {
+  const f = await fixture('en', 0, '{"enabled":true,"block":true}', false, true)
   assert.equal(f.cells.size, 0)
+  await f.policy('enforce')
   assert.match(f.hint('a'), /Only warnings/)
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
   f.dispose()
 })
 
 test('host switch uses accepted profile state, independent of local choices', async () => {
-  const initial = { status: 'ready', writable: true, value: { protectCalls: false } }
+  const initial = { status: 'ready', writable: true, revision: 1, value: { policy: { schema: 1, mode: 'observe' } } }
   const source = store(initial)
   const writes = []
-  const form = { ...source, set: async (field, value) => {
+  const form = { ...source, mutate: async (field, value) => {
     writes.push([field, value])
     return false
   } }
-  const f = fixture('en', 0, null, false, false, [], form)
+  const f = await fixture('en', 0, null, false, false, [], form)
   const panel = f.panel()
   assert.equal(panel.checkbox().checked, false)
   await act(async () => panel.checkbox().onChange({ target: { checked: true } }))
-  assert.deepEqual(writes, [['protectCalls', true]])
-  assert.match(panel.content(), /Could not save/)
+  assert.deepEqual(structuredClone(writes), [[[{ op: 'set', path: ['policy'], value: { schema: 1, mode: 'enforce' } }], 1]])
+  assert.match(panel.content(), /could not be saved/)
   assert.equal(panel.checkbox().checked, false)
-  act(() => source.set({ ...initial, writable: false, value: { protectCalls: true } }))
+  act(() => source.set({ ...initial, writable: false, value: { policy: { schema: 1, mode: 'enforce' } } }))
   panel.change(0, 'off')
   assert.equal(panel.checkbox().checked, true)
   assert.equal(panel.checkbox().disabled, true)
@@ -373,9 +425,9 @@ test('host switch uses accepted profile state, independent of local choices', as
   assert.equal(source.listeners.size, 0)
 })
 
-test('missing composer service or badge slot keeps settings usable and creates no lock', () => {
+test('missing composer service or badge slot keeps settings usable and creates no lock', async () => {
   for (const missing of ['conversation.input.right', 'modelDirectories', 'configForms', 'conversation']) {
-    const f = fixture('en', 0, '{"enabled":true,"block":true}', false, false, [missing])
+    const f = await fixture('en', 0, '{"enabled":true,"block":true}', false, false, [missing])
     const p = f.panel()
     assert.match(p.content(), /Peak Guard/)
     assert.equal(f.cells.size, 0)
@@ -385,19 +437,76 @@ test('missing composer service or badge slot keeps settings usable and creates n
   }
 })
 
-test('missing placeholder leaves the badge, and calendar expiry clears the lock', () => {
-  const f = fixture('en', 0, null, false, false, ['conversation.input.placeholder'])
+test('missing placeholder leaves the badge, and calendar expiry clears the lock', async () => {
+  const f = await fixture('en', 0, null, false, false, ['conversation.input.placeholder'])
   assert.equal(f.badges()[0]['data-peak-guard'], 'official')
   assert.equal(f.entries.size, 0)
   const p = f.panel()
+  await f.policy('enforce')
   p.change(0, 'block')
-  f.focus('2027-12-31T01:30:00Z')
+  await f.focus('2027-12-31T01:30:00Z')
   assert.match(p.content(), /2028 calendar is missing/)
   assert.ok(f.cells.get('a').getSnapshot())
-  f.focus('2027-12-31T16:00:00Z')
+  await f.focus('2027-12-31T16:00:00Z')
   assert.match(p.content(), /Warnings and locking are disabled/)
   assert.equal(f.cells.get('a').getSnapshot(), undefined)
-  assert.equal(f.badges().length, 0)
+  assert.match(f.badges()[0].title, /Warnings and locking are disabled/)
   p.close()
+  f.dispose()
+})
+
+test('24 legacy combinations preserve lead time without promoting a local lock to enforcement', async () => {
+  for (const enabled of [false, true]) for (const display of ['off', 'warn', 'block']) {
+    for (const lead of [0, 5, 10, 30]) {
+      const f = await fixture('en', 0, JSON.stringify({ enabled: display !== 'off', block: display === 'block', lead }))
+      const migrated = JSON.parse(f.saved())
+      assert.deepEqual(migrated, { display: display === 'off' ? 'quiet' : 'warn', lockWhenDenied: display === 'block', lead })
+      await f.policy(enabled ? 'enforce' : 'observe')
+      assert.equal(!!f.cells.get('a')?.getSnapshot(), enabled && display === 'block')
+      if (enabled) assert.match(f.badges()[0]['aria-label'], /host blocks|unlocks/)
+      else if (display === 'off') assert.equal(f.badges().length, 0)
+      f.dispose()
+    }
+  }
+})
+
+test('host time takes precedence and a lost connection drops only our own lock', async () => {
+  const f = await fixture('en', 0, '{"enabled":true,"block":true}')
+  await f.policy('enforce', 3600000)
+  assert.equal(f.cells.size, 0)
+  await f.policy('enforce')
+  const cell = f.cells.get('a')
+  assert.ok(cell.getSnapshot())
+  await f.online(false)
+  assert.equal(cell.getSnapshot(), undefined)
+  assert.match(f.badges()[0].title, /Checking/)
+  await f.online(true)
+  assert.ok(cell.getSnapshot())
+  const foreign = { reason: 'External lock' }
+  act(() => cell.set(foreign))
+  await f.online(false)
+  assert.equal(cell.getSnapshot(), foreign)
+  f.dispose()
+})
+
+test('expired replies, incompatible contracts and late responses never re-lock a session', async () => {
+  const f = await fixture('en', 0, '{"enabled":true,"block":true}')
+  await f.policy('enforce')
+  const cell = f.cells.get('a')
+  assert.ok(cell.getSnapshot())
+  for (const reply of [{ revision: 0 }, { protocol: 2 }, { generation: '' }, { validUntil: 0 }]) {
+    await f.response(reply)
+    assert.equal(cell.getSnapshot(), undefined)
+    assert.match(f.badges()[0].title, /Checking/)
+    await f.response({})
+    assert.ok(cell.getSnapshot())
+  }
+  const unhold = f.hold()
+  await f.response({})
+  const release = unhold()
+  await f.policy('observe')
+  await act(async () => { release() })
+  assert.equal(cell.getSnapshot(), undefined)
+  assert.match(f.hint('a'), /2×/)
   f.dispose()
 })

@@ -1,123 +1,141 @@
 import { useSyncExternalStore } from 'react'
+import type { Host } from './harness.ts'
+import { providers, type Provider, type Snapshot } from '../shared/target.ts'
 import { evaluatePeak } from '../shared/pricing.ts'
-import { preferences, subscribePreferences } from './settings.ts'
 
-const minute = 60_000
-const day = 24 * 60 * minute
-const beijing = 8 * 60 * minute
-const panels = new Set<() => void>()
-const composers = new Set<() => void>()
-let timer: number | undefined
-let unsubscribe: (() => void) | undefined
-let deadline = 0
-let now = Date.now()
-let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-let sampledMinute = Math.floor(now / minute)
-let price = evaluatePeak(now)
-function isNextPeak() {
-  return price.state === 'offPeak' && price.nextChange !== null && evaluatePeak(price.nextChange).state === 'peak'
-}
-let leadsToPeak = isNextPeak()
+// One read for the whole profile. Bind its provider decision to the current
+// session selection at render time; no conversation identifiers leave the UI.
+type Reading = { data: Snapshot; time: number }
+const empty = () => null
+const inactive = () => () => {}
 
-// Price boundaries and calendar days are minute-aligned. Share the calculation across renders.
-function sample(time: number) {
-  const key = Math.floor(time / minute)
-  if (sampledMinute !== key) {
-    sampledMinute = key
-    price = evaluatePeak(time)
-    leadsToPeak = isNextPeak()
+export function createClock(host: Host) {
+  let reading: Reading | null = null
+  let request: AbortController | undefined
+  let timer: number | undefined
+  let remove: (() => void) | undefined
+  let previous: Snapshot | undefined
+  let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  let expires = 0
+  const listeners = new Set<() => void>()
+  function publish(next: Reading | null) {
+    if (next === reading) return
+    const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (reading && next && zone === localZone && reading.data.generation === next.data.generation &&
+      reading.data.revision === next.data.revision && reading.data.mode === next.data.mode &&
+      reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
+      Math.floor(reading.time / 60000) === Math.floor(next.time / 60000) &&
+      providers.every(p => reading?.data.actions[p] === next.data.actions[p])) return
+    zone = localZone
+    reading = next
+    for (const fn of listeners) fn()
   }
-  return price
-}
-
-// A hidden window needs no wakeups. Its next visibility event samples wall time.
-function schedule() {
-  const price = sample(now)
-  const { enabled, lead } = preferences()
-  let next = price.nextChange ?? Infinity
-  if (enabled && composers.size && price.nextChange !== null) {
-    const warning = price.nextChange - (leadsToPeak ? lead * minute : 0)
-    if (price.state === 'peak' || now >= warning) next = Math.floor(now / minute + 1) * minute
-    else next = warning
+  function stop() {
+    window.clearTimeout(timer)
+    request?.abort()
+    request = undefined
   }
-  // The panel distinguishes weekends and holidays even across long breaks.
-  if (panels.size) next = Math.min(next, (Math.floor((now + beijing) / day) + 1) * day - beijing)
-  if (document.hidden || !(panels.size + composers.size)) next = Infinity
-  if (deadline === next && timer !== undefined) return
-  window.clearTimeout(timer)
-  deadline = next
-  timer = Number.isFinite(next) ? window.setTimeout(() => {
-    timer = undefined
-    refreshClock()
-  }, Math.max(1, next - Date.now())) : undefined
-}
-
-function refreshClock() {
-  // The same wall-clock deadline can have a new remaining delay after sleep.
-  deadline = 0
-  now = Date.now()
-  zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  schedule()
-  for (const notify of [...panels, ...composers]) notify()
-}
-
-function subscribe(group: Set<() => void>, notify: () => void) {
-  if (!panels.size && !composers.size) {
-    unsubscribe = subscribePreferences(refreshClock)
-    window.addEventListener('focus', refreshClock)
-    window.addEventListener('pageshow', refreshClock)
-    document.addEventListener('visibilitychange', refreshClock)
+  function refresh(event?: Event) {
+    stop()
+    if (event?.type !== 'focus' || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
+    if (!listeners.size || document.hidden || navigator.onLine === false) return
+    void load()
   }
-  group.add(notify)
-  now = Date.now()
-  schedule()
-  return () => {
-    group.delete(notify)
-    schedule()
-    if (!panels.size && !composers.size) {
-      unsubscribe?.()
-      unsubscribe = undefined
-      window.removeEventListener('focus', refreshClock)
-      window.removeEventListener('pageshow', refreshClock)
-      document.removeEventListener('visibilitychange', refreshClock)
+  async function load() {
+    const controller = new AbortController()
+    request = controller
+    const start = Date.now()
+    timer = window.setTimeout(() => {
+      controller.abort()
+      publish(null)
+    }, reading ? Math.max(1, Math.min(5000, expires - start)) : 5000)
+    try {
+      const response = await fetch('./peak-guard/decision', {
+        cache: 'no-store', signal: controller.signal, redirect: 'error',
+      })
+      if (!response.ok) throw Error('decision unavailable')
+      const data: Snapshot = await response.json()
+      if (request !== controller) return
+      const form = host.configForms.get?.('peak-guard')?.getSnapshot()
+      const time = data.issuedAt + Math.max(0, Date.now() - start)
+      const schedule = evaluatePeak(time)
+      if (controller.signal.aborted || data.protocol !== 1 || typeof data.generation !== 'string' || !data.generation || data.scope !== 'profile'
+        || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt)
+        || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 60000
+        || !['observe', 'enforce'].includes(data.mode)
+        || !form || form.status !== 'ready' || form.revision !== data.revision
+        || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode
+        || (previous?.generation === data.generation && previous.revision > data.revision)
+        || !providers.every(p => ['allow', 'deny', 'unknown', 'bypass'].includes(data.actions[p]))
+        || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason
+        || (data.nextChange !== null && data.validUntil > data.nextChange)
+        || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
+        throw Error('stale decision')
+      }
+      previous = data
+      expires = start + data.validUntil - data.issuedAt
+      window.clearTimeout(timer)
+      publish({ data, time })
+      const advance = () => {
+        if (request !== controller) return
+        const current = data.issuedAt + Math.max(0, Date.now() - start)
+        if (current >= data.validUntil || Date.now() < start) return refresh()
+        // Renew a still-valid projection before its lease ends. Never extend it
+        // beyond a pricing boundary or leave the composer unlocked between reads.
+        const renew = data.validUntil !== data.nextChange ? 5000 : 0
+        if (renew && data.validUntil - current <= renew) {
+          void load()
+          return
+        }
+        if (Math.floor(current / 60000) !== Math.floor((reading?.time ?? 0) / 60000)) publish({ data, time: current })
+        timer = window.setTimeout(advance, Math.min(data.validUntil - current - renew, 60000 - current % 60000))
+      }
+      advance()
+    } catch {
+      if (request !== controller) return
+      window.clearTimeout(timer)
+      publish(null)
+      timer = window.setTimeout(refresh, 15000)
     }
   }
-}
-const panel = (notify: () => void) => subscribe(panels, notify)
-const composer = (notify: () => void) => subscribe(composers, notify)
-const inactive = () => () => {}
-const getNow = () => panels.size || composers.size ? now : Date.now()
-
-// Keep snapshots referentially stable unless the displayed values change.
-const beijingYear = (time: number) => new Date(time + beijing).getUTCFullYear()
-let previous = { ...price, year: beijingYear(now) }
-let previousZone = zone
-function panelSnapshot() {
-  const time = getNow()
-  const price = sample(time)
-  const year = beijingYear(time)
-  if (previous.year !== year || previousZone !== zone || price.nextChange !== previous.nextChange || price.reason !== previous.reason) {
-    previous = { ...price, year }
-    previousZone = zone
+  function subscribe(fn: () => void) {
+    listeners.add(fn)
+    if (listeners.size === 1) {
+      const form = host.configForms.get?.('peak-guard')
+      const off = form?.subscribe(refresh)
+      const offSettings = host.configForms.describe().subscribe(refresh)
+      const events = ['focus', 'pageshow', 'online', 'offline']
+      for (const event of events) window.addEventListener(event, refresh)
+      document.addEventListener('visibilitychange', refresh)
+      remove = () => {
+        off?.()
+        offSettings()
+        for (const event of events) window.removeEventListener(event, refresh)
+        document.removeEventListener('visibilitychange', refresh)
+        stop()
+        reading = null
+      }
+      refresh()
+    }
+    return () => {
+      listeners.delete(fn)
+      if (!listeners.size) remove?.()
+    }
   }
-  return previous
+  return { subscribe, get: () => reading }
 }
-export const useSchedule = () => useSyncExternalStore(panel, panelSnapshot, panelSnapshot)
+export type Clock = ReturnType<typeof createClock>
+export function useReading(clock: Clock, active = true) {
+  return useSyncExternalStore(active ? clock.subscribe : inactive, active ? clock.get : empty, empty)
+}
 
-type WarningTime = { upcoming: boolean; end: number; minutes: number; zone: string }
-let last: WarningTime | null = null
-function warningSnapshot() {
-  const time = getNow()
-  const { state, nextChange } = sample(time)
-  if (nextChange === null) return null
-  const upcoming = state !== 'peak'
-  const minutes = Math.ceil((nextChange - time) / minute)
-  if (upcoming && (minutes > preferences().lead || !leadsToPeak)) return null
-  if (last?.end !== nextChange || last.minutes !== minutes || last.zone !== zone || last.upcoming !== upcoming)
-    last = { upcoming, end: nextChange, minutes, zone }
-  return last
-}
-const empty = () => null
-export function useWarningTime(active: boolean) {
-  return useSyncExternalStore(active ? composer : inactive, active ? warningSnapshot : empty, empty)
+export function warningAt(reading: Reading | null, route: Provider | undefined, enabled: boolean, lead: number) {
+  if (!reading || !route) return null
+  const { data, time } = reading
+  const action = data.actions[route]
+  if (action === 'bypass' || (!enabled && action !== 'deny') || data.nextChange === null) return null
+  const minutes = Math.ceil((data.nextChange - time) / 60000)
+  const upcoming = data.state !== 'peak'
+  if (upcoming && (minutes > lead || evaluatePeak(data.nextChange).state !== 'peak')) return null
+  return { end: data.nextChange, minutes, upcoming, action }
 }

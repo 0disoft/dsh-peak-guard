@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { useSchedule } from './client/clock.ts'
+import { createClock, useReading, type Clock } from './client/clock.ts'
 import { leads, setPreference, usePreferences } from './client/settings.ts'
 import { calendarYears, evaluatePeak, formatLocal } from './shared/pricing.ts'
 import en from '../locale/en.json'
@@ -13,17 +13,19 @@ import { language, mountComposer, optionalSlot, type Host } from './client/harne
 
 export const inject = ['slots', 'locale', 'configForms']
 
-function Panel({ context }: { context: Host }) {
+function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const host = context.locale
   const lang = useSyncExternalStore(useCallback(cb => host.subscribe(cb), [host]), () => language(host), () => language(host))
   const prefs = usePreferences()
   const t = { en, ko, zh }[lang]
-  const { state, reason, nextChange, year } = useSchedule()
+  const reading = useReading(clock)
+  const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now())
+  const year = new Date((reading?.time ?? Date.now()) + 8 * 3600000).getUTCFullYear()
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
   return <section lang={lang} style={{ padding: '12px 0', lineHeight: 1.6 }}>
     <h3>{t.meta.title}</h3>
-    <strong aria-live="polite">{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
+    <strong aria-live="polite">{!reading && t.checking + " · "}{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
     {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
     <p>{t.meta.description}</p>
     <p>{t.coverage.replace('{years}', calendarYears.join(', '))}</p>
@@ -44,7 +46,7 @@ function Panel({ context }: { context: Host }) {
           const lead = leads.find(n => String(n) === e.target.value)
           if (lead !== undefined) setPreference({ lead })
         }}>
-          {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.off}</option>)}
+          {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.noLead}</option>)}
         </select>
       </label>
       <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
@@ -56,12 +58,13 @@ function Panel({ context }: { context: Host }) {
 const translations = { en, ko, zh }
 export function apply(host: Host) {
   const { slots, locale } = host
+  const clock = createClock(host)
   mountComposer(host, (scope, sessionId) =>
-    <Warning host={scope} sessionId={sessionId} language={() => language(locale)} messages={translations} />)
+    <Warning clock={clock} host={scope} sessionId={sessionId} language={() => language(locale)} messages={translations} />)
   optionalSlot(host, 'settings.section.icon', ({ size }: { size: number }) =>
     <img src={iconUrl} alt="" width={size} height={size} />)
   slots.inject('settings.section', () => slots.register({
     name: 'settings.section', id: 'peak-guard', order: 40,
     label: () => ({ en, ko, zh })[language(locale)].meta.title,
-  }, () => <Panel context={host} />))
+  }, () => <Panel context={host} clock={clock} />))
 }

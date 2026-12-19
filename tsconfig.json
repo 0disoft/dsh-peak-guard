@@ -9,7 +9,7 @@
     "strict": true,
     "noEmit": true,
     "types": [
-      "react"
+      "react", "node"
     ]
   },
   "include": [

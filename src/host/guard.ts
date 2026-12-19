@@ -1,10 +1,10 @@
 import { evaluatePeak } from '../shared/pricing.ts'
-import { officialRoute } from '../shared/target.ts'
+import { officialRoute, type Policy, type Action } from '../shared/target.ts'
 
 const code = 'PEAK_GUARD_BLOCKED'
 const origin = 'https://api.deepseek.com'
 type Kind = 'account' | 'api-key'
-interface Routes {
+export interface Routes {
   routeKind(route: string): Kind | undefined
   candidates(request: {
     consumer: string; accepts: Kind[]; billing: Kind; destination: { url: string }
@@ -23,28 +23,30 @@ export interface GuardHost {
 
 // candidates checks whether the connected deployment serves an absolute URL.
 // Never request a credential, resolve a candidate, or send a network probe.
-function confirmed(routes: Routes, request: Request) {
-  const kind = officialRoute(request.provider)?.kind
-  if (!kind || !request.model) return false
+export function decide(routes: Routes, provider: string, mode: Policy["mode"], state: string): Action {
+  const kind = officialRoute(provider)
+  if (!kind) return 'bypass'
   try {
-    if (routes.routeKind(request.provider) !== kind) return false
+    if (routes.routeKind(provider) !== kind) return 'unknown'
     const [candidate] = routes.candidates({
       consumer: 'peak-guard', accepts: [kind], billing: kind, destination: { url: origin + '/anthropic' },
     })
-    return candidate?.kind === kind && candidate.endpoint === origin + '/anthropic'
-  } catch { return false }
+    if (!candidate) return 'bypass'
+    if (candidate.kind !== kind || candidate.endpoint !== origin + '/anthropic' || state === 'unknown') return 'unknown'
+    return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
+  } catch { return 'unknown' }
 }
 
-export function installGuard(ctx: GuardHost, enabled: () => boolean) {
+export function installGuard(ctx: GuardHost, policy: () => Policy) {
   // llm-retry's "always" policy ignores retryableCodes. End only our own
   // terminal failures before that handler can schedule another attempt.
   ctx.on('agent/request-error', async ({ failure }, next) =>
     failure.code === code ? undefined : next(), { prepend: true })
 
   ctx.on('llm/stream', async function* (request, next) {
-    if (!request.signal?.aborted && enabled() && officialRoute(request.provider)) {
+    if (!request.signal?.aborted && request.model && officialRoute(request.provider)) {
       const price = evaluatePeak(Date.now())
-      if (price.state === 'peak' && price.nextChange !== null && confirmed(ctx.deepseekAuth, request)) {
+      if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny') {
         const end = new Date(price.nextChange).toISOString().slice(11, 16)
         yield {
           type: 'finish',
