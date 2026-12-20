@@ -1,0 +1,61 @@
+import type { ProtectionForm } from './harness.ts'
+import { providers, type Snapshot } from '../shared/target.ts'
+import { merge, type Delta } from '../shared/updates.ts'
+import { evaluatePeak } from '../shared/pricing.ts'
+
+export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean) {
+  let data: Snapshot
+  if ('delta' in reply) {
+    if (!base || !requestedDelta) throw Error('Missing base')
+    data = merge(base, reply)
+  } else data = reply
+  if (data.sequence !== undefined && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 ||
+    (base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) ||
+      (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) ||
+      (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0))))) throw Error('Out of order')
+  return { data, partial: 'delta' in reply }
+}
+
+export function validateDecision(
+  data: Snapshot, previous: Snapshot | undefined, time: number,
+  form: ReturnType<ProtectionForm['getSnapshot']> | undefined, partial: boolean,
+) {
+  const schedule = evaluatePeak(time)
+  if (data.protocol !== 1 || typeof data.generation !== 'string' || !data.generation || data.scope !== 'profile'
+    || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt)
+    || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 60000
+    || !['observe', 'enforce'].includes(data.mode)
+    || !form || form.status !== 'ready' || form.revision !== data.revision
+    || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode
+    || (previous?.generation === data.generation && previous.revision > data.revision)
+    || !providers.every(p => ['allow', 'deny', 'unknown', 'bypass'].includes(data.actions[p]))
+    || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason
+    || (data.nextChange !== null && data.validUntil > data.nextChange)
+    || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
+    throw Error('stale decision')
+  }
+  validateOptionalFields(data, previous, partial)
+}
+
+// Bad optional fields on a full read leave the base decision usable.
+// A broken delta must instead trigger recovery from a fresh full read.
+function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, partial: boolean) {
+  const quota = data.quota
+  if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
+    (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
+      !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
+    if (partial) throw Error('Invalid balance')
+    delete data.exceptions
+    delete data.quota
+  }
+  const extra = data.exceptions
+  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
+    (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
+    !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
+    [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
+      !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
+      g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
+    if (partial) throw Error('Invalid exception')
+    delete data.exceptions
+  }
+}

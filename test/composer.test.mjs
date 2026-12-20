@@ -709,6 +709,23 @@ test('a consumed approval relocks from a patch and reconnect requests one fresh 
   f.dispose()
 })
 
+test('invalid quota on a delta retries once, then a malformed full quota retains only the base denial', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":0}')
+  try {
+    await f.policy('enforce')
+    const quota = { serial: 1, next: 2, limit: 2, remaining: 1 }
+    await f.response({ ...active, quota })
+    assert.match(f.hint('a'), /Next model call/)
+    const bad = { ...quota, serial: 2, remaining: 3 }
+    const calls = f.calls()
+    await f.patch({ ...removal, quota: bad }, { ...active, sequence: 2, quota: bad })
+    assert.deepEqual(f.cursors.slice(calls), ['test:1', undefined])
+    assert.ok(f.cells.get('a').getSnapshot())
+    assert.equal(f.buttons().length, 0)
+    assert.equal(f.timers.size, 1)
+  } finally { f.dispose() }
+})
+
 test('gaps, reordering, wrong generation and incomplete patches recover once without reissuing', async () => {
   for (const bad of [{ sequence: 3 }, { sequence: 0 }, { base: 'old:1' }, { drop: [] }, { serial: 0 }]) {
     const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":0}')

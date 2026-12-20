@@ -1,4 +1,5 @@
-import { cursor, merge, type Delta } from '../shared/updates.ts'
+import { cursor, type Delta } from '../shared/updates.ts'
+import { decodeDecision, validateDecision } from './decision.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
 import { providers, type Mutation, type Provider, type Snapshot } from '../shared/target.ts'
@@ -105,51 +106,15 @@ export function createClock(host: Host) {
       const reply: Snapshot | Delta = await response.json()
       if (request !== controller) return
       if (controller.signal.aborted) throw Error('Timed out')
-      const partial = 'delta' in reply
-      if (partial && (!base || !token)) throw Error('Missing base')
-      const data = partial ? merge(base!, reply) : reply
-      if (data.sequence !== undefined && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 ||
-        (base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) ||
-          (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) ||
-          (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0))))) throw Error('Out of order')
+      const { data, partial } = decodeDecision(reply, base, !!token)
       const form = host.configForms.get?.('peak-guard')?.getSnapshot()
       const time = data.issuedAt + Math.max(0, Date.now() - start)
       // A short lease can expire in transit at a price or grant boundary.
       // Never publish it. Allow one fresh read before ordinary error backoff.
       if (!recovering && Number.isSafeInteger(data.issuedAt) && Number.isSafeInteger(data.validUntil) &&
         data.issuedAt < data.validUntil && data.validUntil <= time) return retryExpiredLease()
-      const schedule = evaluatePeak(time)
-      if (controller.signal.aborted || data.protocol !== 1 || typeof data.generation !== 'string' || !data.generation || data.scope !== 'profile'
-        || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt)
-        || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 60000
-        || !['observe', 'enforce'].includes(data.mode)
-        || !form || form.status !== 'ready' || form.revision !== data.revision
-        || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode
-        || (previous?.generation === data.generation && previous.revision > data.revision)
-        || !providers.every(p => ['allow', 'deny', 'unknown', 'bypass'].includes(data.actions[p]))
-        || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason
-        || (data.nextChange !== null && data.validUntil > data.nextChange)
-        || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
-        throw Error('stale decision')
-      }
-      const quota = data.quota
-      if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
-        (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
-          !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
-        if (partial) throw Error('Invalid balance')
-        delete data.exceptions
-        delete data.quota
-      }
-      const extra = data.exceptions
-      if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
-        (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
-        !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
-        [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
-          !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
-          g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
-        if (partial) throw Error('Invalid exception')
-        delete data.exceptions
-      }
+      if (controller.signal.aborted) throw Error('stale decision')
+      validateDecision(data, previous, time, form, partial)
       previous = data
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
