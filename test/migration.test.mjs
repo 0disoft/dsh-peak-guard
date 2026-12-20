@@ -47,3 +47,19 @@ test('mixed or invalid policy and changed mode preserve the original document', 
     assert.equal(p.read(), old)
   }
 })
+
+test('rollback preserves policy anchors referenced outside the replaced mapping', t => {
+  const p = profile(t, 'protectCalls: true')
+  p.run('apply')
+  for (const policy of ['{schema: 1, mode: &mode enforce}', '{schema: &mode 1, mode: enforce}',
+    '{schema: 1, &mode mode: enforce}']) {
+    p.write('policy: ' + policy + '\n- id: consumer\n  config: { value: *mode }')
+    const original = p.read()
+    p.run('rollback', false)
+    assert.equal(p.read(), original)
+  }
+  p.write('policy: {schema: 1, mode: &mode enforce}\n- id: consumer\n  config: { name: &mode safe, value: *mode }')
+  const original = p.read()
+  p.run('rollback')
+  assert.equal(p.read(), original.replace('policy: {schema: 1, mode: &mode enforce}', 'protectCalls: true'))
+})

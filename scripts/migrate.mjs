@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync } from 'node:fs'
 import { basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { parseDocument, isMap, isSeq, isScalar } from 'yaml'
+import { parseDocument, isMap, isSeq, isScalar, visit } from 'yaml'
 
-function inspect(text) {
+function inspect(text, rollback = false) {
   const doc = parseDocument(text, { prettyErrors: false })
   if (doc.errors.length || !isSeq(doc.contents)) throw Error('Expected a valid Harness patch list')
   const entries = doc.contents.items.filter(n => isMap(n) && n.get('id') === 'peak-guard')
@@ -27,6 +27,16 @@ function inspect(text) {
     if (!isMap(pair.value) || pair.value.items.length !== 2 || pair.value.get('schema') !== 1 ||
       !['observe','enforce'].includes(pair.value.get('mode'))) throw Error('Unsupported policy')
     mode = pair.value.get('mode')
+    if (rollback) {
+      // A syntactically valid patch may still lose an alias target or bind to
+      // an earlier anchor with the same name when the policy is replaced.
+      const removed = new Set(pair.value.items.flatMap(item => [item.key, item.value]).filter(node => node.anchor))
+      if (removed.size) visit(doc, {
+        Alias(_, alias) {
+          if (removed.has(alias.resolve(doc))) throw Error('Cannot remove a referenced policy anchor')
+        },
+      })
+    }
   }
   return { old, mode, start: pair.key.range[0], end: pair.value.range[1] }
 }
@@ -37,7 +47,7 @@ function run() {
     throw Error('Usage: node dist/migrate.cjs check|apply|rollback <profile>/cordis.patch.yml')
   if (!lstatSync(file).isFile()) throw Error('Expected regular patch file')
   const original = readFileSync(file, 'utf8')
-  const state = inspect(original)
+  const state = inspect(original, command === 'rollback')
   if (!state) { console.log('No explicit override. Default is observe.'); return }
   const { old, mode, start, end } = state
   console.log(old ? 'v0.6' : 'v1', mode)
