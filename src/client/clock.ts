@@ -10,6 +10,19 @@ export type Reading = { data: Snapshot; time: number; zone?: string }
 const empty = () => null
 const inactive = () => () => {}
 
+// Peak boundaries fall on whole minutes. A timed approval can end at any
+// millisecond, so its rounded countdown changes on a separate minute grid.
+function nextTick(data: Snapshot, time: number) {
+  let delay = 60000 - time % 60000
+  if (data.quota?.remaining !== 0) {
+    for (const grant of data.exceptions?.grants ?? []) {
+      const offset = (grant.until - time) % 60000
+      if (offset > 0) delay = Math.min(delay, offset)
+    }
+  }
+  return time + delay
+}
+
 export function createClock(host: Host) {
   let reading: Reading | null = null
   let request: AbortController | undefined
@@ -48,7 +61,7 @@ export function createClock(host: Host) {
       reading.data.exceptions?.serial === next.data.exceptions?.serial &&
       reading.data.revision === next.data.revision && reading.data.mode === next.data.mode &&
       reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
-      Math.floor(reading.time / 60000) === Math.floor(next.time / 60000) &&
+      nextTick(next.data, reading.time) === nextTick(next.data, next.time) &&
       providers.every(p => reading?.data.actions[p] === next.data.actions[p])) return
     zone = localZone
     reading = next && { ...next, zone }
@@ -137,6 +150,7 @@ export function createClock(host: Host) {
         if (request !== controller) return
         const current = data.issuedAt + Math.max(0, Date.now() - start)
         if (current >= data.validUntil || Date.now() < start) return refresh()
+        if (reading && current >= nextTick(data, reading.time)) publish({ data, time: current })
         // Renew a still-valid projection before its lease ends. Never extend it
         // beyond a pricing boundary or leave the composer unlocked between reads.
         const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some(g => g.until === data.validUntil) ? 5000 : 0
@@ -144,8 +158,7 @@ export function createClock(host: Host) {
           void load()
           return
         }
-        if (Math.floor(current / 60000) !== Math.floor((reading?.time ?? 0) / 60000)) publish({ data, time: current })
-        timer = window.setTimeout(advance, Math.min(pollAt - Date.now(), data.validUntil - current - renew, 60000 - current % 60000))
+        timer = window.setTimeout(advance, Math.min(pollAt - Date.now(), data.validUntil - current - renew, nextTick(data, current) - current))
       }
       advance()
     } catch {

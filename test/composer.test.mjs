@@ -825,3 +825,34 @@ test('language selection survives a storage failure for the life of the window',
   reopened.close()
   f.dispose()
 })
+
+test('timed approvals tick at their own exact minute boundaries on one shared timer', async () => {
+  const f = await fixture('en', 3)
+  try {
+    await f.policy('enforce')
+    const grants = [0, 1].map(i => ({
+      ...approval, sessionId: 'session-' + i, until: approval.until + i * 7150,
+    }))
+    await f.response({ exceptions: { version: 1, serial: 1, grants, once: [] } })
+    await f.fire('2026-12-21T03:19:00Z')
+    await f.fire('2026-12-21T03:19:25Z') // ordinary 55-second renewal
+    assert.deepEqual([...f.timers.values()], [5000])
+    assert.match(f.badges()[0]['aria-label'], /5 min left/)
+    f.commits.clear()
+    const reads = f.calls()
+    await f.fire('2026-12-21T03:19:30Z')
+    assert.match(f.badges()[0]['aria-label'], /4 min left/)
+    assert.match(f.badges()[1]['aria-label'], /5 min left/)
+    assert.deepEqual([...f.commits.keys()], ['session-0'])
+    assert.deepEqual([...f.timers.values()], [7150])
+    f.commits.clear()
+    await f.fire('2026-12-21T03:19:37.150Z')
+    assert.match(f.badges()[1]['aria-label'], /4 min left/)
+    assert.deepEqual([...f.commits.keys()], ['session-1'])
+    assert.equal(f.calls(), reads)
+    assert.equal(f.timers.size, 1)
+    await f.focus('2026-12-21T03:20:00Z')
+    await f.focus('2026-12-21T03:20:30Z')
+    assert.match(f.badges()[0]['aria-label'], /3 min left/)
+  } finally { f.dispose() }
+})

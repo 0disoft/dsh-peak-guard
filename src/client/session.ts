@@ -41,8 +41,10 @@ export function useSession(clock: Clock, sessionId: string, route?: Provider, mo
       const single = entry?.once ? held : undefined
       const quota = action === 'deny' ? data.quota : undefined
       const visible = held || quota?.remaining === 0 ? quota : undefined
+      const minute = held && quota?.remaining !== 0
+        ? Math.ceil((held.until - time) / 60000) : Math.floor(time / 60000)
       const next = JSON.stringify([zone, data.generation, data.revision, data.mode, action, data.state,
-        data.reason, data.nextChange, Math.floor(time / 60000), !!extra, !!extra?.once, !!single,
+        data.reason, data.nextChange, minute, !!extra, !!extra?.once, !!single,
         held?.until, visible?.limit, visible?.remaining, visible?.unavailable])
       if (next !== key) {
         key = next
