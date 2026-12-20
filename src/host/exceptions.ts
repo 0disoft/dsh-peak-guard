@@ -1,5 +1,5 @@
 import type { Change, Grant, Target, Exceptions } from '../shared/target.ts'
-import { officialRoute } from '../shared/target.ts'
+import { isChangeMinutes, officialRoute } from '../shared/target.ts'
 import type { Request } from './guard.ts'
 
 interface Agent {
@@ -66,7 +66,7 @@ export function createExceptions() {
   function change(input: Change, agents: Agents, generation: string, revision: number, now: number, end: number | null) {
     const { sessionId, provider, model, minutes } = input
     if (typeof sessionId !== 'string' || !sessionId.trim() || typeof model !== 'string' || !model.trim() ||
-      !officialRoute(provider) || ![0, 5, 15, 30, 'peak', 'once'].includes(minutes)) return 400
+      !officialRoute(provider) || !isChangeMinutes(minutes)) return 400
     if (generation !== input.generation || revision !== input.revision || serial !== input.serial ||
       end === null || input.peakEnd !== end) return 409
     const existing = current(sessionId, agents, revision, now)

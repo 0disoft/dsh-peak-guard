@@ -3,7 +3,7 @@ import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import { officialRoute, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
+import { isChangeMinutes, officialRoute, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -43,7 +43,7 @@ function isMutation(value: unknown): value is Mutation {
   const { provider, minutes } = value
   return exact(...version, 'sessionId', 'provider', 'model', 'minutes') &&
     text(value.sessionId) && text(value.model) && typeof provider === 'string' && !!officialRoute(provider) &&
-    (minutes === 'once' || minutes === 'peak' || minutes === 0 || minutes === 5 || minutes === 15 || minutes === 30)
+    isChangeMinutes(minutes)
 }
 
 async function parse(req: IncomingMessage): Promise<Mutation | undefined> {

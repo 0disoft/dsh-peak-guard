@@ -14,8 +14,13 @@ export type Grant = Target & { until: number }
 export type Exceptions = { version: 1; serial: number; grants: Grant[]; once?: Grant[] }
 type ApprovalVersion = { generation: string; revision: number; serial: number; peakEnd: number }
 export type RevokeAll = ApprovalVersion & { revokeAll: true }
+export const timedMinutes = [5, 15, 30] as const
+export const approvalDurations = ['once', ...timedMinutes, 'peak'] as const
 export type Change = Target & ApprovalVersion & {
-  minutes: 0 | 5 | 15 | 30 | 'peak' | 'once' // zero revokes
+  minutes: 0 | typeof approvalDurations[number] // zero revokes
+}
+export function isChangeMinutes(value: unknown): value is Change['minutes'] {
+  return value === 0 || approvalDurations.some(duration => duration === value)
 }
 export type Quota = {
   serial: number; next: number; limit: number; remaining: number | null; unavailable?: boolean

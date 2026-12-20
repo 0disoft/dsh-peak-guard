@@ -313,6 +313,17 @@ test('single approval admits exactly one of 100 streams and rejects duplicate ap
   assert.equal(await call(await input('once')), 409)
 })
 
+test('timed approval durations retain their numeric wire values and expiry', async t => {
+  const { call, input } = await approvalFixture(t)
+  for (const minutes of [5, 15, 30]) {
+    const request = await input(minutes)
+    assert.equal(await call({ ...request, minutes: String(minutes) }), 400)
+    assert.equal(await call(request), 204)
+    assert.equal((await call()).exceptions.grants[0].until, peak + minutes * 60000)
+    assert.equal(await call(await input(0)), 204)
+  }
+})
+
 test('single approvals cannot cross official billing routes in either direction', async t => {
   const { ctx, call, input, setTime, configure, adapter } = await approvalFixture(t, temporaryProfile(t))
   const account = 'deepseek-account'

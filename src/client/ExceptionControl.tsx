@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { Change } from '../shared/target.ts'
+import { approvalDurations, timedMinutes, type Change } from '../shared/target.ts'
 import type { Clock } from './clock.ts'
 
 export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }: {
@@ -19,7 +19,7 @@ export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t
     dialog.current?.showModal()
   }
   const dialog = useRef<HTMLDialogElement>(null)
-  const [minutes, setMinutes] = useState<Change['minutes']>(supportsOnce ? 'once' : 5)
+  const [minutes, setMinutes] = useState<typeof approvalDurations[number]>(supportsOnce ? 'once' : timedMinutes[0])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   async function submit() {
@@ -41,9 +41,12 @@ export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t
       <p>{target.provider} · {target.model}</p>
       <p>{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
       <select aria-label={t.duration} disabled={busy} value={minutes}
-        onChange={e => setMinutes(e.target.value === 'once' || e.target.value === 'peak' ? e.target.value : Number(e.target.value) as 5 | 15 | 30)}>
+        onChange={e => {
+          const duration = approvalDurations.find(value => String(value) === e.target.value)
+          if (duration !== undefined) setMinutes(duration)
+        }}>
         {supportsOnce && <option value="once">{t.onceOption}</option>}
-        {[5, 15, 30].map(n => <option key={n} value={n}>{t.period.replace('{n}', String(n))}</option>)}
+        {timedMinutes.map(n => <option key={n} value={n}>{t.period.replace('{n}', String(n))}</option>)}
         <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
       </select>
       {error && <p role="alert">{t.changeError}</p>}
