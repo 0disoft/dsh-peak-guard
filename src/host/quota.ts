@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { evaluatePeak } from '../shared/pricing.ts'
 import type { Quota } from '../shared/target.ts'
@@ -51,13 +51,21 @@ export function createQuota(profile: Profile) {
   function commit(update: Partial<RecordV1>) {
     const next = { ...state, ...update, serial: state.serial + 1 }
     const data = encode(next)
-    const temp = join(dir, randomUUID() + '.tmp')
-    if (!saved) mkdirSync(dir, { mode: 0o700 })
+    // A visible quota directory must already contain its first complete ledger.
+    const staging = saved === undefined ? dir + '-' + randomUUID() + '.tmp' : undefined
+    const temp = staging ? join(staging, 'quota.json') : join(dir, randomUUID() + '.tmp')
+    if (staging) mkdirSync(staging, { mode: 0o700 })
     try {
       writeFileSync(temp, data, { flag: 'wx', mode: 0o600, flush: true })
-      renameSync(temp, path)
+      if (staging) {
+        if (statSync(dir, { throwIfNoEntry: false })) throw Error('Quota directory appeared during setup')
+        renameSync(staging, dir)
+      } else renameSync(temp, path)
     } catch (error) {
       try { unlinkSync(temp) } catch { /* No completed temporary file. */ }
+      if (staging) {
+        try { rmdirSync(staging) } catch { /* Never remove unrelated files. */ }
+      }
       throw error
     }
     saved = data

@@ -429,6 +429,35 @@ test('quota storage mismatch pauses only exceptions and preserves the corrupted 
   })
 })
 
+test('failed first quota publication leaves no broken ledger after restart', async t => {
+  const profile = temporaryProfile(t)
+  await t.test('failed publication pauses exceptions for this host', async t => {
+    const { call, configure } = await approvalFixture(t, profile)
+    const rename = t.mock.method(fs, 'renameSync', () => { throw Error('disk failure') })
+    syncBuiltinESMExports()
+    try { assert.equal(await configure(3), 503) }
+    finally {
+      rename.mock.restore()
+      syncBuiltinESMExports()
+    }
+    assert.equal((await call()).quota.unavailable, true)
+    assert.deepEqual(fs.readdirSync(profile.dir), [])
+  })
+  await t.test('a fresh host can save the first limit', async t => {
+    const { call, configure } = await approvalFixture(t, profile)
+    assert.equal(await configure(3), 204)
+    assert.equal((await call()).quota.next, 3)
+  })
+})
+
+test('an existing quota directory without its ledger still pauses exceptions', async t => {
+  const profile = temporaryProfile(t)
+  fs.mkdirSync(join(profile.dir, 'peak-guard'))
+  const { call, configure } = await approvalFixture(t, profile)
+  assert.equal((await call()).quota.unavailable, true)
+  assert.equal(await configure(3), 503)
+})
+
 test('a failed atomic replacement cannot spend an approval or dispatch a call', async t => {
   const profile = temporaryProfile(t)
   const { call, setTime, input, configure, adapter, a, send } = await approvalFixture(t, profile)
