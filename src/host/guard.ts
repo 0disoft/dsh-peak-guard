@@ -1,3 +1,4 @@
+import { resolveLanguage, translations } from '../shared/language.ts'
 import { evaluatePeak } from '../shared/pricing.ts'
 import { officialRoute, type Policy, type Action } from '../shared/target.ts'
 
@@ -39,6 +40,8 @@ export function decide(routes: Routes, provider: string, mode: Policy["mode"], s
 }
 
 export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (request: Request) => Permit) {
+  // The stream can run without a UI or be shared by several clients.
+  const labels = translations[resolveLanguage(Intl.DateTimeFormat().resolvedOptions().locale)]
   const singleFailures = new WeakSet<AbortSignal>()
   // llm-retry's "always" policy ignores retryableCodes. End only our own
   // denials and failed single-use calls before it schedules another attempt.
@@ -68,7 +71,7 @@ export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (req
         yield {
           type: 'finish',
           reason: { kind: 'error', failure: {
-            code, message: `Peak Guard stopped this model request before dispatch. Retry manually after ${end} UTC or turn off model protection in Settings → Peak Guard.`,
+            code, message: labels.dispatch.replace('{time}', end + ' UTC'),
           } },
         }
         return

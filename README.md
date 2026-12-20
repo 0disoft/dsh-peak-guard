@@ -1,10 +1,16 @@
-# Peak Guard 1.5.0
+# Peak Guard 1.6.0
 
-DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · English, 한국어, 中文
+DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · 한국어, English, 简体中文, हिन्दी, Español, Français
 
 **v1 changes the meaning of input locking.** In **Settings → Peak Guard**, the host profile controls model admission. The local composer can lock only when the host denies a call. Turning off reminders never hides a confirmed denial. Confirmed peak rates are twice off-peak rates.
 
 **설정 → 피크 가드 → 피크 시간 모델 호출 차단**은 같은 호스트 프로필 전체에 적용됩니다. **차단 시 입력 잠금**은 현재 창에서 호스트의 거부가 확인될 때만 동작합니다. 이전 버전에서 입력만 잠갔다면 업데이트 후 입력이 잠기지 않습니다. 기존 동작이 필요하다면 0.6.0을 유지하세요.
+
+## Language in 1.6
+
+Choose **Auto** or a language at the top of **Settings → Peak Guard**. The setting applies immediately to this plugin's settings, warnings, locks and approval dialogs. It is saved for the current Harness address and shared with other windows at that address. Auto follows Harness and uses the browser language if Harness falls back to English without a matching language pack. Unsupported languages fall back to English.
+
+The host may run tasks without a connected window. Its model rejection messages use the host runtime locale and show the deadline in UTC. Changing the plugin language leaves pricing windows, the host policy and other plugins unchanged.
 
 ## Upgrade from 0.6.0
 
@@ -25,7 +31,7 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 ## Install or update
 
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.5.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.6.0.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 

@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore, type ComponentType } from 'react'
 import { selected, type Selection, type Policy } from '../shared/target.ts'
+import { resolveLanguage } from '../shared/language.ts'
+import { preferences } from './settings.ts'
 import type { ComposerBlocks } from './lock.ts'
 
 interface Store<T> {
@@ -43,11 +45,12 @@ export interface Host extends ComposerServices {
 
 
 export function language(host: Host['locale']) {
+  const manual = preferences().language
+  if (manual) return manual
   const { active, locales } = host.getLocale()
-  const browser = navigator.language.split('-')[0]
-  const code = active.startsWith('en') && !locales.some(l => l.id.startsWith(browser))
-    ? browser : active.split(/[-_]/)[0]
-  return code === 'ko' || code === 'zh' ? code : 'en'
+  const browser = resolveLanguage(navigator.language)
+  const current = resolveLanguage(active)
+  return current === 'en' && !locales.some(l => resolveLanguage(l.id) === browser) ? browser : current
 }
 
 

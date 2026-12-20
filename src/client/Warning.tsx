@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore, useCallback } from 'react'
+import { translations, type Language } from '../shared/language.ts'
 import { useSession } from './session.ts'
 import { warningAt, type Clock } from './clock.ts'
 import { usePreferences } from './settings.ts'
@@ -7,12 +8,11 @@ import { ExceptionControl } from './ExceptionControl.tsx'
 import css from './composer.css'
 import { placeholder, useTarget, type Host } from './harness.ts'
 
-export function Warning({ clock, host, sessionId, language, messages }: {
+export function Warning({ clock, host, sessionId, language }: {
   clock: Clock
   host: Host
   sessionId: string
-  language: () => 'en' | 'ko' | 'zh'
-  messages: Record<'en' | 'ko' | 'zh', typeof import('../../locale/en.json')>
+  language: () => Language
 }) {
   const { enabled, block, lead } = usePreferences()
   const { route, model } = useTarget(host, sessionId)
@@ -29,7 +29,7 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   const grant = stopped ? undefined : held
   const denied = warning?.action === 'deny' && !grant
   const lang = useSyncExternalStore(useCallback(cb => host.locale.subscribe(cb), [host]), language)
-  const t = messages[lang]
+  const t = translations[lang]
   const end = grant?.until ?? warning?.end ?? null
   const time = end === null ? '' : new Intl.DateTimeFormat(lang, {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -56,13 +56,13 @@ export function Warning({ clock, host, sessionId, language, messages }: {
   }, [host, sessionId, text, locked, status])
 
   if (route && (!reading || reading.data.state === 'unknown')) return <>
-    <style>{css}</style><span data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
+    <style>{css}</style><span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
   </>
   if (!warning) return null
   const remaining = t.minutes.replace('{n}', String(grant && reading ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes))
   return <>
     <style>{css}</style>
-    <span data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
+    <span lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
       {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
     </span>
     {data && extra && (!stopped || held) && sessionId && route && model && <ExceptionControl

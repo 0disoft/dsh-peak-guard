@@ -53,5 +53,6 @@
 }
 .peak-exception dialog::backdrop { background: #0007; }
 .peak-exception p { margin: .8em 0; }
-.peak-exception footer { display: flex; justify-content: end; gap: 8px; margin-top: 20px; }
+.peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .peak-exception footer button:last-child { background: #b83236; color: white; }
+.peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }

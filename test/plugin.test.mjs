@@ -22,7 +22,7 @@ test('package and client registration', () => {
       plugin = bundle.factory(require)
     } } },
   })
-  for (const active of ['en', 'ko', 'zh']) {
+  for (const active of ['en', 'ko', 'zh', 'hi', 'es', 'fr']) {
     const { meta } = require(id + '/locale/' + active + '.json')
     let rendered = false
     let iconRendered = false

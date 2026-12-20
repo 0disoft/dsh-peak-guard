@@ -72,5 +72,8 @@
   "expiresAt": "{time} 到期",
   "revokeHint": "撤销对本配置的所有窗口生效。进行中的调用会继续，已用额度不会返还。",
   "revokeAll": "全部撤销",
-  "confirmAll": "撤销全部 {n} 项许可？"
+  "confirmAll": "撤销全部 {n} 项许可？",
+  "language": "语言",
+  "auto": "自动",
+  "dispatch": "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。"
 }

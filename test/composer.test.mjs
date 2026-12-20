@@ -20,7 +20,7 @@ function store(value) {
   }
 }
 
-async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form) {
+async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = []) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
   let override = {}
   const cursors = []
@@ -116,7 +116,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       if (held) await held.promise
       return { ok: true, json: async () => reply }
     },
-    window: win, document: doc, navigator: { language: active }, URL, crypto: globalThis.crypto,
+    window: win, document: doc, navigator: { language: browser }, URL, crypto: globalThis.crypto,
     Date: class extends Date { static now() { return now } },
   })
   const policyStore = store({ revision: 1, status: 'ready', writable: false, value: { policy: { schema: 1, mode } } })
@@ -139,7 +139,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
         }
       },
     },
-    locale: { getLocale: () => ({ active, locales: [] }), subscribe: () => () => {} },
+    locale: { getLocale: () => ({ active, locales }), subscribe: () => () => {} },
     modelDirectories: { directoryFor: id => ({ store: models[id] }) },
     configForms: { describe: () => config, get: id => {
       assert.equal(id, 'peak-guard')
@@ -761,4 +761,67 @@ test('settings can manage approvals without the composer and invalidate stale co
     assert.deepEqual(exceptions.grants, [])
     assert.deepEqual(exceptions.once, [])
   } finally { panel.close(); f.dispose() }
+})
+
+const languageChoices = ['한국어', 'EN', '简体中文', 'हिन्दी', 'Español', 'Français']
+const localeButtons = panel => panel.buttons().filter(b => b.props['aria-pressed'] !== undefined)
+
+test('manual language changes update the whole UI without altering policy or composing preferences', async () => {
+  const f = await fixture('ko-KR', 0, '{"display":"warn","lockWhenDenied":true,"lead":10}')
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    await f.response({ exceptions: { version: 1, serial: 1, grants: [], once: [] } })
+    const reads = f.calls()
+    assert.deepEqual(localeButtons(panel).map(b => b.children[0]), ['자동', ...languageChoices])
+    for (const [index, lang] of ['ko', 'en', 'zh', 'hi', 'es', 'fr'].entries()) {
+      const labels = require('../locale/' + lang + '.json')
+      act(() => localeButtons(panel)[index + 1].props.onClick())
+      assert.ok(panel.content().includes(labels.meta.description))
+      assert.ok(panel.content().includes(labels.noApprovals))
+      assert.ok(localeButtons(panel)[index + 1].props['aria-pressed'])
+      assert.equal(localeButtons(panel).filter(b => b.props['aria-pressed']).length, 1)
+      assert.ok(f.buttons().some(b => b.children[0] === labels.onceConfirm))
+      assert.equal(f.cells.get('a').getSnapshot().reason, labels.locked.replace('{time}',
+        new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.parse('2026-12-21T04:00Z'))))
+      assert.deepEqual(JSON.parse(f.saved()), { display: 'warn', lockWhenDenied: true, lead: 10, language: lang })
+    }
+    assert.equal(f.calls(), reads)
+    const restored = await fixture('en', 0, f.saved())
+    assert.match(restored.hint('a'), /tarif/)
+    restored.dispose()
+    f.sync(JSON.stringify({ ...JSON.parse(f.saved()), language: 'es' }))
+    assert.ok(panel.content().includes('Idioma'))
+    act(() => localeButtons(panel)[0].props.onClick())
+    assert.ok(panel.content().includes('자동'))
+    assert.equal(JSON.parse(f.saved()).language, undefined)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('auto accepts regional tags, respects installed packs and ignores invalid saved languages', async () => {
+  for (const [active, browser, locales, expected] of [
+    ['hi-IN', 'fr', [], 'hi'], ['fr_CA', 'es', [], 'fr'], ['es-MX', 'en', [], 'es'],
+    ['zh-Hans', 'en', [], 'zh'], ['en-US', 'fr-CA', [], 'fr'],
+    ['en', 'fr-CA', [{ id: 'fr-FR' }], 'en'], ['de', 'de', [], 'en'],
+  ]) {
+    const f = await fixture(active, 0, '{"display":"warn","language":"constructor"}', false, false, [], undefined, browser, locales)
+    const p = f.panel()
+    assert.ok(p.content().includes(require('../locale/' + expected + '.json').meta.description))
+    assert.ok(localeButtons(p)[0].props['aria-pressed'])
+    p.close()
+    f.dispose()
+  }
+})
+
+test('language selection survives a storage failure for the life of the window', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lead":5}', true)
+  const panel = f.panel()
+  act(() => localeButtons(panel)[4].props.onClick())
+  assert.equal(panel.message(), require('../locale/hi.json').temporary)
+  assert.match(f.hint('a'), /दोगुनी/)
+  panel.close()
+  const reopened = f.panel()
+  assert.equal(localeButtons(reopened)[4].props['aria-pressed'], true)
+  reopened.close()
+  f.dispose()
 })

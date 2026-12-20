@@ -26,12 +26,12 @@ test('packed archive, translations and local market index round-trip', () => {
   const manifest = JSON.parse(read('package.json'))
   assert.deepEqual(manifest, expected)
   const files = ['README.md', 'package.json', 'cordis.patch.yml', 'icon.svg',
-    'dist/index.js', 'dist/migrate.cjs', 'dist/client.js', 'dist/pricing.js', 'locale/en.json', 'locale/ko.json', 'locale/zh.json']
+    'dist/index.js', 'dist/migrate.cjs', 'dist/client.js', 'dist/pricing.js', 'locale/en.json', 'locale/ko.json', 'locale/zh.json', 'locale/hi.json', 'locale/es.json', 'locale/fr.json']
   assert.deepEqual(pkg.files.map(f => f.path).sort(), files.sort())
   for (const file of files) assert.ok(read(file).equals(readFileSync(file)), file)
   const title = {}, description = {}
   const english = JSON.parse(read('locale/en.json'))
-  for (const lang of ['en', 'ko', 'zh']) {
+  for (const lang of ['en', 'ko', 'zh', 'hi', 'es', 'fr']) {
     const labels = JSON.parse(read('locale/' + lang + '.json'))
     checkLabels(labels, english, lang)
     title[lang] = labels.meta.title

@@ -72,5 +72,8 @@
   "expiresAt": "Expires at {time}",
   "revokeHint": "Revocation applies across all windows in this profile. In-flight calls continue and spent quota stays spent.",
   "revokeAll": "Revoke all",
-  "confirmAll": "Revoke all {n} approvals?"
+  "confirmAll": "Revoke all {n} approvals?",
+  "language": "Language",
+  "auto": "Auto",
+  "dispatch": "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard."
 }
