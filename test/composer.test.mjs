@@ -20,7 +20,7 @@ function store(value) {
   }
 }
 
-async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false) {
+async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false, intl = Intl) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
   let override = {}
   const cursors = []
@@ -73,7 +73,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     clearTimeout: fn => timers.delete(fn),
   })
   runInNewContext(bundle, {
-    AbortController, Event,
+    AbortController, Event, Intl: intl,
     fetch: async (_, init) => {
       if (init.method === 'POST') {
         const { minutes, sessionId, provider, model, serial, revokeAll } = JSON.parse(init.body)
@@ -964,6 +964,43 @@ test('language selection survives a storage failure for the life of the window',
   assert.equal(localeButtons(reopened)[4].props['aria-pressed'], true)
   reopened.close()
   f.dispose()
+})
+
+test('composers share the end-time formatter across debits and replace it on zone or language changes', async () => {
+  let zone = 'Asia/Seoul'
+  let created = 0
+  const DateTimeFormat = new Proxy(Intl.DateTimeFormat, {
+    apply(target, receiver, args) {
+      return Reflect.apply(target, receiver, [args[0], { timeZone: zone, ...args[1] }])
+    },
+    construct(target, args) {
+      if (args[1]?.hourCycle === 'h23') created++
+      return new target(args[0], { timeZone: zone, ...args[1] })
+    },
+  })
+  const f = await fixture('en', 20, null, false, false, [], undefined, 'en', [], false, { DateTimeFormat })
+  try {
+    await f.policy('enforce')
+    const grants = Array.from({ length: 20 }, (_, i) => ({
+      ...approval, sessionId: 'session-' + i, until: approval.until + i * 60000,
+    }))
+    const exceptions = { version: 1, serial: 1, grants, once: [] }
+    const quota = { serial: 1, limit: 10, next: 10, remaining: 10 }
+    await f.response({ exceptions, quota })
+    assert.equal(created, 1)
+    assert.match(f.hint('session-0'), /12:23/)
+    assert.match(f.hint('session-19'), /12:42/)
+    await f.response({ exceptions, quota: { ...quota, serial: 2, remaining: 9 } })
+    assert.match(f.hint('session-19'), /9 of 10/)
+    assert.equal(created, 1)
+    zone = 'UTC'
+    await f.focus('2026-12-21T03:18:32Z')
+    assert.match(f.hint('session-0'), /03:23/)
+    assert.equal(created, 2)
+    f.sync('{"display":"warn","language":"ko"}')
+    assert.match(f.hint('session-19'), /03:42까지/)
+    assert.equal(created, 3)
+  } finally { f.dispose() }
 })
 
 test('timed approvals tick at their own exact minute boundaries on one shared timer', async () => {

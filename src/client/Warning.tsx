@@ -8,6 +8,18 @@ import { ExceptionControl } from './ExceptionControl.tsx'
 import css from './composer.css'
 import { placeholder, useTarget, type Host } from './harness.ts'
 
+// All composers in this window share the clock's current time zone.
+let cached: { lang: Language; zone?: string; formatter: Intl.DateTimeFormat } | undefined
+function formatEnd(end: number, lang: Language, zone?: string) {
+  if (!cached || cached.lang !== lang || cached.zone !== zone) {
+    const formatter = new Intl.DateTimeFormat(lang, {
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone,
+    })
+    cached = { lang, zone, formatter }
+  }
+  return cached.formatter.format(end)
+}
+
 export function Warning({ clock, host, sessionId, language }: {
   clock: Clock
   host: Host
@@ -31,9 +43,7 @@ export function Warning({ clock, host, sessionId, language }: {
   const lang = useSyncExternalStore(useCallback(cb => host.locale.subscribe(cb), [host]), language)
   const t = translations[lang]
   const end = grant?.until ?? warning?.end ?? null
-  const time = end === null ? '' : new Intl.DateTimeFormat(lang, {
-    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).format(end)
+  const time = end === null ? '' : formatEnd(end, lang, reading?.zone)
   const template = warning?.upcoming
     ? target === 'official' ? t.advance : t.advanceSchedule
     : target === 'official' ? t.official : t.schedule
