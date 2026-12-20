@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync } from 'node:fs'
+import { constants, copyFileSync, linkSync, readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync } from 'node:fs'
 import { basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parseDocument, isMap, isSeq, isScalar, visit } from 'yaml'
@@ -41,6 +41,39 @@ function inspect(text, rollback = false) {
   return { old, mode, start: pair.key.range[0], end: pair.value.range[1] }
 }
 
+function stage(path, contents) {
+  const temp = path + '.peak-guard-' + randomUUID()
+  try {
+    writeFileSync(temp, contents, { flag: 'wx', mode: 0o600, flush: true })
+    return temp
+  } catch (error) {
+    if (error.code !== 'EEXIST') cleanup(temp)
+    throw error
+  }
+}
+
+function cleanup(temp) {
+  try { unlinkSync(temp) }
+  catch (error) {
+    if (error.code !== 'ENOENT') console.error('Temporary file cleanup failed:', error.message)
+  }
+}
+
+function saveReceipt(path, saved) {
+  const temp = stage(path, saved)
+  try {
+    // Publish without replacing an existing migration record.
+    try { linkSync(temp, path) }
+    catch (error) {
+      if (!['ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EPERM'].includes(error.code)) throw error
+      copyFileSync(temp, path, constants.COPYFILE_EXCL)
+    }
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+    if (readFileSync(path, 'utf8') !== saved) throw Error('Conflicting migration record')
+  } finally { cleanup(temp) }
+}
+
 function run() {
   const [command, file, ...extra] = process.argv.slice(2)
   if (!['check','apply','rollback'].includes(command) || !file || extra.length || basename(file) !== 'cordis.patch.yml')
@@ -62,18 +95,13 @@ function run() {
   const updated = original.slice(0, start) + field + lineEnd + original.slice(end)
   const result = inspect(updated)
   if (!result || result.old === old || result.mode !== mode) throw Error('Conversion failed validation')
-  if (old) {
-    try { writeFileSync(receipt, saved, { flag: 'wx', mode: 0o600 }) }
-    catch (error) {
-      if (error.code !== 'EEXIST' || readFileSync(receipt, 'utf8') !== saved) throw Error('Conflicting migration record')
-    }
-  }
-  const temp = file + '.peak-guard-' + randomUUID()
-  writeFileSync(temp, updated, { flag: 'wx', mode: 0o600 })
+  const temp = stage(file, updated)
   try {
     if (readFileSync(file, 'utf8') !== original) throw Error('Concurrent edit detected')
+    if (old) saveReceipt(receipt, saved)
+    if (old && readFileSync(file, 'utf8') !== original) throw Error('Concurrent edit detected')
     renameSync(temp, file)
-  } catch (error) { unlinkSync(temp); throw error }
+  } catch (error) { cleanup(temp); throw error }
   console.log('Applied', command)
 }
 try { run() } catch (err) { console.error(err.message); process.exitCode = 1 }

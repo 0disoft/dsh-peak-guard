@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -12,14 +12,59 @@ function profile(t, config) {
   const write = field => writeFileSync(path, '# saved\n- id: peak-guard\n  config:\n    ' + field + '\n- id: other\n  config: { value: 9 }\n')
   write(config)
   return {
+    dir, path,
     write,
     read: () => readFileSync(path, 'utf8'),
-    run(command, ok = true) {
-      const result = spawnSync(process.execPath, ['dist/migrate.cjs', command, path], { encoding: 'utf8' })
+    run(command, ok = true, preload) {
+      const options = preload ? ['--require', preload] : []
+      const result = spawnSync(process.execPath, [...options, 'dist/migrate.cjs', command, path], { encoding: 'utf8' })
       assert.equal(result.status, ok ? 0 : 1, result.stderr)
+      return result.stderr
     },
   }
 }
+
+for (const receipt of [true, false]) test('partial ' + (receipt ? 'receipt' : 'patch') + ' write leaves a retryable migration', t => {
+  const p = profile(t, 'protectCalls: true')
+  const original = p.read()
+  const hook = join(p.dir, 'fail.cjs')
+  writeFileSync(hook, `
+    const fs = require('node:fs')
+    const write = fs.writeFileSync
+    fs.writeFileSync = (path, data, options) => {
+      if (path.includes('.peak-guard-v1.json') === ${receipt}) {
+        write(path, data.slice(0, 5), options)
+        throw Object.assign(Error('ENOSPC simulated disk full'), { code: 'ENOSPC' })
+      }
+      return write(path, data, options)
+    }
+  `)
+  assert.match(p.run('apply', false, hook), /ENOSPC/)
+  assert.equal(p.read(), original)
+  assert.deepEqual(readdirSync(p.dir).sort(), ['cordis.patch.yml', 'fail.cjs'])
+  p.run('apply')
+  p.run('rollback')
+  assert.equal(p.read(), original)
+})
+
+test('exclusive receipt fallback allows repeat migration but preserves conflicting records', t => {
+  const p = profile(t, 'protectCalls: false')
+  const hook = join(p.dir, 'no-links.cjs')
+  writeFileSync(hook, "require('node:fs').linkSync = () => { throw Object.assign(Error('no links'), {code: 'ENOTSUP'}) }")
+  p.run('apply', true, hook)
+  p.run('rollback')
+  p.run('apply', true, hook)
+  p.run('rollback')
+  const receipt = p.path + '.peak-guard-v1.json'
+  const saved = readFileSync(receipt, 'utf8')
+  p.write('protectCalls: true')
+  const original = p.read()
+  for (const preload of [undefined, hook]) {
+    assert.match(p.run('apply', false, preload), /Conflicting migration record/)
+    assert.equal(readFileSync(receipt, 'utf8'), saved)
+    assert.equal(p.read(), original)
+  }
+})
 
 for (const enabled of [true, false]) test('dry run, repeat and rollback for protectCalls=' + enabled, t => {
   const p = profile(t, 'protectCalls: ' + enabled)
