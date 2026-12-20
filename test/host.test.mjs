@@ -487,6 +487,30 @@ test('owner projection follows issue, consumption, quota and revocation without 
   assert.equal(guest.delta, undefined)
 })
 
+test('ambiguous or malformed owner requests cannot alter approvals or the shared limit', async t => {
+  const { call, input, configure } = await approvalFixture(t, temporaryProfile(t))
+  assert.equal(await configure(3), 204)
+  assert.equal(await call(await input('once')), 204)
+  const before = await call()
+  const { generation, revision, serial, peakEnd } = await input()
+  const version = { generation, revision, serial, peakEnd }
+  const all = { ...version, revokeAll: true }
+  const quota = { generation, revision, quotaSerial: before.quota.serial, nextLimit: 0 }
+  const one = await input(0)
+  for (const body of [
+    { ...all, sessionId: 'A' }, { ...all, provider }, { ...quota, ...one },
+    { ...quota, serial }, { ...quota, nextLimit: '0' }, { ...one, model: null },
+    { ...one, provider: [provider] }, { ...one, minutes: '0' }, { ...one, sessionId: ' ' },
+    { ...version, revokeAll: 1 }, { ...one, extra: true }, version,
+  ]) {
+    assert.equal(await call(body, 'guest'), 403)
+    assert.equal(await call(body), 400)
+    assert.deepEqual(await call(), before)
+  }
+  assert.equal(await call(one), 204)
+  assert.equal(await call(quota), 204)
+})
+
 test('profile revocation is owner-only, atomic across both kinds and never refunds calls', async t => {
   const { call, input, configure, setTime, a, b, send, adapter, state } = await approvalFixture(t, temporaryProfile(t))
   setTime(peak - 1)

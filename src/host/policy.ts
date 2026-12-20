@@ -3,7 +3,7 @@ import { evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import type { Mutation, Policy, Snapshot } from '../shared/target.ts'
+import { officialRoute, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -22,6 +22,30 @@ export interface WebScope {
 }
 
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+// Validate one complete operation before route lookup or any state changes.
+function isMutation(value: unknown): value is Mutation {
+  if (!isRecord(value)) return false
+  const exact = (...fields: string[]) => Object.keys(value).length === fields.length &&
+    fields.every(field => Object.hasOwn(value, field))
+  const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0
+  const natural = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+  if (!text(value.generation) || !Number.isSafeInteger(value.revision)) return false
+  if (exact('generation', 'revision', 'quotaSerial', 'nextLimit')) {
+    return natural(value.quotaSerial) && natural(value.nextLimit)
+  }
+  if (!natural(value.serial) || !natural(value.peakEnd)) return false
+  const version = ['generation', 'revision', 'serial', 'peakEnd']
+  if (exact(...version, 'revokeAll')) return value.revokeAll === true
+  const { provider, minutes } = value
+  return exact(...version, 'sessionId', 'provider', 'model', 'minutes') &&
+    text(value.sessionId) && text(value.model) && typeof provider === 'string' && !!officialRoute(provider) &&
+    (minutes === 'once' || minutes === 'peak' || minutes === 0 || minutes === 5 || minutes === 15 || minutes === 30)
+}
+
 async function parse(req: IncomingMessage): Promise<Mutation | undefined> {
   const chunks: Buffer[] = []
   let size = 0
@@ -31,8 +55,8 @@ async function parse(req: IncomingMessage): Promise<Mutation | undefined> {
       if (size > 4096) return
       chunks.push(chunk)
     }
-    const value = JSON.parse(Buffer.concat(chunks).toString())
-    if (value && typeof value === 'object' && !Array.isArray(value)) return value
+    const value: unknown = JSON.parse(Buffer.concat(chunks).toString())
+    if (isMutation(value)) return value
   } catch { /* Malformed or interrupted request. */ }
 }
 
@@ -89,10 +113,6 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       }
       if (change && 'revokeAll' in change) {
         if (!live) { res.writeHead(403).end(); return }
-        if (change.revokeAll !== true || 'minutes' in change || 'nextLimit' in change) {
-          res.writeHead(400).end()
-          return
-        }
         // Prune stale entries before comparing the exact list the owner confirmed.
         const current = exceptions.project(live, revision, issuedAt)
         if (mode !== 'enforce' || price.state !== 'peak' || change.peakEnd !== price.nextChange ||
