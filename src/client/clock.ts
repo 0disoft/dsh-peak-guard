@@ -84,10 +84,18 @@ export function createClock(host: Host) {
     const controller = new AbortController()
     request = controller
     const start = Date.now()
-    timer = window.setTimeout(() => {
-      controller.abort()
+    const leaseLeft = reading ? expires - start : Infinity
+    function retryExpiredLease() {
+      window.clearTimeout(timer)
       publish(null)
-    }, reading ? Math.max(1, Math.min(5000, expires - start)) : 5000)
+      if (request === controller) void load(true, true)
+    }
+    timer = window.setTimeout(() => {
+      if (request !== controller) return
+      controller.abort()
+      if (!recovering && leaseLeft <= 5000) return retryExpiredLease()
+      publish(null)
+    }, Math.max(1, Math.min(5000, leaseLeft)))
     try {
       const response = await fetch('./peak-guard/decision', {
         headers: token ? { 'X-Peak-Guard-Since': token } : undefined,
@@ -106,6 +114,10 @@ export function createClock(host: Host) {
           (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0))))) throw Error('Out of order')
       const form = host.configForms.get?.('peak-guard')?.getSnapshot()
       const time = data.issuedAt + Math.max(0, Date.now() - start)
+      // A short lease can expire in transit at a price or grant boundary.
+      // Never publish it. Allow one fresh read before ordinary error backoff.
+      if (!recovering && Number.isSafeInteger(data.issuedAt) && Number.isSafeInteger(data.validUntil) &&
+        data.issuedAt < data.validUntil && data.validUntil <= time) return retryExpiredLease()
       const schedule = evaluatePeak(time)
       if (controller.signal.aborted || data.protocol !== 1 || typeof data.generation !== 'string' || !data.generation || data.scope !== 'profile'
         || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt)

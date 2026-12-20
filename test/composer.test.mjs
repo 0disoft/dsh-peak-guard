@@ -158,6 +158,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
   })
   return {
     calls: () => calls, cursors,
+    elapse(ms) { now += ms },
     async patch(value, fallback) {
       queued = value
       override = fallback
@@ -526,6 +527,41 @@ test('host time takes precedence and a lost connection drops only our own lock',
   await f.online(false)
   assert.equal(cell.getSnapshot(), foreign)
   f.dispose()
+})
+
+test('a reply crossing peak start triggers one immediate fresh read before locking', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":5}')
+  try {
+    await f.policy('enforce')
+    const finish = f.hold()
+    await f.focus('2026-12-21T00:59:59.975Z')
+    const count = f.calls()
+    f.elapse(50)
+    await act(async () => finish()())
+    assert.equal(f.calls(), count + 1)
+    assert.equal(f.cursors.at(-1), undefined)
+    assert.ok(f.cells.get('a').getSnapshot())
+    assert.equal(f.timers.size, 1)
+  } finally { f.dispose() }
+})
+
+test('expiry of the previous lease during a refresh supersedes the pending response', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":5}')
+  try {
+    await f.policy('enforce')
+    await f.focus('2026-12-21T00:59:59.900Z')
+    const finish = f.hold()
+    await f.focus('2026-12-21T00:59:59.975Z')
+    const release = finish()
+    const count = f.calls()
+    assert.deepEqual([...f.timers.values()], [25])
+    await f.fire('2026-12-21T01:00:00Z')
+    assert.equal(f.calls(), count + 1)
+    assert.ok(f.cells.get('a').getSnapshot())
+    await act(async () => release())
+    assert.ok(f.cells.get('a').getSnapshot())
+    assert.equal(f.timers.size, 1)
+  } finally { f.dispose() }
 })
 
 test('expired replies, incompatible contracts and late responses never re-lock a session', async () => {
