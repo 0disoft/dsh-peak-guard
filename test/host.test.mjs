@@ -385,6 +385,46 @@ function temporaryProfile(t) {
 const afternoon = Date.parse('2026-12-21T06:00Z')
 const nextDay = Date.parse('2026-12-22T01:00Z')
 
+test('a failed handoff stays charged across a same-peak restart without a later settings write', async t => {
+  const profile = temporaryProfile(t)
+  const ledger = join(profile.dir, 'peak-guard', 'quota.json')
+  let generation
+  await t.test('the debit is durable before the adapter reports failure', async t => {
+    const { ctx, adapter, call, input, configure, setTime } = await approvalFixture(t, profile)
+    setTime(peak - 1)
+    assert.equal(await configure(2), 204)
+    setTime(peak)
+    const approval = await input('once')
+    generation = approval.generation
+    assert.equal(await call(approval), 204)
+    assert.equal((await call()).quota.remaining, 2)
+    let usedAtDispatch
+    adapter.stream = async function* () {
+      this.count++
+      usedAtDispatch = JSON.parse(readFileSync(ledger, 'utf8')).record.used
+      yield { type: 'finish', reason: { kind: 'error', failure: { code: 'SERVER', message: 'offline' } } }
+    }
+    const [event] = await Array.fromAsync(ctx.llm.stream({ sessionId: 'A', provider, model, messages: [] }))
+    assert.equal(event.reason.failure.code, 'SERVER')
+    assert.equal(adapter.count, 1)
+    assert.equal(usedAtDispatch, 1)
+  })
+  await t.test('a new host can spend only the remaining call', async t => {
+    const { ctx, adapter, call, input } = await approvalFixture(t, profile)
+    const restored = await call()
+    assert.notEqual(restored.generation, generation)
+    assert.equal(restored.quota.limit, 2)
+    assert.equal(restored.quota.remaining, 1)
+    assert.deepEqual(restored.exceptions.once, [])
+    assert.equal(await call(await input('peak')), 204)
+    const stream = () => Array.fromAsync(ctx.llm.stream({ sessionId: 'A', provider, model, messages: [] }))
+    assert.equal((await stream())[0].reason.kind, 'stop')
+    assert.equal((await stream())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+    assert.equal(adapter.count, 1)
+    assert.equal((await call()).quota.remaining, 0)
+  })
+})
+
 test('a shared peak budget survives restarts, policy saves, clock reversal and concurrent mixed grants', async t => {
   const profile = temporaryProfile(t)
   await t.test('opt-in is deferred and 100 concurrent streams share three slots', async t => {
