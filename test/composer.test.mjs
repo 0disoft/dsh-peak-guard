@@ -185,6 +185,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     blocks, cells,
     renders: () => renders, commits,
     saved: () => saved,
+    writeBeforeStorageEvent(value) { saved = value },
     panel() {
       let view
       act(() => { view = create(createElement(Panel)) })
@@ -801,6 +802,35 @@ test('settings can manage approvals without the composer and invalidate stale co
 
 const languageChoices = ['한국어', 'EN', '简体中文', 'हिन्दी', 'Español', 'Français']
 const localeButtons = panel => panel.buttons().filter(b => b.props['aria-pressed'] !== undefined)
+
+test('edits made before storage event delivery preserve other windows’ independent preferences', async () => {
+  const initial = '{"display":"warn","lockWhenDenied":false,"lead":0}'
+  const a = await fixture('en', 0, initial)
+  const b = await fixture('en', 0, initial)
+  const first = a.panel()
+  const second = b.panel()
+  try {
+    await a.policy('enforce')
+    await b.policy('enforce')
+    first.change(0, 'block')
+    first.change(1, '10')
+    assert.ok(a.cells.get('a').getSnapshot())
+    b.writeBeforeStorageEvent(a.saved())
+    act(() => localeButtons(second)[1].props.onClick())
+    assert.deepEqual(JSON.parse(b.saved()), { display: 'warn', lockWhenDenied: true, lead: 10, language: 'ko' })
+    assert.ok(b.cells.get('a').getSnapshot())
+    a.writeBeforeStorageEvent(b.saved())
+    first.change(1, '30')
+    b.sync(a.saved())
+    assert.deepEqual(JSON.parse(a.saved()), { display: 'warn', lockWhenDenied: true, lead: 30, language: 'ko' })
+    for (const f of [a, b]) assert.match(f.cells.get('a').getSnapshot().reason, /다시 입력/)
+  } finally {
+    first.close()
+    second.close()
+    a.dispose()
+    b.dispose()
+  }
+})
 
 test('manual language changes update the whole UI without altering policy or composing preferences', async () => {
   const f = await fixture('ko-KR', 0, '{"display":"warn","lockWhenDenied":true,"lead":10}')

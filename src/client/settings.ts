@@ -63,7 +63,14 @@ export function subscribePreferences(notify: () => void) {
 }
 
 export function setPreference(change: Partial<Preferences>) {
-  const prefs = normalize({ ...current, ...change })
+  // A different window's write is visible before its storage event arrives.
+  // Merge only the edited fields, keeping unsaved window-local choices intact.
+  const latest = current.temporary ? current : read()
+  if (latest.temporary && !current.temporary) {
+    publish(normalize({ ...current, ...change }), true)
+    return
+  }
+  const prefs = normalize({ ...latest, ...change })
   try { window.localStorage.setItem(key, encode(prefs)) }
   catch { publish(prefs, true); return }
   publish(prefs, false)
