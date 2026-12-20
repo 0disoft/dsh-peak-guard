@@ -21,25 +21,30 @@ function encode(prefs: Preferences) {
   return JSON.stringify({ display: prefs.enabled ? 'warn' : 'quiet', lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language })
 }
 
-function read() {
+function read(forEdit = false) {
   let prefs = defaults
   try {
     const raw = window.localStorage.getItem(key)
     if (raw === null) {
       prefs = normalize(JSON.parse(window.localStorage.getItem(legacyKey) ?? 'null'))
       // Leave the old key intact for rollback. Never publish a host setting here.
-      window.localStorage.setItem(key, encode(prefs))
+      if (!forEdit) window.localStorage.setItem(key, encode(prefs))
     } else {
       const value = JSON.parse(raw)
       prefs = normalize({ enabled: value?.display !== 'quiet', block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language })
     }
     return { ...prefs, temporary: false }
-  } catch { return { ...prefs, temporary: true } }
+  } catch (error) {
+    // An explicit edit can replace malformed JSON, but never an unreadable value.
+    return { ...prefs, temporary: !(forEdit && error instanceof SyntaxError) }
+  }
 }
 
 let current = read()
+let pending: Partial<Preferences> = {}
 function reload() {
   const prefs = read()
+  pending = {}
   publish(prefs, prefs.temporary)
 }
 function publish(prefs: Preferences, temporary: boolean) {
@@ -65,14 +70,13 @@ export function subscribePreferences(notify: () => void) {
 export function setPreference(change: Partial<Preferences>) {
   // A different window's write is visible before its storage event arrives.
   // Merge only the edited fields, keeping unsaved window-local choices intact.
-  const latest = current.temporary ? current : read()
-  if (latest.temporary && !current.temporary) {
-    publish(normalize({ ...current, ...change }), true)
-    return
-  }
-  const prefs = normalize({ ...latest, ...change })
+  const latest = read(true)
+  pending = { ...pending, ...change }
+  const prefs = normalize({ ...(latest.temporary ? current : latest), ...pending })
+  if (latest.temporary) return publish(prefs, true)
   try { window.localStorage.setItem(key, encode(prefs)) }
   catch { publish(prefs, true); return }
+  pending = {}
   publish(prefs, false)
 }
 

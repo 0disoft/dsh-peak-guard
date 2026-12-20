@@ -20,7 +20,7 @@ function store(value) {
   }
 }
 
-async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = []) {
+async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
   let override = {}
   const cursors = []
@@ -59,7 +59,10 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
   }
   Object.assign(win, {
     localStorage: {
-      getItem: key => key.endsWith('.v1') ? legacy : saved,
+      getItem(key) {
+        if (failRead) throw Error('Read unavailable')
+        return key.endsWith('.v1') ? legacy : saved
+      },
       setItem: (_, value) => {
         if (failSave) throw Error('Storage disabled')
         saved = value
@@ -185,6 +188,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     blocks, cells,
     renders: () => renders, commits,
     saved: () => saved,
+    restoreStorage() { failRead = false; failSave = false },
     writeBeforeStorageEvent(value) { saved = value },
     panel() {
       let view
@@ -802,6 +806,38 @@ test('settings can manage approvals without the composer and invalidate stale co
 
 const languageChoices = ['한국어', 'EN', '简体中文', 'हिन्दी', 'Español', 'Français']
 const localeButtons = panel => panel.buttons().filter(b => b.props['aria-pressed'] !== undefined)
+
+test('a recovered read restores saved lock and lead before applying a language edit', async () => {
+  const saved = '{"display":"warn","lockWhenDenied":true,"lead":10}'
+  const f = await fixture('en', 0, saved, false, false, [], undefined, 'en', [], true)
+  const p = f.panel()
+  try {
+    await f.policy('enforce')
+    assert.match(p.message(), /window only/)
+    f.restoreStorage()
+    act(() => localeButtons(p)[1].props.onClick())
+    assert.deepEqual(JSON.parse(f.saved()), { ...JSON.parse(saved), language: 'ko' })
+    assert.match(f.cells.get('a').getSnapshot().reason, /다시 입력/)
+    assert.equal(p.fields()[1].props.value, 10)
+  } finally { p.close(); f.dispose() }
+})
+
+test('storage recovery merges only unsaved edits with newer persisted settings', async () => {
+  for (const failRead of [true, false]) {
+    const initial = '{"display":"warn","lockWhenDenied":false,"lead":0}'
+    const f = await fixture('en', 0, initial, !failRead, false, [], undefined, 'en', [], failRead)
+    const p = f.panel()
+    try {
+      act(() => localeButtons(p)[1].props.onClick())
+      p.change(1, '5')
+      assert.equal(f.saved(), initial)
+      f.writeBeforeStorageEvent('{"display":"warn","lockWhenDenied":true,"lead":10}')
+      f.restoreStorage()
+      p.change(1, '30')
+      assert.deepEqual(JSON.parse(f.saved()), { display: 'warn', lockWhenDenied: true, lead: 30, language: 'ko' })
+    } finally { p.close(); f.dispose() }
+  }
+})
 
 test('edits made before storage event delivery preserve other windows’ independent preferences', async () => {
   const initial = '{"display":"warn","lockWhenDenied":false,"lead":0}'
