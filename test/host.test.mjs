@@ -313,6 +313,39 @@ test('single approval admits exactly one of 100 streams and rejects duplicate ap
   assert.equal(await call(await input('once')), 409)
 })
 
+test('single approvals cannot cross official billing routes in either direction', async t => {
+  const { ctx, call, input, setTime, configure, adapter } = await approvalFixture(t, temporaryProfile(t))
+  const account = 'deepseek-account'
+  const accountAdapter = new Counter()
+  ctx.llm.registerAdapter([account], accountAdapter)
+  t.after(ctx.deepseekAuth.connect('account', account, () => ({ baseURL: 'https://api.deepseek.com/anthropic' })))
+  await ctx.agentLoop.create('C', { provider: account, model })
+  setTime(peak - 1)
+  assert.equal(await configure(2), 204)
+  setTime(peak)
+  for (const [sessionId, allowed, other, remaining] of [['A', provider, account, 2], ['C', account, provider, 1]]) {
+    const stream = route => Array.fromAsync(ctx.llm.stream({ sessionId, provider: route, model, messages: [] }))
+    const approval = { ...await input('once'), sessionId, provider: allowed }
+    assert.equal(await call({ ...approval, provider: other }), 409)
+    assert.equal(await call(approval), 204)
+    const before = await call()
+    assert.equal(before.actions[other], 'deny')
+    assert.equal(before.quota.remaining, remaining)
+    const counts = [adapter.count, accountAdapter.count]
+    assert.equal((await stream(other))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+    assert.deepEqual([adapter.count, accountAdapter.count], counts)
+    const denied = await call()
+    assert.deepEqual(denied.exceptions, before.exceptions)
+    assert.deepEqual(denied.quota, before.quota)
+    assert.equal((await stream(allowed))[0].reason.kind, 'stop')
+    const spent = await call()
+    assert.deepEqual(spent.exceptions.once, [])
+    assert.equal(spent.quota.remaining, remaining - 1)
+    assert.equal((await stream(allowed))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  }
+  assert.deepEqual([adapter.count, accountAdapter.count], [1, 1])
+})
+
 test('single approval cannot be refunded or retried after adapter failure', { timeout: 8000 }, async t => {
   const { ctx, adapter, a, call, input, send } = await approvalFixture(t)
   await ctx.plugin(retry)
