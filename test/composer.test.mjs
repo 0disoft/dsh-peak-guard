@@ -822,6 +822,44 @@ test('a recovered read restores saved lock and lead before applying a language e
   } finally { p.close(); f.dispose() }
 })
 
+test('a storage event cannot discard a temporary lock before storage recovers', async () => {
+  for (const failRead of [true, false]) {
+    const initial = '{"display":"warn","lockWhenDenied":false,"lead":0}'
+    const f = await fixture('en', 0, initial, !failRead, false, [], undefined, 'en', [], failRead)
+    const p = f.panel()
+    try {
+      await f.policy('enforce')
+      p.change(0, 'block')
+      const remote = { display: 'warn', lockWhenDenied: false, lead: 5, language: 'ko' }
+      f.sync(JSON.stringify(remote))
+      const lang = failRead ? 'en' : 'ko'
+      assert.equal(p.message(), require('../locale/' + lang + '.json').temporary)
+      assert.ok(f.cells.get('a').getSnapshot())
+      assert.equal(f.saved(), JSON.stringify(remote))
+      f.restoreStorage()
+      p.change(1, '10')
+      assert.deepEqual(JSON.parse(f.saved()), { ...remote, lockWhenDenied: true, lead: 10 })
+      assert.match(f.cells.get('a').getSnapshot().reason, /다시 입력/)
+    } finally { p.close(); f.dispose() }
+  }
+})
+
+test('synced preferences retire matching temporary edits and respect a storage reset', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lead":0}', true)
+  const p = f.panel()
+  try {
+    p.change(1, '10')
+    f.sync('{"display":"warn","lead":10}')
+    assert.equal(p.message(), require('../locale/en.json').local)
+    f.sync('{"display":"warn","lead":5}')
+    assert.equal(p.fields()[1].props.value, 5)
+    p.change(1, '30')
+    f.restoreStorage()
+    f.sync(null)
+    assert.equal(p.fields()[1].props.value, 0)
+  } finally { p.close(); f.dispose() }
+})
+
 test('storage recovery merges only unsaved edits with newer persisted settings', async () => {
   for (const failRead of [true, false]) {
     const initial = '{"display":"warn","lockWhenDenied":false,"lead":0}'

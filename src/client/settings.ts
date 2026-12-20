@@ -23,6 +23,7 @@ function encode(prefs: Preferences) {
 
 function read(forEdit = false) {
   let prefs = defaults
+  let stored = false
   try {
     const raw = window.localStorage.getItem(key)
     if (raw === null) {
@@ -31,21 +32,32 @@ function read(forEdit = false) {
       if (!forEdit) window.localStorage.setItem(key, encode(prefs))
     } else {
       const value = JSON.parse(raw)
+      stored = value?.display === 'warn' || value?.display === 'quiet'
       prefs = normalize({ enabled: value?.display !== 'quiet', block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language })
     }
-    return { ...prefs, temporary: false }
+    return { prefs, stored, temporary: false }
   } catch (error) {
     // An explicit edit can replace malformed JSON, but never an unreadable value.
-    return { ...prefs, temporary: !(forEdit && error instanceof SyntaxError) }
+    return { prefs, stored, temporary: !(forEdit && error instanceof SyntaxError) }
   }
 }
 
-let current = read()
+const initial = read()
+let current = { ...initial.prefs, temporary: initial.temporary }
 let pending: Partial<Preferences> = {}
 function reload() {
-  const prefs = read()
-  pending = {}
-  publish(prefs, prefs.temporary)
+  const { prefs, stored, temporary } = read()
+  if (temporary) return publish(current, true)
+  // A storage event is not confirmation that this window's edits were saved.
+  // Clear local overrides on reset, or when the stored values catch up.
+  if (!stored) pending = {}
+  if (pending.enabled === prefs.enabled && pending.block === prefs.block) {
+    delete pending.enabled
+    delete pending.block
+  }
+  if (pending.language === prefs.language) delete pending.language
+  if (pending.lead === prefs.lead) delete pending.lead
+  publish(normalize({ ...prefs, ...pending }), Object.keys(pending).length > 0)
 }
 function publish(prefs: Preferences, temporary: boolean) {
   if (prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return
@@ -72,7 +84,7 @@ export function setPreference(change: Partial<Preferences>) {
   // Merge only the edited fields, keeping unsaved window-local choices intact.
   const latest = read(true)
   pending = { ...pending, ...change }
-  const prefs = normalize({ ...(latest.temporary ? current : latest), ...pending })
+  const prefs = normalize({ ...(latest.temporary ? current : latest.prefs), ...pending })
   if (latest.temporary) return publish(prefs, true)
   try { window.localStorage.setItem(key, encode(prefs)) }
   catch { publish(prefs, true); return }
