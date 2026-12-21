@@ -2,33 +2,87 @@
 
 [English](https://github.com/0disoft/dsh-peak-guard/blob/main/README.md) · [한국어](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.ko.md) · [简体中文](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.zh.md) · [हिन्दी](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.hi.md) · [Español](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.es.md) · [**Français**](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.fr.md)
 
-Peak Guard vous avertit lorsque le tarif de l’API officielle de DeepSeek double. Par défaut, il affiche un avertissement et laisse passer les appels.
+Extension DeepSeek Harness (`@0disoft/dsh-peak-guard`) qui calcule localement les heures pleines de l’API officielle DeepSeek et bloque en option les nouveaux appels au modèle pendant les plages facturées 2×. Par défaut (`observe`), elle affiche un avertissement et laisse passer les appels.
 
 ## Installation
 
-Sélectionnez **0disoft/dsh-peak-guard** dans le catalogue des extensions ou exécutez cette commande pour le profil web. Si votre configuration contient `protectCalls`, [migrez ce réglage](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) au préalable.
+Sélectionnez **0disoft/dsh-peak-guard** dans le catalogue des extensions ou installez via la CLI :
 
 ```sh
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-Pour l’application de bureau, remplacez `web` par `desktop`. Redémarrez Harness et actualisez les onglets ouverts.
+Remplacez `web` par `desktop` pour le profil bureau. Redémarrez Harness et actualisez les onglets ouverts. Les paquets précompilés sont inclus ; aucune approbation de script de build n’est requise.
 
-## Heures pleines
+Si le profil définit l’ancienne clé `protectCalls`, [migrez ce réglage](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) avant d’installer.
 
-Dans tous les pays, les horaires suivent **l’heure de Pékin (UTC+8), du lundi au vendredi de 9 h à 12 h et de 14 h à 18 h**. Les week-ends, même travaillés, et les jours fériés chinois inscrits au calendrier sont exclus. Le calendrier couvre 2026 et 2027. Les autres années, les appels restent autorisés.
+Pour désinstaller :
 
-[Tarifs de l’API DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/)
+```sh
+dsh plugin --profile web remove @0disoft/dsh-peak-guard
+```
 
-## Paramètres → Peak Guard
+Redémarrez Harness après la suppression.
 
-En haut de la page, choisissez une langue ou activez la détection automatique. Vous pouvez recevoir un rappel 5, 10 ou 30 minutes avant chaque période.
+## Horaires et périmètre
 
-- **Bloquer les appels au modèle en heures pleines** — Bloque les nouveaux appels aux modèles officiels pour tout le profil de l’hôte. Les appels en cours se poursuivent. Relancez la tâche manuellement à la fin de la période.
-- **Verrouiller la saisie en cas de refus** — Verrouille la zone de saisie de cette fenêtre uniquement si l’hôte confirme le refus. Le déverrouillage n’envoie jamais le brouillon.
+- **Heures pleines :** Du lundi au vendredi, **09:00–12:00** et **14:00–18:00**, heure de Pékin (`UTC+8`).
+- **Heures creuses :** Week-ends (y compris les jours travaillés de rattrapage) et jours fériés chinois inscrits dans `data/holidays/`.
+- **Couverture du calendrier :** `2026` et `2027`. En dehors de ces années, les alertes et le blocage sont désactivés et les appels passent.
+- **Référence :** [Tarifs de l’API DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/).
+- **Routes contrôlées :** `deepseek-official` et `deepseek-account` ciblant `https://api.deepseek.com/anthropic`. Les autres routes passent librement et les connexions non vérifiées affichent uniquement les alertes horaires. Aucun identifiant n’est lu et aucune sonde réseau n’est envoyée.
+
+## Paramètres
+
+Ouvrez **Paramètres → Peak Guard**.
+
+| Paramètre | Options | Défaut | Portée |
+| --- | --- | --- | --- |
+| **Langue** | `Auto`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Auto` | Origine du navigateur |
+| **Protection de la saisie** | `Avertir`, `Verrouiller la saisie en cas de refus`, `Désactiver les rappels` | `Avertir` | Origine du navigateur |
+| **Alerte préalable** | `Désactivé`, `5`, `10`, `30` min avant | `Désactivé` | Origine du navigateur |
+| **Bloquer les appels au modèle en heures pleines** | Activé (`enforce`) / Désactivé (`observe`) | Désactivé (`observe`) | Profil de l’hôte |
+
+- **Bloquer les appels au modèle en heures pleines** interrompt les nouveaux appels officiels sur tout le profil, y compris les sous-tâches et automatisations. Les appels en cours se poursuivent ; relancez les tâches manuellement à la fin de la période. Les erreurs de refus (`PEAK_GUARD_BLOCKED`) utilisent la langue d’exécution de l’hôte avec l’heure de fin en UTC.
+- **Verrouiller la saisie en cas de refus** verrouille la zone de saisie de la fenêtre active uniquement lorsque l’hôte confirme un refus. Le déverrouillage n’envoie jamais le brouillon. Les préférences du navigateur n’activent jamais le blocage global du profil.
+- **Désactiver les rappels** masque les badges de rappel sans supprimer les refus confirmés par l’hôte.
+- **Auto** suit la langue de Harness, se rabat sur celle du navigateur si Harness utilise l’anglais faute de pack correspondant, puis sur l’anglais.
 
 ## Dérogations par session
 
-- **Autoriser cette session** — Autorisez un appel, 5, 15 ou 30 minutes, ou le reste de la période pour la session, le fournisseur et le modèle choisis. **Un message peut déclencher plusieurs appels.** Le tarif reste doublé.
-- **Autorisations par session** — Consultez ou révoquez les autorisations de toutes les fenêtres.
-- **Plafond partagé dès la prochaine période de pointe** — Toutes les sessions partagent un plafond d’appels autorisés. Il ne limite ni les jetons ni les dépenses. **0 signifie illimité**. Les modifications prennent effet à la période suivante. Le matin et l’après-midi ont chacun leur compteur.
+Disponibles en mode `enforce` pendant les heures pleines pour le propriétaire authentifié du profil sur un hôte accessible en écriture.
+
+- **Autoriser cette session** — Autorise la session active, le fournisseur et le modèle sélectionnés pour **Prochain appel au modèle uniquement** (`once`), `5`, `15` ou `30` minutes, ou jusqu’à la fin de la période en cours.
+  - Les appels autorisés restent facturés 2×. Un message peut déclencher plusieurs appels.
+  - Les sessions enfants et les requêtes à usage auxiliaire restent bloquées.
+  - Une autorisation unique est consommée lors de la transmission du flux même en cas d’échec, et la nouvelle tentative automatique est supprimée pour cet échec.
+  - Les autorisations résident en mémoire sur l’hôte et sont effacées à la fermeture de la session, au changement de modèle, lors de la modification des paramètres concernés (politique ou fournisseur) ou au redémarrage de l’hôte.
+- **Autorisations par session** — Liste les autorisations actives sur toutes les fenêtres et permet la révocation individuelle ou **Tout révoquer**.
+- **Plafond partagé dès la prochaine période de pointe** — Limite à l’échelle du profil le nombre de transmissions de flux dérogatoires par période de pointe (matin ou après-midi, heure de Pékin ; `0` = illimité, défaut). Compte les appels, pas les jetons ni le coût. Les changements prennent effet à la période suivante. Une fois configuré, l’état est enregistré avec une somme de contrôle dans `<profile>/peak-guard/quota.json` (sans ID de session ni prompt) ; en cas d’erreur de stockage ou de recul de l’horloge, les dérogations sont suspendues tout en maintenant le blocage de base.
+
+## Configuration
+
+Surchargez la politique de l’hôte dans le `cordis.patch.yml` du profil :
+
+```yaml
+- id: peak-guard
+  name: '@0disoft/dsh-peak-guard'
+  config:
+    policy: { schema: 1, mode: observe } # observe | enforce
+```
+
+Le schéma rejette les anciennes clés `protectCalls`. Voir le [guide de migration](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) pour la conversion et le retour arrière.
+
+## Développement
+
+```sh
+npm run check   # Vérification de types TypeScript
+npm run build   # Valider les calendriers et générer dist/
+npm test        # Exécuter check, build et la suite de tests Node
+```
+
+Les paquets précompilés de `dist/` sont versionnés avec les modifications source. Les calendriers de jours fériés se trouvent dans `data/holidays/<year>.json` et sont validés lors de `npm run build` (`scripts/calendar.mjs`).
+
+## Licence
+
+`UNLICENSED`

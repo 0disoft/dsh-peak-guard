@@ -2,33 +2,87 @@
 
 [English](https://github.com/0disoft/dsh-peak-guard/blob/main/README.md) · [**한국어**](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.ko.md) · [简体中文](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.zh.md) · [हिन्दी](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.hi.md) · [Español](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.es.md) · [Français](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.fr.md)
 
-피크 가드는 DeepSeek 공식 API 요금이 평소의 2배가 되는 시간을 알려줍니다. 기본 설정에서는 경고만 표시하고 호출은 허용합니다.
+DeepSeek 공식 API의 피크 시간을 로컬에서 계산하고, 요금이 2배인 시간대에 신규 모델 호출을 선택적으로 차단하는 DeepSeek Harness 플러그인(`@0disoft/dsh-peak-guard`)입니다. 기본 모드(`observe`)에서는 경고만 표시하고 호출은 허용합니다.
 
 ## 설치
 
-플러그인 마켓에서 **0disoft/dsh-peak-guard**를 선택하거나 웹 프로필에서 아래 명령을 실행하세요. 기존 설정에 `protectCalls`가 있다면 먼저 [설정을 이전하세요](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md).
+플러그인 마켓에서 **0disoft/dsh-peak-guard**를 선택하거나 CLI로 설치합니다.
 
 ```sh
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-데스크톱에서는 `web`을 `desktop`으로 바꾸세요. 설치 후 하네스를 다시 시작하고 열려 있는 탭을 새로고침하세요.
+데스크톱 프로필은 `web`을 `desktop`으로 바꿉니다. 설치 후 Harness를 다시 시작하고 열려 있는 탭을 새로고침합니다. 사전 빌드 번들이 포함되어 있어 빌드 스크립트 승인이 필요하지 않습니다.
 
-## 피크 시간
+기존 설정에 레거시 `protectCalls` 항목이 있다면 설치 전에 [설정을 이전](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md)해야 합니다.
 
-어느 나라에서 사용하든 **베이징 시간(UTC+8) 기준 평일 09:00–12:00, 14:00–18:00**입니다. 한국 시간으로는 **10:00–13:00, 15:00–19:00**입니다. 대체 근무일을 포함한 주말과 달력에 등록된 중국 공휴일은 제외됩니다. 달력 범위인 2026~2027년을 벗어나면 호출을 차단하지 않습니다.
+제거:
 
-[DeepSeek API 요금표](https://api-docs.deepseek.com/quick_start/pricing/)
+```sh
+dsh plugin --profile web remove @0disoft/dsh-peak-guard
+```
 
-## 설정 → 피크 가드
+제거 후 Harness를 다시 시작합니다.
 
-화면 상단에서 언어를 직접 선택하거나 자동 감지를 켜세요. 피크 시작 5분, 10분, 30분 전에 미리 알림을 받을 수 있습니다.
+## 피크 시간 및 적용 범위
 
-- **피크 시간 모델 호출 차단** — 같은 호스트 프로필 전체에서 새로운 공식 모델 호출을 차단합니다. 이미 시작된 호출은 계속됩니다. 피크가 끝나면 작업을 직접 재개하세요.
-- **차단 시 입력 잠금** — 호스트가 차단을 확인한 경우에만 현재 창의 입력란을 잠급니다. 잠금이 풀려도 초안은 자동 전송되지 않습니다.
+- **피크 시간:** 평일 **09:00–12:00**, **14:00–18:00** (베이징 시간 `UTC+8`, 한국 시간 `10:00–13:00`, `15:00–19:00`).
+- **비피크 시간:** 주말(대체 근무일 포함) 및 `data/holidays/`에 등록된 중국 공휴일.
+- **달력 범위:** `2026`, `2027`. 범위를 벗어나면 경고와 차단이 비활성화되며 호출이 통과됩니다.
+- **참고:** [DeepSeek API 요금표](https://api-docs.deepseek.com/quick_start/pricing/).
+- **적용 대상 라우트:** `https://api.deepseek.com/anthropic`을 대상으로 하는 `deepseek-official` 및 `deepseek-account`. 그 외 라우트는 통과되며, 확인되지 않은 연결에는 일정 경고만 표시됩니다. 자격 증명 조회나 네트워크 프로브는 수행하지 않습니다.
+
+## 설정
+
+**설정 → 피크 가드**를 엽니다.
+
+| 설정 | 선택값 | 기본값 | 적용 범위 |
+| --- | --- | --- | --- |
+| **언어** | `자동`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `자동` | 브라우저 출처 |
+| **입력창 보호** | `경고`, `차단 시 입력 잠금`, `선택 알림 끔` | `경고` | 브라우저 출처 |
+| **사전 알림** | `끔`, 피크 시작 `5`, `10`, `30`분 전 | `끔` | 브라우저 출처 |
+| **피크 시간 모델 호출 차단** | 켬(`enforce`) / 끔(`observe`) | 끔(`observe`) | 호스트 프로필 |
+
+- **피크 시간 모델 호출 차단**은 하위 작업과 자동화를 포함해 호스트 프로필 전체의 신규 공식 모델 호출을 중단합니다. 이미 진행 중인 호출은 계속되며, 피크 종료 후 작업을 직접 재개해야 합니다. 차단 오류(`PEAK_GUARD_BLOCKED`)는 호스트 런타임 언어와 UTC 기준 종료 시각을 사용합니다.
+- **차단 시 입력 잠금**은 호스트가 차단을 확인한 경우에만 현재 창의 입력창을 잠급니다. 잠금이 풀려도 초안은 자동 전송되지 않습니다. 브라우저 설정만으로 프로필 전체 차단이 켜지지는 않습니다.
+- **선택 알림 끔**은 호스트의 차단 상태를 숨기지 않고 알림 배지만 숨깁니다.
+- **자동**은 Harness 언어를 따르며, Harness가 일치하는 언어 팩 없이 영어로 동작할 때는 브라우저 언어로, 지원하지 않는 언어는 영어로 폴백합니다.
 
 ## 세션별 예외
 
-- **이 세션만 허용** — 선택한 세션·제공자·모델에 한해 한 번만 허용하거나 5분, 15분, 30분 또는 피크 종료까지 허용합니다. **메시지 하나로 여러 번 호출될 수 있습니다.** 허용한 호출에도 2배 요금이 적용됩니다.
-- **세션별 예외** — 다른 창에서 승인한 예외도 확인하고 취소할 수 있습니다.
-- **다음 피크부터 적용할 공동 호출 한도** — 같은 프로필의 모든 세션이 예외 호출 횟수를 공유합니다. 토큰 수나 금액에는 제한을 두지 않습니다. **0은 무제한**입니다. 변경한 한도는 다음 피크부터 적용되며 오전과 오후에 각각 새로 시작합니다.
+`enforce` 모드의 피크 시간 동안 쓰기 가능한 호스트의 인증된 프로필 소유자만 사용할 수 있습니다.
+
+- **이 세션만 허용** — 선택한 활성 세션·제공자·모델에 대해 **다음 모델 호출 1건**(`once`), `5`·`15`·`30`분 또는 피크 종료 시점까지 허용합니다.
+  - 허용된 호출에도 2배 요금이 적용됩니다. 메시지 하나로 여러 번 호출될 수 있습니다.
+  - 하위 세션과 보조 목적 요청은 계속 차단됩니다.
+  - 단발성 승인은 요청이 실패해도 스트림 전달 시점에 소모되며, 해당 실패의 자동 재시도가 억제됩니다.
+  - 승인은 호스트 메모리에만 유지되며 세션 종료, 모델 변경, 관련 정책·제공자 설정 변경, 호스트 재시작 시 초기화됩니다.
+- **세션별 예외** — 다른 창을 포함한 활성 예외 목록을 확인하고 개별 철회하거나 **전체 철회**할 수 있습니다.
+- **다음 피크부터 적용할 공동 호출 한도** — 베이징 기준 오전·오후 피크마다 프로필 전체 세션이 공유하는 예외 호출(스트림 전달) 횟수 한도를 설정합니다(`0` = 무제한, 기본값). 토큰 수나 금액은 제한하지 않습니다. 변경 사항은 다음 피크부터 적용됩니다. 최초 설정 이후 `<profile>/peak-guard/quota.json`에 체크섬과 함께 저장되며(세션 ID·프롬프트 미저장), 저장소 오류나 시스템 시계 역행 시 기본 차단은 유지된 채 예외만 중지됩니다.
+
+## 구성
+
+프로필의 `cordis.patch.yml`에서 호스트 정책을 직접 재정의할 수 있습니다.
+
+```yaml
+- id: peak-guard
+  name: '@0disoft/dsh-peak-guard'
+  config:
+    policy: { schema: 1, mode: observe } # observe | enforce
+```
+
+레거시 `protectCalls` 항목은 스키마에서 거부됩니다. 변환 및 롤백 절차는 [마이그레이션 안내](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md)를 참고하세요.
+
+## 개발
+
+```sh
+npm run check   # TypeScript 타입 검사
+npm run build   # 공휴일 달력 검증 및 dist/ 빌드
+npm test        # check, build 및 Node 테스트 실행
+```
+
+소스 변경 시 사전 빌드 번들(`dist/`)도 함께 커밋합니다. 공휴일 달력은 `data/holidays/<year>.json`에 있으며 `npm run build` 과정에서 `scripts/calendar.mjs`로 검증합니다.
+
+## 라이선스
+
+`UNLICENSED`

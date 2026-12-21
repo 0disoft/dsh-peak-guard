@@ -2,33 +2,87 @@
 
 [English](https://github.com/0disoft/dsh-peak-guard/blob/main/README.md) · [한국어](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.ko.md) · [简体中文](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.zh.md) · [हिन्दी](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.hi.md) · [**Español**](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.es.md) · [Français](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.fr.md)
 
-Peak Guard te avisa cuando la tarifa de la API oficial de DeepSeek se duplica. De forma predeterminada, muestra un aviso y permite las llamadas.
+Plugin de DeepSeek Harness (`@0disoft/dsh-peak-guard`) que calcula localmente las horas punta de la API oficial de DeepSeek y bloquea opcionalmente las nuevas llamadas al modelo durante las franjas con tarifa 2×. De forma predeterminada (`observe`), muestra avisos y permite las llamadas.
 
 ## Instalación
 
-Elige **0disoft/dsh-peak-guard** en el mercado de plugins o ejecuta este comando para el perfil web. Si tu configuración incluye `protectCalls`, [migra ese ajuste](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) antes de instalar.
+Selecciona **0disoft/dsh-peak-guard** en el mercado de plugins o instala mediante CLI:
 
 ```sh
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-Para la aplicación de escritorio, cambia `web` por `desktop`. Reinicia Harness y recarga las pestañas abiertas.
+Sustituye `web` por `desktop` para el perfil de escritorio. Reinicia Harness y recarga las pestañas abiertas. Incluye paquetes precompilados, por lo que no requiere aprobar scripts de compilación.
 
-## Horas punta
+Si el perfil incluye un ajuste heredado `protectCalls`, [migra ese ajuste](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) antes de instalar.
 
-En todos los países se aplica el **horario de Pekín (UTC+8), de lunes a viernes de 09:00 a 12:00 y de 14:00 a 18:00**. Se excluyen los fines de semana, incluso los laborables, y los festivos chinos del calendario. El calendario cubre 2026 y 2027. En otros años se permiten las llamadas.
+Para desinstalar:
 
-[Tarifas de la API de DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/)
+```sh
+dsh plugin --profile web remove @0disoft/dsh-peak-guard
+```
 
-## Ajustes → Peak Guard
+Reinicia Harness después de desinstalar.
 
-Elige un idioma o activa la detección automática al principio de la página. Puedes recibir un aviso 5, 10 o 30 minutos antes de cada franja.
+## Horario punta y alcance
 
-- **Bloquear llamadas al modelo en horas punta** — Impide nuevas llamadas a modelos oficiales en todo el perfil del servidor. Las llamadas en curso continúan. Reanuda la tarea manualmente al acabar la franja.
-- **Bloquear la escritura al denegar llamadas** — Bloquea el cuadro de texto de esta ventana solo cuando el servidor confirma el bloqueo. El borrador nunca se envía al desbloquearse.
+- **Horas punta:** Lunes a viernes, **09:00–12:00** y **14:00–18:00**, hora de Pekín (`UTC+8`).
+- **Horas valle:** Fines de semana (incluidos los laborables) y festivos oficiales de China listados en `data/holidays/`.
+- **Cobertura del calendario:** `2026` y `2027`. Fuera de esos años, los avisos y el bloqueo se desactivan y las llamadas continúan.
+- **Referencia:** [Tarifas de la API de DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/).
+- **Rutas controladas:** `deepseek-official` y `deepseek-account` dirigidas a `https://api.deepseek.com/anthropic`. Otras rutas continúan sin bloqueo y las conexiones no verificadas muestran solo avisos de horario. No se leen credenciales ni se envían sondas de red.
+
+## Ajustes
+
+Abre **Ajustes → Peak Guard**.
+
+| Ajuste | Opciones | Predeterminado | Alcance |
+| --- | --- | --- | --- |
+| **Idioma** | `Automático`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Automático` | Origen del navegador |
+| **Protección del chat** | `Avisar`, `Bloquear la escritura al denegar llamadas`, `Silenciar recordatorios` | `Avisar` | Origen del navegador |
+| **Aviso previo** | `Desactivado`, `5`, `10`, `30` min antes | `Desactivado` | Origen del navegador |
+| **Bloquear llamadas al modelo en horas punta** | Activo (`enforce`) / Inactivo (`observe`) | Inactivo (`observe`) | Perfil del servidor |
+
+- **Bloquear llamadas al modelo en horas punta** detiene las nuevas llamadas oficiales al modelo en todo el perfil, incluidas subtareas y automatizaciones. Las llamadas en curso continúan; reanuda las tareas manualmente al terminar la franja. Los errores de rechazo (`PEAK_GUARD_BLOCKED`) usan el idioma del entorno del servidor y la hora de fin en UTC.
+- **Bloquear la escritura al denegar llamadas** bloquea el cuadro de texto de la ventana actual solo cuando el servidor confirma la denegación. Al desbloquearse nunca se envía el borrador automáticamente. Las preferencias del navegador nunca activan el bloqueo global del perfil.
+- **Silenciar recordatorios** oculta los distintivos de aviso sin suprimir las denegaciones confirmadas por el servidor.
+- **Automático** sigue el idioma de Harness; si Harness usa inglés por falta de paquete de idioma coincidente, recurre al idioma del navegador y, en otro caso, al inglés.
 
 ## Excepciones por sesión
 
-- **Permitir esta sesión** — Autoriza una llamada, 5, 15 o 30 minutos, o el resto de la franja para la sesión, el proveedor y el modelo elegidos. **Un mensaje puede generar varias llamadas.** La tarifa sigue siendo el doble.
-- **Permisos por sesión** — Revisa o revoca los permisos de todas las ventanas.
-- **Límite compartido desde la próxima hora punta** — Todas las sesiones comparten un límite de llamadas autorizadas. No limita los tokens ni el gasto. **0 significa sin límite**. Los cambios se aplican a partir de la siguiente franja. La mañana y la tarde tienen contadores independientes.
+Disponibles en modo `enforce` durante horas punta para el propietario autenticado del perfil en un servidor con permisos de escritura.
+
+- **Permitir esta sesión** — Autoriza la sesión activa, proveedor y modelo seleccionados para **Solo la próxima llamada al modelo** (`once`), `5`, `15` o `30` minutos, o hasta el final de la franja actual.
+  - Las llamadas autorizadas mantienen tarifa 2×. Un mensaje puede generar varias llamadas.
+  - Las sesiones secundarias y las solicitudes con propósito auxiliar siguen bloqueadas.
+  - Un permiso de un solo uso se consume al entregar el flujo aunque la solicitud falle, y se suprime el reintento automático para ese fallo.
+  - Los permisos residen en la memoria del servidor y se borran al cerrar la sesión, cambiar de modelo, actualizar ajustes relevantes de política o proveedor, o reiniciar el servidor.
+- **Permisos por sesión** — Muestra los permisos activos entre ventanas y permite revocarlos de forma individual o mediante **Revocar todos**.
+- **Límite compartido desde la próxima hora punta** — Define un tope global del perfil para entregas de flujo excepcionales por cada periodo punta de mañana o tarde en Pekín (`0` = sin límite, predeterminado). Cuenta llamadas, no tokens ni gasto. Los cambios se aplican en la siguiente franja. Una vez configurado, el estado se guarda con suma de verificación en `<profile>/peak-guard/quota.json` (sin IDs de sesión ni prompts); ante errores de almacenamiento o retroceso del reloj, las excepciones se pausan manteniendo el bloqueo base.
+
+## Configuración
+
+Sobrescribe la política del servidor en el `cordis.patch.yml` del perfil:
+
+```yaml
+- id: peak-guard
+  name: '@0disoft/dsh-peak-guard'
+  config:
+    policy: { schema: 1, mode: observe } # observe | enforce
+```
+
+El esquema rechaza las entradas heredadas `protectCalls`. Consulta la [guía de migración](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) para convertir o revertir la configuración.
+
+## Desarrollo
+
+```sh
+npm run check   # Comprobación de tipos TypeScript
+npm run build   # Validar calendarios de festivos y compilar dist/
+npm test        # Ejecutar check, build y pruebas con Node
+```
+
+Los paquetes precompilados de `dist/` se confirman junto con los cambios de código. Los calendarios de festivos están en `data/holidays/<year>.json` y se validan en `npm run build` (`scripts/calendar.mjs`).
+
+## Licencia
+
+`UNLICENSED`
