@@ -2,33 +2,87 @@
 
 [**English**](https://github.com/0disoft/dsh-peak-guard/blob/main/README.md) · [한국어](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.ko.md) · [简体中文](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.zh.md) · [हिन्दी](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.hi.md) · [Español](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.es.md) · [Français](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/README.fr.md)
 
-Peak Guard warns you when official DeepSeek API calls cost twice the off-peak rate. By default it warns you and lets calls through.
+DeepSeek Harness plugin (`@0disoft/dsh-peak-guard`) that tracks official DeepSeek API peak hours locally and optionally blocks new model calls during 2× billing windows. By default (`observe` mode), it displays warnings and allows calls through.
 
 ## Install
 
-Choose **0disoft/dsh-peak-guard** in Plugin Market or run the command below for the web profile. If your profile sets `protectCalls`, [migrate the setting](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) first.
+Select **0disoft/dsh-peak-guard** in Plugin Market, or install via CLI:
 
 ```sh
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-For Desktop, replace `web` with `desktop`. Restart Harness and refresh your tabs.
+Replace `web` with `desktop` for the desktop profile. Restart Harness and refresh open tabs. Prebuilt bundles are included, so no build-script approval is required.
 
-## Peak hours
+Profiles with a legacy `protectCalls` override must [migrate that setting](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) before installing.
 
-**09:00–12:00 and 14:00–18:00 on weekdays, Beijing time (UTC+8)**, wherever you are. Weekends, including make-up workdays, and Chinese holidays listed in the calendar are off-peak. The bundled calendar covers 2026 and 2027. Outside those years, calls pass through.
+To uninstall:
 
-[DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+```sh
+dsh plugin --profile web remove @0disoft/dsh-peak-guard
+```
 
-## Settings → Peak Guard
+Restart Harness after removal.
 
-Choose a language or automatic detection at the top of the page. You can ask for a reminder 5, 10 or 30 minutes before a peak.
+## Peak schedule and scope
 
-- **Block peak model calls** — Stops new official model calls across the host profile. Calls already in progress continue. Resume work manually when the peak ends.
-- **Lock on denial** — Locks the composer in this window only when the host confirms a block. Unlocking never sends your draft.
+- **Peak hours:** Monday–Friday, **09:00–12:00** and **14:00–18:00**, Beijing time (`UTC+8`).
+- **Off-peak:** Weekends (including make-up workdays) and Chinese public holidays listed in `data/holidays/`.
+- **Calendar coverage:** `2026` and `2027`. Outside those years, warnings and blocking are disabled and calls pass through.
+- **Reference:** [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/).
+- **Enforced routes:** `deepseek-official` and `deepseek-account` targeting `https://api.deepseek.com/anthropic`. Other routes pass through, and unverified connections show schedule-only warnings. No credentials are read and no network probes are sent.
+
+## Settings
+
+Open **Settings → Peak Guard**.
+
+| Setting | Options | Default | Scope |
+| --- | --- | --- | --- |
+| **Language** | `Auto`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Auto` | Browser origin |
+| **Composer protection** | `Warn`, `Lock on denial`, `Mute reminders` | `Warn` | Browser origin |
+| **Advance notice** | `Off`, `5`, `10`, `30` min before peak | `Off` | Browser origin |
+| **Block peak model calls** | On (`enforce`) / Off (`observe`) | Off (`observe`) | Host profile |
+
+- **Block peak model calls** stops new official model calls across the host profile, including subtasks and automations. In-flight calls continue; resume tasks manually after the peak ends. Rejection messages (`PEAK_GUARD_BLOCKED`) use the host runtime locale with the end time in UTC.
+- **Lock on denial** locks the composer in the current window only when the host confirms a denial. Unlocking never auto-sends drafts. Browser preferences never enable profile-wide blocking.
+- **Mute reminders** hides reminder badges without suppressing confirmed host denials.
+- **Auto** follows the Harness locale, falls back to the browser language when Harness defaults to English without a matching language pack, and otherwise uses English.
 
 ## Session exceptions
 
-- **Allow this session** — Allow one call, 5, 15 or 30 minutes, or the rest of the peak for the selected session, provider and model. **One message can trigger several calls.** Approved calls still cost 2×.
-- **Session approvals** — Review and revoke approvals across windows.
-- **Shared call limit from next peak** — All sessions share the limit. It counts approved calls, not tokens or money. Set **0** for unlimited calls. Changes take effect next peak. Morning and afternoon have separate allowances.
+Available in `enforce` mode during peak hours for an authenticated profile owner on a writable host.
+
+- **Allow this session** — Permits the selected live session, provider, and model for **Next model call only** (`once`), `5`, `15`, or `30` minutes, or the remainder of the current peak.
+  - Approved calls still incur 2× rates. One message can trigger multiple calls.
+  - Child sessions and requests with an auxiliary purpose remain blocked.
+  - A single-use approval is consumed at stream handoff even if the request fails, and automatic retry is suppressed for that failure.
+  - Grants live in host memory and clear on session disposal, model selection change, relevant policy or provider settings updates, or host restart.
+- **Session approvals** — Lists active grants across windows and supports individual revocation or **Revoke all**.
+- **Shared call limit from next peak** — Sets a profile-wide cap on exception stream handoffs per Beijing morning or afternoon peak (`0` = unlimited, default). Counts calls, not tokens or cost. Changes apply starting at the next peak. Once configured, state is stored in `<profile>/peak-guard/quota.json` with a checksum (no session IDs or prompts); storage errors or clock regressions pause exceptions while base blocking remains active.
+
+## Configuration
+
+Override the host policy in a profile's `cordis.patch.yml`:
+
+```yaml
+- id: peak-guard
+  name: '@0disoft/dsh-peak-guard'
+  config:
+    policy: { schema: 1, mode: observe } # observe | enforce
+```
+
+Legacy `protectCalls` entries are rejected by the schema. See the [migration guide](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) for conversion and rollback instructions.
+
+## Development
+
+```sh
+npm run check   # TypeScript type check
+npm run build   # Validate holiday calendars and rebuild dist/
+npm test        # Run check, build, and Node test suite
+```
+
+Prebuilt bundles in `dist/` are committed alongside source changes. Holiday calendars reside in `data/holidays/<year>.json` and are validated during `npm run build` (`scripts/calendar.mjs`).
+
+## License
+
+`UNLICENSED`
