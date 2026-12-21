@@ -37,16 +37,21 @@ test('packed archive, translations and local market index round-trip', () => {
     title[lang] = labels.meta.title
     description[lang] = labels.meta.description
   }
-  const { name, version, engines, author, homepage } = manifest
+  const { name, version, author, homepage } = manifest
   const icon = 'data:image/svg+xml;base64,' + read('icon.svg').toString('base64')
   const index = parseMarketIndex({ format: 1, title: 'Local verification', plugins: [{
     name, title, description, icon, author, homepage,
-    versions: [{ version, engines, source: { type: 'npm' }, publishTimestamp: 0 }],
+    versions: [{ version, source: { type: 'npm' }, publishTimestamp: 0 }],
   }] }, 'https://example.invalid/index.json')
   const entry = index.plugins[0]
   assert.equal(entry.name, name)
   assert.equal(entry.versions[0].version, version)
-  assert.equal(entry.versions[0].engines.dsh, '0.3.0-rc.4')
+  assert.deepEqual(entry.versions[0].engines, {})
+  assert.equal(manifest.engines?.dsh, undefined)
+  assert.equal(manifest.dsh.engines?.dsh, undefined)
+  for (const hook of ['preinstall', 'install', 'postinstall', 'prepare', 'prepack']) {
+    assert.equal(manifest.scripts[hook], undefined, hook)
+  }
   assert.equal(entry.icon, icon)
   assert.equal(entry.author, '0disoft')
   assert.equal(entry.homepage, homepage)

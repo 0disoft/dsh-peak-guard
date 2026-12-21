@@ -1,6 +1,6 @@
-# Peak Guard 1.6.0
+# Peak Guard 1.6.1
 
-DeepSeek Harness 0.3.0-rc.4 · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · 한국어, English, 简体中文, हिन्दी, Español, Français
+DeepSeek Harness · [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/) · 한국어, English, 简体中文, हिन्दी, Español, Français
 
 **v1 changes the meaning of input locking.** In **Settings → Peak Guard**, the host profile controls model admission. The local composer can lock only when the host denies a call. Turning off reminders never hides a confirmed denial. Confirmed peak rates are twice off-peak rates.
 
@@ -30,8 +30,10 @@ Use an explicit absolute path if DSH_HOME is unset. The tool updates only a sing
 
 ## Install or update
 
+GitHub and npm include prebuilt bundles. Neither installation requires build script approval. There is no pinned Harness version. The integration tests use 0.3.0-rc.4. After editing source, run `npm test` and commit the rebuilt files in `dist/` with the source.
+
 ```powershell
-$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.6.0.tgz).Path
+$archive = (Resolve-Path ./0disoft-dsh-peak-guard-1.6.1.tgz).Path
 dsh plugin --profile web add "$archive"
 ```
 

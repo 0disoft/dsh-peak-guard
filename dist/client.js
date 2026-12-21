@@ -1,0 +1,1591 @@
+window.__ModuleLoader__.load({id:"@0disoft/dsh-peak-guard",factory:require=>{var module={exports:{}};var exports=module.exports;
+"use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// src/client.tsx
+var client_exports = {};
+__export(client_exports, {
+  apply: () => apply,
+  inject: () => inject
+});
+module.exports = __toCommonJS(client_exports);
+var import_react11 = require("react");
+
+// src/shared/updates.ts
+function cursor(data) {
+  if (data?.sequence !== void 0 && data.exceptions?.once) return data.generation + ":" + data.sequence;
+}
+function merge(base, patch) {
+  const old = base.exceptions;
+  if (patch.delta !== 1 || !old?.once || base.sequence === void 0 || patch.base !== cursor(base) || patch.sequence !== base.sequence && patch.sequence !== base.sequence + 1 || !Number.isSafeInteger(patch.serial) || patch.serial < old.serial || !!patch.quota !== !!base.quota || (patch.quota?.serial ?? 0) < (base.quota?.serial ?? 0) || !Array.isArray(patch.drop) || !Array.isArray(patch.grants) || !Array.isArray(patch.once)) {
+    throw Error("Out of sequence");
+  }
+  const changed = patch.drop.length + patch.grants.length + patch.once.length;
+  if (changed && patch.serial === old.serial || patch.sequence === base.sequence && (patch.serial !== old.serial || JSON.stringify(base.quota) !== JSON.stringify(patch.quota))) {
+    throw Error("Inconsistent serial");
+  }
+  const drop = new Set(patch.drop);
+  const keep = (g) => !drop.has(g.sessionId);
+  function restore(source, additions) {
+    const list = source.filter(keep);
+    let previous = -1;
+    for (const [at, grant] of additions) {
+      if (!Number.isSafeInteger(at) || at <= previous || at > list.length) throw Error("Invalid position");
+      list.splice(at, 0, grant);
+      previous = at;
+    }
+    return list;
+  }
+  const grants2 = restore(old.grants, patch.grants);
+  const once = restore(old.once, patch.once);
+  const size = grants2.length + once.length;
+  if (patch.count !== size || new Set([...grants2, ...once].map((g) => g.sessionId)).size !== size || old.grants.length + old.once.length + patch.grants.length + patch.once.length - size !== patch.drop.length) {
+    throw Error("Incomplete grant update");
+  }
+  return {
+    ...base,
+    sequence: patch.sequence,
+    issuedAt: patch.issuedAt,
+    validUntil: patch.validUntil,
+    quota: patch.quota,
+    exceptions: { version: 1, serial: patch.serial, grants: grants2, once }
+  };
+}
+
+// src/shared/target.ts
+var providers = ["deepseek-official", "deepseek-account"];
+var timedMinutes = [5, 15, 30];
+var approvalDurations = ["once", ...timedMinutes, "peak"];
+function officialRoute(provider) {
+  if (provider === "deepseek-official") return "api-key";
+  if (provider === "deepseek-account") return "account";
+}
+function selected(selection) {
+  const route = selection.current;
+  if (!selection.routable || selection.pending || !route?.model || !officialRoute(route.provider)) return;
+  return route.provider;
+}
+
+// data/holidays/2026.json
+var __default = {
+  year: 2026,
+  source: "https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html",
+  reviewed: "2026-12-19",
+  ranges: [
+    "01-01/01-03",
+    "02-15/02-23",
+    "04-04/04-06",
+    "05-01/05-05",
+    "06-19/06-21",
+    "09-25/09-27",
+    "10-01/10-07"
+  ]
+};
+
+// data/holidays/2027.json
+var __default2 = {
+  year: 2027,
+  source: "https://www.gov.cn/zhengce/content/202611/content_7085101.htm",
+  reviewed: "2026-12-19",
+  ranges: [
+    "01-01/01-03",
+    "02-05/02-13",
+    "04-03/04-05",
+    "05-01/05-05",
+    "06-09/06-09",
+    "09-15/09-15",
+    "10-01/10-07"
+  ]
+};
+
+// src/shared/pricing.ts
+var hour = 36e5;
+var offset = 8 * hour;
+var day = 24 * hour;
+var windows = [[9, 12], [14, 18]];
+var holidays = /* @__PURE__ */ new Set();
+var years = /* @__PURE__ */ new Set();
+for (const { year, ranges } of [__default, __default2]) {
+  years.add(year);
+  for (const range of ranges) {
+    const [start, end] = range.split("/").map((md) => Date.parse(`${year}-${md}T00:00:00Z`));
+    for (let date = start; date <= end; date += day) holidays.add(date);
+  }
+}
+var calendarYears = Object.freeze([...years]);
+function evaluatePeak(now) {
+  const local = new Date(now + offset);
+  if (!Number.isFinite(local.getTime())) throw new RangeError("Invalid timestamp");
+  const midnight = local.setUTCHours(0, 0, 0, 0);
+  let reason = "outside";
+  for (let date = midnight; ; date += day) {
+    const wall = new Date(date);
+    if (!years.has(wall.getUTCFullYear())) {
+      return date === midnight ? { state: "unknown", reason: "calendar", nextChange: null } : { state: "offPeak", reason, nextChange: date - offset };
+    }
+    const holiday = holidays.has(date);
+    if (holiday || [0, 6].includes(wall.getUTCDay())) {
+      if (date === midnight) reason = holiday ? "holiday" : "weekend";
+      continue;
+    }
+    for (const [from, to] of windows) {
+      const start = date - offset + from * hour;
+      const end = date - offset + to * hour;
+      if (now < start) return { state: "offPeak", reason, nextChange: start };
+      if (now < end) return { state: "peak", reason: "window", nextChange: end };
+    }
+  }
+}
+function formatLocal(time, locale, timeZone) {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+    timeZoneName: "short"
+  }).format(time);
+}
+
+// src/client/decision.ts
+function decodeDecision(reply, base, requestedDelta) {
+  let data;
+  if ("delta" in reply) {
+    if (!base || !requestedDelta) throw Error("Missing base");
+    data = merge(base, reply);
+  } else data = reply;
+  if (data.sequence !== void 0 && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 || base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) || (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) || (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0)))) throw Error("Out of order");
+  return { data, partial: "delta" in reply };
+}
+function validateDecision(data, previous, time, form, partial) {
+  const schedule = evaluatePeak(time);
+  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !providers.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason || data.nextChange !== null && data.validUntil > data.nextChange || providers.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
+    throw Error("stale decision");
+  }
+  validateOptionalFields(data, previous, partial);
+}
+function validateOptionalFields(data, previous, partial) {
+  const quota = data.quota;
+  if (quota && (![quota.serial, quota.limit, quota.next].every((n) => Number.isSafeInteger(n) && n >= 0) || (quota.remaining === null ? quota.limit !== 0 || quota.unavailable : !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
+    if (partial) throw Error("Invalid balance");
+    delete data.exceptions;
+    delete data.quota;
+  }
+  const extra = data.exceptions;
+  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || [...extra.grants, ...extra.once ?? []].some((g) => !g.sessionId || !g.model || !providers.includes(g.provider) || !Number.isSafeInteger(g.until) || g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
+    if (partial) throw Error("Invalid exception");
+    delete data.exceptions;
+  }
+}
+
+// src/client/clock.ts
+var import_react = require("react");
+var empty = () => null;
+var inactive = () => () => {
+};
+function nextTick(data, time) {
+  let delay = 6e4 - time % 6e4;
+  if (data.quota?.remaining !== 0) {
+    for (const grant of data.exceptions?.grants ?? []) {
+      const offset2 = (grant.until - time) % 6e4;
+      if (offset2 > 0) delay = Math.min(delay, offset2);
+    }
+  }
+  return time + delay;
+}
+function createClock(host) {
+  let reading = null;
+  let request;
+  let timer;
+  let remove;
+  let previous;
+  let fullOnly = false;
+  let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  let expires = 0;
+  let channel;
+  async function change(input) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5e3);
+    try {
+      const response = await fetch("./peak-guard/decision", {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", "X-Peak-Guard": "1" },
+        body: JSON.stringify(input)
+      });
+      return response.status === 204;
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timeout);
+      channel?.postMessage("refresh");
+      refresh(void 0, true);
+    }
+  }
+  const listeners2 = /* @__PURE__ */ new Set();
+  function publish2(next) {
+    if (next === reading) return;
+    const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && providers.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
+    zone = localZone;
+    reading = next && { ...next, zone };
+    for (const fn of listeners2) fn();
+  }
+  function stop() {
+    window.clearTimeout(timer);
+    request?.abort();
+    request = void 0;
+  }
+  function refresh(event, retain = false) {
+    stop();
+    if (!retain && event?.type !== "focus" || Date.now() >= expires || document.hidden || navigator.onLine === false) publish2(null);
+    if (!listeners2.size || event?.type === "offline" || document.hidden || navigator.onLine === false) return;
+    void load(!retain && event?.type !== "focus");
+  }
+  async function load(forceFull = false, recovering = false) {
+    const base = previous;
+    const token = !fullOnly && !forceFull && reading ? cursor(base) : void 0;
+    const controller = new AbortController();
+    request = controller;
+    const start = Date.now();
+    const leaseLeft = reading ? expires - start : Infinity;
+    function retryExpiredLease() {
+      window.clearTimeout(timer);
+      publish2(null);
+      if (request === controller) void load(true, true);
+    }
+    timer = window.setTimeout(() => {
+      if (request !== controller) return;
+      controller.abort();
+      if (!recovering && leaseLeft <= 5e3) return retryExpiredLease();
+      publish2(null);
+    }, Math.max(1, Math.min(5e3, leaseLeft)));
+    try {
+      const response = await fetch("./peak-guard/decision", {
+        headers: token ? { "X-Peak-Guard-Since": token } : void 0,
+        cache: "no-store",
+        signal: controller.signal,
+        redirect: "error"
+      });
+      if (!response.ok) throw Error("decision unavailable");
+      const reply = await response.json();
+      if (request !== controller) return;
+      if (controller.signal.aborted) throw Error("Timed out");
+      const { data, partial } = decodeDecision(reply, base, !!token);
+      const form = host.configForms.get?.("peak-guard")?.getSnapshot();
+      const time = data.issuedAt + Math.max(0, Date.now() - start);
+      if (!recovering && Number.isSafeInteger(data.issuedAt) && Number.isSafeInteger(data.validUntil) && data.issuedAt < data.validUntil && data.validUntil <= time) return retryExpiredLease();
+      if (controller.signal.aborted) throw Error("stale decision");
+      validateDecision(data, previous, time, form, partial);
+      previous = data;
+      expires = start + data.validUntil - data.issuedAt;
+      window.clearTimeout(timer);
+      publish2({ data, time });
+      const spending = data.quota?.limit && data.exceptions?.grants.length;
+      const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length) ? Date.now() + 2e3 : Infinity;
+      const advance = () => {
+        if (request !== controller) return;
+        const current2 = data.issuedAt + Math.max(0, Date.now() - start);
+        if (current2 >= data.validUntil || Date.now() < start) return refresh();
+        if (reading && current2 >= nextTick(data, reading.time)) publish2({ data, time: current2 });
+        const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some((g) => g.until === data.validUntil) ? 5e3 : 0;
+        if (Date.now() >= pollAt || renew && data.validUntil - current2 <= renew) {
+          void load();
+          return;
+        }
+        timer = window.setTimeout(advance, Math.min(pollAt - Date.now(), data.validUntil - current2 - renew, nextTick(data, current2) - current2));
+      };
+      advance();
+    } catch {
+      if (request !== controller) return;
+      window.clearTimeout(timer);
+      if (!recovering && token && !controller.signal.aborted) {
+        fullOnly = true;
+        publish2(null);
+        return void load(true, true);
+      }
+      publish2(null);
+      timer = window.setTimeout(refresh, 15e3);
+    }
+  }
+  function subscribe(fn) {
+    listeners2.add(fn);
+    if (listeners2.size === 1) {
+      const form = host.configForms.get?.("peak-guard");
+      const off = form?.subscribe(refresh);
+      const offSettings = host.configForms.describe().subscribe(refresh);
+      const events = ["focus", "pageshow", "online", "offline"];
+      for (const event of events) window.addEventListener(event, refresh);
+      document.addEventListener("visibilitychange", refresh);
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel("peak-guard-v1");
+        channel.onmessage = () => refresh(void 0, true);
+      }
+      remove = () => {
+        channel?.close();
+        channel = void 0;
+        off?.();
+        offSettings();
+        for (const event of events) window.removeEventListener(event, refresh);
+        document.removeEventListener("visibilitychange", refresh);
+        stop();
+        reading = null;
+        previous = void 0;
+      };
+      refresh();
+    }
+    return () => {
+      listeners2.delete(fn);
+      if (!listeners2.size) remove?.();
+    };
+  }
+  return { change, subscribe, get: () => reading };
+}
+function useReading(clock, active = true) {
+  return (0, import_react.useSyncExternalStore)(active ? clock.subscribe : inactive, active ? clock.get : empty, empty);
+}
+function warningAt(reading, route, enabled, lead) {
+  if (!reading || !route) return null;
+  const { data, time } = reading;
+  const action = data.actions[route];
+  if (action === "bypass" || !enabled && action !== "deny" || data.nextChange === null) return null;
+  const minutes = Math.ceil((data.nextChange - time) / 6e4);
+  const upcoming = data.state !== "peak";
+  if (upcoming && (minutes > lead || evaluatePeak(data.nextChange).state !== "peak")) return null;
+  return { end: data.nextChange, minutes, upcoming, action };
+}
+
+// src/client/settings.ts
+var import_react2 = require("react");
+
+// locale/en.json
+var en_default = {
+  noLead: "Off",
+  protect: "Block peak model calls",
+  protectionScope: "Applies across this Harness profile, independently of composer warnings. Stops new official DeepSeek model calls, including subtasks and automations routed through this profile. In-flight requests continue. Resume tasks manually.",
+  unavailable: "Model protection is unavailable in this profile.",
+  readOnly: "This profile is read-only.",
+  saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
+  coverage: "Chinese holiday calendars · {years}",
+  missing: "The {year} calendar is missing. Update before January to keep warnings and input protection active.",
+  expired: "Calendar unavailable for this year. Warnings and locking are disabled.",
+  mode: "Composer protection",
+  block: "Lock on denial",
+  scope: "Locks the composer only when the host denies calls. A local preference never enables profile-wide blocking.",
+  locked: "API rates are 2×. Input unlocks at {time}.",
+  lockBadge: "Locked · 2×",
+  unsupported: "Only warnings are available in this environment.",
+  warn: "Warn",
+  off: "Mute reminders",
+  lead: "Advance notice",
+  before: "{n} min before",
+  soon: "Peak soon",
+  advance: "API rates double at {time}.",
+  advanceSchedule: "DeepSeek peak hours start at {time}. Pricing for this connection is unverified.",
+  local: "Saved locally for this Harness address.",
+  temporary: "Storage unavailable. Changes apply to this window only.",
+  meta: {
+    title: "Peak Guard",
+    description: "Check the official DeepSeek API schedule and next rate change in local time."
+  },
+  peak: "Peak · 2×",
+  offPeak: "Off-peak · 1×",
+  unknown: "Holiday calendar unavailable",
+  start: "Peak starts",
+  end: "Peak ends",
+  expiry: "Calendar coverage ends",
+  holiday: "Chinese public holiday",
+  official: "API rates are 2× until {time}.",
+  schedule: "DeepSeek peak hours end at {time}. Pricing for this connection is unverified.",
+  minutes: "{n} min left",
+  short: "Peak",
+  weekend: "Weekend",
+  checking: "Checking policy",
+  denied: "The host blocks model calls until {time}.",
+  deniedBadge: "Calls blocked",
+  exception: "Allow this session",
+  revoke: "Revoke",
+  consent: "Allow multiple calls at 2× rates for this model in this session only. Child sessions stay blocked. Ends by {time}.",
+  duration: "Duration",
+  period: "{n} min",
+  untilEnd: "Until peak ends ({time})",
+  cancel: "Cancel",
+  confirm: "Allow multiple calls",
+  changeError: "Change unconfirmed. Check status again.",
+  allowed: "Calls allowed in this session until {time} at 2× rates.",
+  allowedBadge: "Allowed · 2×",
+  onceOption: "Next model call only",
+  onceConsent: "Allow the next eligible call to this model in this session at 2× rates. An automatic call may use it first. One message may need several calls. A failed dispatch still uses the approval. Expires at {time}.",
+  onceConfirm: "Allow one call",
+  onceAllowed: "Next model call only at 2× rates. Expires at {time}.",
+  onceBadge: "1 call · 2×",
+  quota: "Shared call limit from next peak",
+  quotaHint: "0 means unlimited. Sessions in this profile share exception calls per Beijing morning or afternoon peak. This counts calls, not tokens or charges.",
+  unlimited: "Unlimited this peak",
+  saveQuota: "Save shared limit",
+  balance: "{n} of {max} shared calls left",
+  quotaError: "Exceptions paused. Check the profile quota record and host clock.",
+  paused: "Exceptions paused",
+  empty: "Limit reached",
+  approvals: "Session approvals",
+  noApprovals: "No current approvals.",
+  timed: "Timed access",
+  expiresAt: "Expires at {time}",
+  revokeHint: "Revocation applies across all windows in this profile. In-flight calls continue and spent quota stays spent.",
+  revokeAll: "Revoke all",
+  confirmAll: "Revoke all {n} approvals?",
+  language: "Language",
+  auto: "Auto",
+  dispatch: "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard."
+};
+
+// locale/ko.json
+var ko_default = {
+  noLead: "끔",
+  protect: "피크 시간 모델 호출 차단",
+  protectionScope: "현재 하네스 프로필 전체에 적용됩니다. 입력창 설정과 별개로, 공식 DeepSeek 경로의 새 모델 호출을 중단합니다. 하위 작업과 자동화도 이 프로필의 호출 경로를 거치면 중단됩니다. 이미 시작된 요청은 계속되며 작업은 직접 재개해야 합니다.",
+  unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
+  readOnly: "이 프로필은 읽기 전용입니다.",
+  saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
+  coverage: "중국 공휴일 달력 · {years}년",
+  missing: "{year}년 달력이 없습니다. 내년에도 경고와 입력 보호를 사용하려면 연말 전에 업데이트하세요.",
+  expired: "올해 달력이 없어 경고와 입력 잠금을 적용하지 않습니다.",
+  mode: "입력창 보호",
+  block: "차단 시 입력 잠금",
+  scope: "호스트가 호출을 차단할 때만 입력도 잠급니다. 기존 입력 금지 설정만으로 모델 호출 차단이 켜지지 않습니다.",
+  locked: "API 요금이 2배인 시간입니다. {time}부터 다시 입력할 수 있습니다.",
+  lockBadge: "잠금 · 2×",
+  unsupported: "이 환경에서는 경고만 표시됩니다.",
+  warn: "경고",
+  off: "선택 알림 끔",
+  lead: "사전 알림",
+  before: "{n}분 전",
+  soon: "피크 임박",
+  advance: "{time}부터 API 요금이 2배가 됩니다.",
+  advanceSchedule: "DeepSeek 피크 시간이 {time}에 시작됩니다. 현재 연결의 요금은 확인되지 않았습니다.",
+  local: "이 하네스 주소에서만 설정이 저장됩니다.",
+  temporary: "저장할 수 없어 현재 창에서만 적용됩니다.",
+  meta: {
+    title: "피크 가드",
+    description: "DeepSeek 공식 API 요금 시간대와 다음 전환 시각을 표시합니다."
+  },
+  peak: "피크 시간 · 2배",
+  offPeak: "일반 시간 · 1배",
+  unknown: "공휴일 달력 없음",
+  start: "피크 시작",
+  end: "피크 종료",
+  expiry: "달력 적용 종료",
+  holiday: "중국 공휴일",
+  official: "지금은 API 요금이 2배입니다. {time}에 종료됩니다.",
+  schedule: "DeepSeek 피크 시간은 {time}까지입니다. 현재 연결의 요금은 확인되지 않았습니다.",
+  minutes: "{n}분 남음",
+  short: "피크",
+  weekend: "주말",
+  checking: "정책 확인 중",
+  denied: "호스트가 {time}까지 모델 호출을 차단합니다.",
+  deniedBadge: "호출 차단",
+  exception: "이 세션만 허용",
+  revoke: "허용 철회",
+  consent: "이 세션의 위 모델에서 여러 번 호출할 수 있으며 매번 2배 요금이 적용됩니다. 하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
+  duration: "허용 시간",
+  period: "{n}분",
+  untilEnd: "피크 종료까지 ({time})",
+  cancel: "취소",
+  confirm: "여러 호출 허용",
+  changeError: "변경을 확인하지 못했습니다. 상태를 다시 확인하세요.",
+  allowed: "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
+  allowedBadge: "허용 중 · 2×",
+  onceOption: "다음 모델 호출 1건",
+  onceConsent: "이 세션에서 위 모델의 다음 호출 1건에 2배 요금이 적용됩니다. 자동 호출이 먼저 사용할 수 있으며, 메시지 하나에 여러 호출이 필요할 수 있습니다. 호출을 넘긴 뒤 실패해도 다시 허용되지 않습니다. 미사용 시 {time}에 만료됩니다.",
+  onceConfirm: "1건만 허용",
+  onceAllowed: "{time}까지 다음 모델 호출 1건만 허용됩니다. 요금은 2배입니다.",
+  onceBadge: "1건 대기 · 2×",
+  quota: "다음 피크부터 적용할 공동 호출 한도",
+  quotaHint: "0은 무제한입니다. 같은 프로필의 모든 세션이 오전·오후 피크마다 예외 호출 수를 나눠 씁니다. 토큰 수나 청구 금액을 제한하지 않습니다.",
+  unlimited: "이번 피크는 무제한",
+  saveQuota: "공동 한도 저장",
+  balance: "공동 {max}건 중 {n}건 남음",
+  quotaError: "공동 한도 기록을 확인할 수 없어 예외 허용을 중지했습니다. 프로필 저장소와 호스트 시계를 확인하세요.",
+  paused: "예외 중지",
+  empty: "공동 한도 소진",
+  approvals: "세션별 예외",
+  noApprovals: "현재 등록된 예외가 없습니다.",
+  timed: "시간제 허용",
+  expiresAt: "{time} 만료",
+  revokeHint: "철회하면 이 프로필의 모든 창에 적용됩니다. 진행 중인 호출은 계속되며 이미 사용한 한도는 복구되지 않습니다.",
+  revokeAll: "전체 철회",
+  confirmAll: "예외 {n}건을 모두 철회할까요?",
+  language: "언어",
+  auto: "자동",
+  dispatch: "피크 가드가 모델 요청을 전송하기 전에 차단했습니다. {time} 이후 직접 재시도하거나 설정 → 피크 가드에서 모델 호출 차단을 해제하세요."
+};
+
+// locale/zh.json
+var zh_default = {
+  noLead: "关闭",
+  protect: "高峰时段阻止模型调用",
+  protectionScope: "对当前 Harness 配置中的所有会话生效，独立于输入框提醒。阻止新的 DeepSeek 官方模型调用，包括通过本配置发起的子任务和自动化。已发出的请求继续执行，任务需手动恢复。",
+  unavailable: "当前配置不支持模型调用保护。",
+  readOnly: "当前配置为只读。",
+  saveError: "策略已更改或保存失败，请确认当前设置后重试。",
+  coverage: "中国节假日日历 · {years}",
+  missing: "尚无 {year} 年日历。请在年底前更新以继续使用提醒和输入保护。",
+  expired: "缺少今年的日历，已暂停提醒和输入保护。",
+  mode: "输入框保护",
+  block: "拦截时锁定输入",
+  scope: "仅在主机阻止调用时锁定输入框。本地偏好不会开启全局拦截。",
+  locked: "当前 API 价格为 2 倍，{time} 恢复输入。",
+  lockBadge: "已锁定 · 2×",
+  unsupported: "当前环境仅支持提醒。",
+  warn: "提醒",
+  off: "关闭可选提醒",
+  lead: "提前提醒",
+  before: "提前 {n} 分钟",
+  soon: "即将进入高峰",
+  advance: "{time} 起 API 价格将翻倍。",
+  advanceSchedule: "DeepSeek 高峰时段将于 {time} 开始。当前连接的价格尚未确认。",
+  local: "设置仅保存在此 Harness 地址。",
+  temporary: "无法保存，更改仅在当前窗口生效。",
+  meta: {
+    title: "高峰守卫",
+    description: "按本地时间查看 DeepSeek 官方 API 计费时段与下一次切换时间。"
+  },
+  peak: "高峰时段 · 2 倍",
+  offPeak: "空闲时段 · 1 倍",
+  unknown: "缺少节假日数据",
+  start: "高峰开始",
+  end: "高峰结束",
+  expiry: "日历截止",
+  holiday: "中国法定节假日",
+  official: "当前 API 价格为 2 倍，{time} 结束。",
+  schedule: "DeepSeek 高峰时段于 {time} 结束。当前连接的价格尚未确认。",
+  minutes: "剩余 {n} 分钟",
+  short: "高峰",
+  weekend: "周末",
+  checking: "正在确认策略",
+  denied: "主机已阻止模型调用，{time} 解除。",
+  deniedBadge: "已阻止调用",
+  exception: "仅允许此会话",
+  revoke: "撤销",
+  consent: "仅允许此会话中的上述模型多次调用，每次按双倍费率计费。子会话仍受保护，最迟于 {time} 结束。",
+  duration: "允许时长",
+  period: "{n} 分钟",
+  untilEnd: "至高峰结束（{time}）",
+  cancel: "取消",
+  confirm: "允许多次调用",
+  changeError: "无法确认更改，请重新检查状态。",
+  allowed: "此会话允许调用至 {time}，费率为双倍。",
+  allowedBadge: "已允许 · 2×",
+  onceOption: "仅下一次模型调用",
+  onceConsent: "仅允许此会话中上述模型的下一次符合条件的调用，按双倍费率计费。自动调用可能先使用许可，一条消息可能需要多次调用。发出后即使失败也消耗许可。未使用时于 {time} 到期。",
+  onceConfirm: "仅允许一次",
+  onceAllowed: "仅允许下一次模型调用，费率为双倍。许可于 {time} 到期。",
+  onceBadge: "剩余一次 · 2×",
+  quota: "下次高峰起的共享调用上限",
+  quotaHint: "0 表示不限。此配置下的所有会话共享例外调用次数，北京时间上午和下午分别计算。不限制令牌数或费用。",
+  unlimited: "本次高峰不限次数",
+  saveQuota: "保存共享上限",
+  balance: "共享剩余 {n}/{max} 次",
+  quotaError: "例外许可已暂停，请检查配置存储和主机时间。",
+  paused: "例外已暂停",
+  empty: "共享额度已用完",
+  approvals: "会话许可",
+  noApprovals: "当前没有许可。",
+  timed: "限时许可",
+  expiresAt: "{time} 到期",
+  revokeHint: "撤销对本配置的所有窗口生效。进行中的调用会继续，已用额度不会返还。",
+  revokeAll: "全部撤销",
+  confirmAll: "撤销全部 {n} 项许可？",
+  language: "语言",
+  auto: "自动",
+  dispatch: "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。"
+};
+
+// locale/hi.json
+var hi_default = {
+  noLead: "बंद",
+  protect: "पीक समय में मॉडल कॉल रोकें",
+  protectionScope: "यह सेटिंग पूरे Harness प्रोफ़ाइल पर लागू होती है और चैट की चेतावनियों से अलग है। यह इस प्रोफ़ाइल से होने वाली नई आधिकारिक DeepSeek कॉल रोकती है, जिनमें उपकार्यों और ऑटोमेशन की कॉल भी शामिल हैं। जारी अनुरोध चलते रहेंगे। काम फिर से शुरू करने के लिए आपको खुद कार्रवाई करनी होगी।",
+  unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
+  readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
+  saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
+  coverage: "चीन की छुट्टियों के कैलेंडर · {years}",
+  missing: "{year} का कैलेंडर उपलब्ध नहीं है। चेतावनियाँ और इनपुट लॉक चालू रखने के लिए जनवरी से पहले अपडेट करें।",
+  expired: "इस साल का कैलेंडर उपलब्ध नहीं है। चेतावनियाँ और इनपुट लॉक बंद हैं।",
+  mode: "चैट इनपुट की सुरक्षा",
+  block: "कॉल रोके जाने पर इनपुट लॉक करें",
+  scope: "इनपुट तभी लॉक होता है जब होस्ट कॉल रोकता है। इस स्थानीय सेटिंग से पूरे प्रोफ़ाइल की कॉल बंद नहीं होतीं।",
+  locked: "API की दर दोगुनी है। इनपुट {time} बजे खुलेगा।",
+  lockBadge: "लॉक · 2×",
+  unsupported: "यहाँ केवल चेतावनियाँ उपलब्ध हैं।",
+  warn: "चेतावनी दें",
+  off: "रिमाइंडर बंद करें",
+  lead: "पहले से सूचना दें",
+  before: "{n} मिनट पहले",
+  soon: "पीक समय जल्द शुरू होगा",
+  advance: "API की दर {time} बजे दोगुनी हो जाएगी।",
+  advanceSchedule: "DeepSeek का पीक समय {time} बजे शुरू होगा। इस कनेक्शन की दर की पुष्टि नहीं हुई है।",
+  local: "इस Harness पते के लिए स्थानीय रूप से सहेजा गया।",
+  temporary: "स्टोरेज उपलब्ध नहीं है। बदलाव सिर्फ़ इस विंडो में लागू होंगे।",
+  meta: {
+    title: "पीक गार्ड",
+    description: "DeepSeek की आधिकारिक API की दरों का समय और अगला बदलाव स्थानीय समय में देखें।"
+  },
+  peak: "पीक समय · 2×",
+  offPeak: "सामान्य समय · 1×",
+  unknown: "छुट्टियों का कैलेंडर उपलब्ध नहीं है",
+  start: "पीक समय शुरू",
+  end: "पीक समय समाप्त",
+  expiry: "कैलेंडर की वैधता समाप्त",
+  holiday: "चीन में सार्वजनिक अवकाश",
+  official: "{time} बजे तक API की दर दोगुनी है।",
+  schedule: "DeepSeek का पीक समय {time} बजे समाप्त होगा। इस कनेक्शन की दर की पुष्टि नहीं हुई है।",
+  minutes: "{n} मिनट शेष",
+  short: "पीक समय",
+  weekend: "सप्ताहांत",
+  checking: "नीति जाँची जा रही है",
+  denied: "होस्ट ने {time} बजे तक मॉडल कॉल रोक दी हैं।",
+  deniedBadge: "कॉल बंद",
+  exception: "इस सत्र को अनुमति दें",
+  revoke: "अनुमति वापस लें",
+  consent: "सिर्फ़ इस सत्र में इस मॉडल को दोगुनी दर पर कई कॉल की अनुमति दें। उप-सत्रों में कॉल बंद रहेंगी। अनुमति अधिकतम {time} बजे तक रहेगी।",
+  duration: "अवधि",
+  period: "{n} मिनट",
+  untilEnd: "पीक समय समाप्त होने तक ({time})",
+  cancel: "रद्द करें",
+  confirm: "कई कॉल की अनुमति दें",
+  changeError: "बदलाव की पुष्टि नहीं हुई। स्थिति फिर से जाँचें।",
+  allowed: "इस सत्र में {time} बजे तक दोगुनी दर पर कॉल की अनुमति है।",
+  allowedBadge: "अनुमति है · 2×",
+  onceOption: "केवल अगली मॉडल कॉल",
+  onceConsent: "इस सत्र में इस मॉडल की अगली पात्र कॉल को दोगुनी दर पर अनुमति दें। कोई स्वचालित कॉल पहले इस अनुमति का उपयोग कर सकती है। एक संदेश के लिए कई कॉल लग सकती हैं। अनुरोध भेजने के बाद कॉल विफल होने पर भी अनुमति खर्च हो जाती है। अनुमति {time} बजे समाप्त होगी।",
+  onceConfirm: "एक कॉल की अनुमति दें",
+  onceAllowed: "दोगुनी दर पर केवल अगली मॉडल कॉल की अनुमति है। अनुमति {time} बजे समाप्त होगी।",
+  onceBadge: "1 कॉल · 2×",
+  quota: "अगले पीक समय से साझा कॉल सीमा",
+  quotaHint: "0 का अर्थ है कोई सीमा नहीं। इस प्रोफ़ाइल के सभी सत्र अनुमत कॉल की सीमा साझा करते हैं। बीजिंग के समय के अनुसार सुबह और दोपहर की सीमाएँ अलग हैं। केवल कॉल गिनी जाती हैं, टोकन या शुल्क नहीं।",
+  unlimited: "इस पीक समय में कोई सीमा नहीं है",
+  saveQuota: "साझा सीमा सहेजें",
+  balance: "साझा सीमा · {max} में से {n} कॉल शेष",
+  quotaError: "विशेष अनुमतियाँ रोकी गई हैं। प्रोफ़ाइल का कोटा रिकॉर्ड और होस्ट की घड़ी जाँचें।",
+  paused: "अनुमतियाँ रुकी हैं",
+  empty: "सीमा पूरी हुई",
+  approvals: "सत्र की अनुमतियाँ",
+  noApprovals: "अभी कोई अनुमति नहीं है।",
+  timed: "सीमित समय की अनुमति",
+  expiresAt: "{time} बजे समाप्त",
+  revokeHint: "अनुमति वापस लेने का असर इस प्रोफ़ाइल की सभी विंडो पर होगा। जारी कॉल चलती रहेंगी और इस्तेमाल किया गया कोटा वापस नहीं मिलेगा।",
+  revokeAll: "सभी वापस लें",
+  confirmAll: "क्या सभी {n} अनुमतियाँ वापस लें?",
+  language: "भाषा",
+  auto: "स्वचालित",
+  dispatch: "पीक गार्ड ने अनुरोध भेजने से पहले ही रोक दिया। {time} के बाद खुद दोबारा कोशिश करें या सेटिंग्स → पीक गार्ड में मॉडल कॉल की सुरक्षा बंद करें।"
+};
+
+// locale/es.json
+var es_default = {
+  noLead: "Desactivado",
+  protect: "Bloquear llamadas al modelo en horas punta",
+  protectionScope: "Se aplica a todo este perfil de Harness, independientemente de los avisos del chat. Bloquea las nuevas llamadas oficiales a DeepSeek, incluidas las de subtareas y automatizaciones del perfil. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  unavailable: "La protección de llamadas no está disponible en este perfil.",
+  readOnly: "Este perfil es de solo lectura.",
+  saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
+  coverage: "Calendarios de festivos de China · {years}",
+  missing: "Falta el calendario de {year}. Actualiza antes de enero para mantener los avisos y el bloqueo de escritura.",
+  expired: "No hay calendario para este año. Los avisos y el bloqueo están desactivados.",
+  mode: "Protección del chat",
+  block: "Bloquear la escritura al denegar llamadas",
+  scope: "Solo bloquea la escritura si el servidor deniega las llamadas. Esta preferencia local no activa el bloqueo en todo el perfil.",
+  locked: "La tarifa de la API se ha duplicado. Podrás escribir a las {time}.",
+  lockBadge: "Bloqueado · 2×",
+  unsupported: "En este entorno solo se admiten avisos.",
+  warn: "Avisar",
+  off: "Silenciar recordatorios",
+  lead: "Aviso previo",
+  before: "{n} min antes",
+  soon: "Pronto, hora punta",
+  advance: "La tarifa de la API se duplica a las {time}.",
+  advanceSchedule: "La hora punta de DeepSeek comienza a las {time}. No se ha verificado la tarifa de esta conexión.",
+  local: "Guardado localmente para esta dirección de Harness.",
+  temporary: "Almacenamiento no disponible. Los cambios solo se aplican a esta ventana.",
+  meta: {
+    title: "Peak Guard",
+    description: "Consulta el horario oficial de la API de DeepSeek y el próximo cambio de tarifa en hora local."
+  },
+  peak: "Hora punta · 2×",
+  offPeak: "Hora valle · 1×",
+  unknown: "Calendario de festivos no disponible",
+  start: "Inicio de la hora punta",
+  end: "Fin de la hora punta",
+  expiry: "Fin de la cobertura del calendario",
+  holiday: "Festivo en China",
+  official: "La tarifa de la API será el doble de la habitual hasta las {time}.",
+  schedule: "La hora punta de DeepSeek termina a las {time}. No se ha verificado la tarifa de esta conexión.",
+  minutes: "{n} min restantes",
+  short: "Punta",
+  weekend: "Fin de semana",
+  checking: "Comprobando la política",
+  denied: "El servidor bloquea las llamadas al modelo hasta las {time}.",
+  deniedBadge: "Llamadas bloqueadas",
+  exception: "Permitir esta sesión",
+  revoke: "Revocar",
+  consent: "Permite varias llamadas a este modelo al doble de la tarifa solo en esta sesión. Las sesiones secundarias siguen bloqueadas. El permiso vence como máximo a las {time}.",
+  duration: "Duración",
+  period: "{n} min",
+  untilEnd: "Hasta el fin de la hora punta ({time})",
+  cancel: "Cancelar",
+  confirm: "Permitir varias llamadas",
+  changeError: "No se pudo confirmar el cambio. Comprueba el estado.",
+  allowed: "Se permiten llamadas en esta sesión al doble de la tarifa hasta las {time}.",
+  allowedBadge: "Permitido · 2×",
+  onceOption: "Solo la próxima llamada al modelo",
+  onceConsent: "Permite la siguiente llamada válida a este modelo en esta sesión al doble de la tarifa. Una llamada automática podría usar el permiso primero. Un mensaje puede requerir varias llamadas. El permiso se consume al enviar la solicitud, aunque falle. Vence a las {time}.",
+  onceConfirm: "Permitir una llamada",
+  onceAllowed: "Solo se permite la próxima llamada al doble de la tarifa. El permiso vence a las {time}.",
+  onceBadge: "1 llamada · 2×",
+  quota: "Límite compartido desde la próxima hora punta",
+  quotaHint: "0 significa sin límite. Las sesiones del perfil comparten un cupo de llamadas excepcionales por cada periodo punta de la mañana o la tarde de Pekín. Se cuentan llamadas, no tokens ni importes.",
+  unlimited: "Sin límite en esta hora punta",
+  saveQuota: "Guardar límite compartido",
+  balance: "Cupo compartido · {n} de {max} disponibles",
+  quotaError: "Excepciones en pausa. Revisa el registro de cupos del perfil y el reloj del servidor.",
+  paused: "Excepciones en pausa",
+  empty: "Límite alcanzado",
+  approvals: "Permisos por sesión",
+  noApprovals: "No hay permisos vigentes.",
+  timed: "Acceso temporal",
+  expiresAt: "Vence a las {time}",
+  revokeHint: "La revocación afecta a todas las ventanas del perfil. Las llamadas en curso continúan y no se devuelve el cupo consumido.",
+  revokeAll: "Revocar todos",
+  confirmAll: "¿Revocar los {n} permisos?",
+  language: "Idioma",
+  auto: "Automático",
+  dispatch: "Peak Guard bloqueó esta solicitud antes de enviarla. Vuelve a intentarlo manualmente después de las {time} o desactiva la protección en Ajustes → Peak Guard."
+};
+
+// locale/fr.json
+var fr_default = {
+  noLead: "Désactivé",
+  protect: "Bloquer les appels au modèle en heures pleines",
+  protectionScope: "Ce réglage s’applique à tout le profil Harness, indépendamment des alertes du chat. Il bloque les nouveaux appels officiels à DeepSeek, y compris ceux des sous-tâches et des automatisations de ce profil. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  unavailable: "La protection des appels est indisponible pour ce profil.",
+  readOnly: "Ce profil est en lecture seule.",
+  saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
+  coverage: "Calendriers des jours fériés chinois · {years}",
+  missing: "Le calendrier de {year} manque. Effectuez une mise à jour avant janvier pour conserver les alertes et le verrouillage de la saisie.",
+  expired: "Calendrier indisponible pour cette année. Les alertes et le verrouillage sont désactivés.",
+  mode: "Protection de la saisie",
+  block: "Verrouiller la saisie en cas de refus",
+  scope: "La saisie est verrouillée uniquement si le serveur refuse les appels. Ce réglage local n’active pas le blocage pour tout le profil.",
+  locked: "Le tarif de l’API est doublé. La saisie sera déverrouillée à {time}.",
+  lockBadge: "Verrouillé · 2×",
+  unsupported: "Seules les alertes sont disponibles dans cet environnement.",
+  warn: "Avertir",
+  off: "Désactiver les rappels",
+  lead: "Alerte préalable",
+  before: "{n} min avant",
+  soon: "Heures pleines imminentes",
+  advance: "Le tarif de l’API double à {time}.",
+  advanceSchedule: "Les heures pleines de DeepSeek commencent à {time}. Le tarif de cette connexion n’a pas été vérifié.",
+  local: "Enregistré localement pour cette adresse Harness.",
+  temporary: "Stockage indisponible. Les modifications ne s’appliquent qu’à cette fenêtre.",
+  meta: {
+    title: "Peak Guard",
+    description: "Consultez les horaires de l’API officielle de DeepSeek et le prochain changement de tarif en heure locale."
+  },
+  peak: "Heures pleines · 2×",
+  offPeak: "Heures creuses · 1×",
+  unknown: "Calendrier des jours fériés indisponible",
+  start: "Début des heures pleines",
+  end: "Fin des heures pleines",
+  expiry: "Fin de validité du calendrier",
+  holiday: "Jour férié en Chine",
+  official: "Le tarif de l’API est doublé jusqu’à {time}.",
+  schedule: "Les heures pleines de DeepSeek se terminent à {time}. Le tarif de cette connexion n’a pas été vérifié.",
+  minutes: "Encore {n} min",
+  short: "Heures pleines",
+  weekend: "Week-end",
+  checking: "Vérification de la règle",
+  denied: "Le serveur bloque les appels au modèle jusqu’à {time}.",
+  deniedBadge: "Appels bloqués",
+  exception: "Autoriser cette session",
+  revoke: "Révoquer",
+  consent: "Autorisez plusieurs appels à ce modèle au double du tarif pour cette session uniquement. Les sessions enfants restent bloquées. L’autorisation expire au plus tard à {time}.",
+  duration: "Durée",
+  period: "{n} min",
+  untilEnd: "Jusqu’à la fin des heures pleines ({time})",
+  cancel: "Annuler",
+  confirm: "Autoriser plusieurs appels",
+  changeError: "Modification non confirmée. Vérifiez à nouveau l’état.",
+  allowed: "Appels autorisés dans cette session au double du tarif jusqu’à {time}.",
+  allowedBadge: "Autorisé · 2×",
+  onceOption: "Prochain appel au modèle uniquement",
+  onceConsent: "Autorisez le prochain appel admissible à ce modèle dans cette session au double du tarif. Un appel automatique peut utiliser l’autorisation en premier. Un message peut nécessiter plusieurs appels. L’autorisation est consommée dès l’envoi, même en cas d’échec. Elle expire à {time}.",
+  onceConfirm: "Autoriser un appel",
+  onceAllowed: "Seul le prochain appel est autorisé au double du tarif. L’autorisation expire à {time}.",
+  onceBadge: "1 appel · 2×",
+  quota: "Plafond partagé dès la prochaine période de pointe",
+  quotaHint: "0 signifie illimité. Les sessions de ce profil partagent un quota d’appels dérogatoires par période de pointe du matin ou de l’après-midi, heure de Pékin. Seuls les appels sont comptés, indépendamment des jetons et des frais.",
+  unlimited: "Aucun plafond pour cette période",
+  saveQuota: "Enregistrer le plafond",
+  balance: "Quota partagé restant · {n} sur {max}",
+  quotaError: "Dérogations suspendues. Vérifiez le registre du quota du profil et l’horloge du serveur.",
+  paused: "Dérogations suspendues",
+  empty: "Plafond atteint",
+  approvals: "Autorisations par session",
+  noApprovals: "Aucune autorisation en cours.",
+  timed: "Accès temporaire",
+  expiresAt: "Expire à {time}",
+  revokeHint: "La révocation s’applique à toutes les fenêtres de ce profil. Les appels en cours continuent et le quota utilisé reste consommé.",
+  revokeAll: "Tout révoquer",
+  confirmAll: "Révoquer les {n} autorisations ?",
+  language: "Langue",
+  auto: "Auto",
+  dispatch: "Peak Guard a bloqué cette requête avant son envoi. Réessayez manuellement après {time} ou désactivez la protection dans Paramètres → Peak Guard."
+};
+
+// src/shared/language.ts
+var languages = { ko: "한국어", en: "EN", zh: "简体中文", hi: "हिन्दी", es: "Español", fr: "Français" };
+var translations = { ko: ko_default, en: en_default, zh: zh_default, hi: hi_default, es: es_default, fr: fr_default };
+function isLanguage(value) {
+  return typeof value === "string" && Object.hasOwn(languages, value);
+}
+function resolveLanguage(tag) {
+  const base = tag.trim().toLowerCase().split(/[-_.@]/)[0];
+  return isLanguage(base) ? base : "en";
+}
+
+// src/client/settings.ts
+var leads = [0, 5, 10, 30];
+var legacyKey = "dsh-peak-guard.preferences.v1";
+var key = "dsh-peak-guard.preferences.v2";
+var defaults = { enabled: true, block: false, lead: 0 };
+var listeners = /* @__PURE__ */ new Set();
+function normalize(input) {
+  return {
+    language: isLanguage(input?.language) ? input.language : void 0,
+    enabled: typeof input?.enabled === "boolean" ? input.enabled : defaults.enabled,
+    block: input?.enabled === true && input.block === true,
+    lead: input?.lead && leads.includes(input.lead) ? input.lead : 0
+  };
+}
+function encode(prefs) {
+  return JSON.stringify({ display: prefs.enabled ? "warn" : "quiet", lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language });
+}
+function read(forEdit = false) {
+  let prefs = defaults;
+  let stored = false;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) {
+      prefs = normalize(JSON.parse(window.localStorage.getItem(legacyKey) ?? "null"));
+      if (!forEdit) window.localStorage.setItem(key, encode(prefs));
+    } else {
+      const value = JSON.parse(raw);
+      stored = value?.display === "warn" || value?.display === "quiet";
+      prefs = normalize({ enabled: value?.display !== "quiet", block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language });
+    }
+    return { prefs, stored, temporary: false };
+  } catch (error) {
+    return { prefs, stored, temporary: !(forEdit && error instanceof SyntaxError) };
+  }
+}
+var initial = read();
+var current = { ...initial.prefs, temporary: initial.temporary };
+var pending = {};
+function reload() {
+  const { prefs, stored, temporary } = read();
+  if (temporary) return publish(current, true);
+  if (!stored) pending = {};
+  if (pending.enabled === prefs.enabled && pending.block === prefs.block) {
+    delete pending.enabled;
+    delete pending.block;
+  }
+  if (pending.language === prefs.language) delete pending.language;
+  if (pending.lead === prefs.lead) delete pending.lead;
+  publish(normalize({ ...prefs, ...pending }), Object.keys(pending).length > 0);
+}
+function publish(prefs, temporary) {
+  if (prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return;
+  current = { ...prefs, temporary };
+  for (const notify of listeners) notify();
+}
+function sync(event) {
+  if (event.key === key || event.key === null) reload();
+}
+function subscribePreferences(notify) {
+  listeners.add(notify);
+  if (listeners.size === 1) {
+    window.addEventListener("storage", sync);
+    if (!current.temporary) reload();
+  }
+  return () => {
+    listeners.delete(notify);
+    if (!listeners.size) window.removeEventListener("storage", sync);
+  };
+}
+function setPreference(change) {
+  const latest = read(true);
+  pending = { ...pending, ...change };
+  const prefs = normalize({ ...latest.temporary ? current : latest.prefs, ...pending });
+  if (latest.temporary) return publish(prefs, true);
+  try {
+    window.localStorage.setItem(key, encode(prefs));
+  } catch {
+    publish(prefs, true);
+    return;
+  }
+  pending = {};
+  publish(prefs, false);
+}
+var preferences = () => current;
+var usePreferences = () => (0, import_react2.useSyncExternalStore)(subscribePreferences, preferences, preferences);
+
+// icon.svg
+var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">%0A  <rect width="64" height="64" rx="15" fill="%23211d29"/>%0A  <path d="M32 7 53 15v14c0 13-9 23-21 28C20 52 11 42 11 29V15Z" fill="%23fe766b"/>%0A  <circle cx="32" cy="30" r="15" fill="%23291f2e"/>%0A  <path d="M32 20v10l7 4" fill="none" stroke="%23fff4e6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>%0A</svg>%0A';
+
+// src/client/Warning.tsx
+var import_react7 = require("react");
+
+// src/client/session.ts
+var import_react3 = require("react");
+var grants = /* @__PURE__ */ new WeakMap();
+function lookup(data, sessionId) {
+  let index = grants.get(data);
+  if (!index) {
+    index = /* @__PURE__ */ new Map();
+    for (const grant of data.exceptions?.grants ?? []) index.set(grant.sessionId, { grant, once: false });
+    for (const grant of data.exceptions?.once ?? []) index.set(grant.sessionId, { grant, once: true });
+    grants.set(data, index);
+  }
+  return index.get(sessionId);
+}
+var inactive2 = () => () => {
+};
+var empty2 = () => null;
+function useSession(clock, sessionId, route, model) {
+  const select = (0, import_react3.useMemo)(() => {
+    let last = null;
+    let key2;
+    let view = null;
+    return () => {
+      const reading = clock.get();
+      if (last === reading) return view;
+      last = reading;
+      if (!reading || !route) {
+        key2 = void 0;
+        return view = null;
+      }
+      const { data, time, zone } = reading;
+      const action = data.actions[route];
+      const extra = action === "deny" ? data.exceptions : void 0;
+      const entry = extra && lookup(data, sessionId);
+      const held = entry?.grant.provider === route && entry.grant.model === model ? entry.grant : void 0;
+      const single = entry?.once ? held : void 0;
+      const quota = action === "deny" ? data.quota : void 0;
+      const visible = held || quota?.remaining === 0 ? quota : void 0;
+      const minute = held && quota?.remaining !== 0 ? Math.ceil((held.until - time) / 6e4) : Math.floor(time / 6e4);
+      const next = JSON.stringify([
+        zone,
+        data.generation,
+        data.revision,
+        data.mode,
+        action,
+        data.state,
+        data.reason,
+        data.nextChange,
+        minute,
+        !!extra,
+        !!extra?.once,
+        !!single,
+        held?.until,
+        visible?.limit,
+        visible?.remaining,
+        visible?.unavailable
+      ]);
+      if (next !== key2) {
+        key2 = next;
+        view = { reading, held, single };
+      }
+      return view;
+    };
+  }, [clock, sessionId, route, model]);
+  return (0, import_react3.useSyncExternalStore)(route ? clock.subscribe : inactive2, select, empty2);
+}
+
+// src/client/lock.ts
+var import_react4 = require("react");
+var supported = /* @__PURE__ */ new WeakMap();
+var owned = /* @__PURE__ */ new WeakSet();
+function preservesIdentity(blocks) {
+  const known = supported.get(blocks);
+  if (known !== void 0) return known;
+  if (typeof blocks.forget !== "function" || typeof blocks.set !== "function" || typeof blocks.storeFor !== "function" || !globalThis.crypto?.getRandomValues) return false;
+  const probe = "peak-guard-probe-" + crypto.getRandomValues(new Uint32Array(4)).join("-");
+  const value = { reason: "Peak Guard" };
+  let ok = false;
+  try {
+    try {
+      const store = blocks.storeFor(probe);
+      blocks.set(probe, value);
+      ok = typeof store.subscribe === "function" && store.getSnapshot() === value && blocks.storeFor(probe).getSnapshot() === value;
+    } finally {
+      blocks.forget(probe);
+    }
+  } catch {
+    ok = false;
+  }
+  supported.set(blocks, ok);
+  return ok;
+}
+function useComposerLock(blocks, id, reason) {
+  const [status, setStatus] = (0, import_react4.useState)("inactive");
+  (0, import_react4.useLayoutEffect)(() => {
+    if (!reason) {
+      setStatus("inactive");
+      return;
+    }
+    if (!blocks || !preservesIdentity(blocks)) {
+      setStatus("unsupported");
+      return;
+    }
+    const store = blocks.storeFor(id);
+    const mine = { reason };
+    owned.add(mine);
+    let writing = false;
+    const sync2 = () => {
+      if (writing) return;
+      if (store.getSnapshot() === void 0) {
+        writing = true;
+        try {
+          blocks.set(id, mine);
+        } finally {
+          writing = false;
+        }
+      }
+      const current2 = store.getSnapshot();
+      setStatus(current2 && owned.has(current2) ? "locked" : "external");
+    };
+    const unsubscribe = store.subscribe(sync2);
+    sync2();
+    return () => {
+      unsubscribe();
+      owned.delete(mine);
+      if (store.getSnapshot() === mine && blocks.storeFor(id).getSnapshot() === mine) {
+        blocks.set(id, void 0);
+      }
+    };
+  }, [blocks, id, reason]);
+  return reason ? status : "inactive";
+}
+
+// src/client/ExceptionControl.tsx
+var import_react5 = require("react");
+var import_jsx_runtime = require("react/jsx-runtime");
+function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
+  const pinned = (0, import_react5.useRef)();
+  const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial;
+  function open() {
+    pinned.current = latest();
+    dialog.current?.showModal();
+  }
+  const dialog = (0, import_react5.useRef)(null);
+  const [minutes, setMinutes] = (0, import_react5.useState)(supportsOnce ? "once" : timedMinutes[0]);
+  const [busy, setBusy] = (0, import_react5.useState)(false);
+  const [error, setError] = (0, import_react5.useState)(false);
+  async function submit() {
+    if (busy) return;
+    setBusy(true);
+    setError(false);
+    const ok = await clock.change({ ...target, serial: pinned.current ?? latest(), minutes: allowed ? 0 : minutes });
+    setError(!ok);
+    setBusy(false);
+    if (ok) dialog.current?.close();
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-exception", onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
+    allowed && error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { role: "alert", children: t.changeError }),
+    !allowed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: t.exception }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+        target.provider,
+        " · ",
+        target.model
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+        "select",
+        {
+          "aria-label": t.duration,
+          disabled: busy,
+          value: minutes,
+          onChange: (e) => {
+            const duration = approvalDurations.find((value) => String(value) === e.target.value);
+            if (duration !== void 0) setMinutes(duration);
+          },
+          children: [
+            supportsOnce && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "once", children: t.onceOption }),
+            timedMinutes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: n, children: t.period.replace("{n}", String(n)) }, n)),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "peak", children: t.untilEnd.replace("{time}", time) })
+          ]
+        }
+      ),
+      error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: t.changeError }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
+      ] })
+    ] })
+  ] });
+}
+
+// src/client/composer.css
+var composer_default = '[data-composer-card]:has([data-peak-guard="locked"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);\n}\n[data-peak-guard="locked"] {\n  background: color-mix(in srgb, #df4343 24%, transparent);\n  font-weight: 600;\n}\n[data-composer-card]:has([data-peak-guard="advance"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);\n}\n[data-peak-guard="advance"] {\n  background: color-mix(in srgb, #eca32c 20%, transparent);\n}\n[data-composer-card]:has([data-peak-guard="official"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);\n}\n[data-peak-guard] {\n  display: inline-flex;\n  align-items: center;\n  gap: .4em;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 1.6;\n  font-variant-numeric: tabular-nums;\n  padding: 0 .55em;\n  border-radius: 1em;\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n[data-peak-guard="official"] {\n  background: color-mix(in srgb, #ee5555 18%, transparent);\n}\n@media (max-width: 700px) {\n  [data-peak-guard] span { display: none; }\n}\n.peak-exception button, .peak-exception select {\n  cursor: pointer;\n  font-size: 12px;\n  padding: .25em .65em;\n  border-radius: .65em;\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  white-space: nowrap;\n}\n.peak-exception dialog {\n  margin: auto;\n  padding: 22px;\n  width: min(380px, 90vw);\n  border-radius: 18px;\n  background: var(--dsw-specific-input-major, Canvas);\n  color: inherit;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  font-size: 14px;\n}\n.peak-exception dialog::backdrop { background: #0007; }\n.peak-exception p { margin: .8em 0; }\n.peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }\n.peak-exception footer button:last-child { background: #b83236; color: white; }\n.peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }\n';
+
+// src/client/harness.ts
+var import_react6 = require("react");
+function useStore(store) {
+  return (0, import_react6.useSyncExternalStore)((0, import_react6.useCallback)((cb) => store.subscribe(cb), [store]), () => store.getSnapshot());
+}
+function language(host) {
+  const manual = preferences().language;
+  if (manual) return manual;
+  const { active, locales } = host.getLocale();
+  const browser = resolveLanguage(navigator.language);
+  const current2 = resolveLanguage(active);
+  return current2 === "en" && !locales.some((l) => resolveLanguage(l.id) === browser) ? browser : current2;
+}
+function useTarget(host, sessionId) {
+  const selection = useStore(host.modelDirectories.directoryFor(sessionId).store);
+  return { route: selected(selection), model: selection.current?.model };
+}
+function optionalSlot(host, name, component) {
+  try {
+    host.slots.inject(name, () => {
+      try {
+        return host.slots.register({ name, id: "peak-guard" }, component);
+      } catch {
+        return () => {
+        };
+      }
+    });
+  } catch {
+  }
+}
+function mountComposer(host, render) {
+  function mount(scope) {
+    optionalSlot(scope, "conversation.input.right", ({ sessionId }) => render(scope, sessionId));
+  }
+  if (host.inject) host.inject(["slots", "locale", "modelDirectories", "configForms", "conversation"], mount);
+  else if (host.modelDirectories && host.configForms) mount(host);
+}
+function placeholder(host, sessionId, text) {
+  try {
+    return host.slots.register({
+      name: "conversation.input.placeholder",
+      select: (owner) => owner.sessionId === sessionId ? text : null
+    }, ({ matched }) => matched);
+  } catch {
+  }
+}
+
+// src/client/Warning.tsx
+var import_jsx_runtime2 = require("react/jsx-runtime");
+var cached;
+function formatEnd(end, lang, zone) {
+  if (!cached || cached.lang !== lang || cached.zone !== zone) {
+    const formatter = new Intl.DateTimeFormat(lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: zone
+    });
+    cached = { lang, zone, formatter };
+  }
+  return cached.formatter.format(end);
+}
+function Warning({ clock, host, sessionId, language: language2 }) {
+  const { enabled, block, lead } = usePreferences();
+  const { route, model } = useTarget(host, sessionId);
+  const session = useSession(clock, sessionId, route, model);
+  const reading = session?.reading ?? null;
+  const warning = warningAt(reading, route, enabled, lead);
+  const target = warning?.action === "unknown" ? "schedule" : "official";
+  const data = warning?.action === "deny" ? reading?.data : void 0;
+  const extra = data?.exceptions;
+  const quota = data?.quota;
+  const stopped = quota?.remaining === 0;
+  const { single, held } = session ?? {};
+  const once = !stopped && single;
+  const grant = stopped ? void 0 : held;
+  const denied = warning?.action === "deny" && !grant;
+  const lang = (0, import_react7.useSyncExternalStore)((0, import_react7.useCallback)((cb) => host.locale.subscribe(cb), [host]), language2);
+  const t = translations[lang];
+  const end = grant?.until ?? warning?.end ?? null;
+  const time = end === null ? "" : formatEnd(end, lang, reading?.zone);
+  const template = warning?.upcoming ? target === "official" ? t.advance : t.advanceSchedule : target === "official" ? t.official : t.schedule;
+  const balance = quota?.unavailable ? t.quotaError : quota && (grant || stopped) && quota.remaining !== null ? t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) : "";
+  const reason = denied && block ? [t.locked.replace("{time}", time), balance].filter(Boolean).join(" · ") : "";
+  const status = useComposerLock(host.conversation?.blocks, sessionId, reason);
+  const locked = status === "locked";
+  const prompt = once ? t.onceAllowed : grant ? t.allowed : denied ? t.denied : template;
+  const text = locked ? reason : warning ? [prompt.replace("{time}", time), balance].filter(Boolean).join(" · ") + (status === "unsupported" ? " " + t.unsupported : "") : "";
+  (0, import_react7.useEffect)(() => {
+    if (!text || locked || status === "external") return;
+    return placeholder(host, sessionId, text);
+  }, [host, sessionId, text, locked, status]);
+  if (route && (!reading || reading.data.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: composer_default }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
+  ] });
+  if (!warning) return null;
+  const remaining = t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes));
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: composer_default }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { lang, "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target, title: text, "aria-label": text + " · " + remaining, children: [
+      stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === "official" ? "2×" : t.short,
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
+        "· ",
+        balance && !stopped ? balance : remaining
+      ] })
+    ] }),
+    data && extra && (!stopped || held) && sessionId && route && model && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+      ExceptionControl,
+      {
+        clock,
+        supportsOnce: !!extra.once,
+        t,
+        allowed: !!held,
+        time,
+        target: {
+          sessionId,
+          provider: route,
+          model,
+          generation: data.generation,
+          revision: data.revision,
+          serial: extra.serial,
+          peakEnd: warning.end
+        }
+      },
+      JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])
+    )
+  ] });
+}
+
+// src/client/QuotaControl.tsx
+var import_react8 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
+function QuotaControl({ clock, data, quota, t }) {
+  const [value, setValue] = (0, import_react8.useState)(String(quota.next));
+  const [busy, setBusy] = (0, import_react8.useState)(false);
+  const [error, setError] = (0, import_react8.useState)(false);
+  const nextLimit = Number(value);
+  const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit);
+  async function save() {
+    setBusy(true);
+    setError(!await clock.change({
+      generation: data.generation,
+      revision: data.revision,
+      quotaSerial: quota.serial,
+      nextLimit
+    }));
+    setBusy(false);
+  }
+  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { role: "alert", children: t.quotaError });
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { display: "grid", gap: 6 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { style: { display: "flex", gap: 12, justifyContent: "space-between" }, children: [
+      t.quota,
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        "input",
+        {
+          style: { width: "7em" },
+          type: "number",
+          min: "0",
+          step: "1",
+          value,
+          disabled: busy,
+          onChange: (event) => setValue(event.target.value)
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t.quotaHint }),
+    data.state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { role: "alert", children: t.saveError })
+  ] });
+}
+
+// src/client/ApprovalList.tsx
+var import_react9 = require("react");
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
+  const [confirm, setConfirm] = (0, import_react9.useState)();
+  const [busy, setBusy] = (0, import_react9.useState)(false);
+  const [failure, setFailure] = (0, import_react9.useState)(false);
+  const { generation, revision } = data;
+  const version = { generation, revision, peakEnd, serial: extra.serial };
+  const key2 = JSON.stringify(version);
+  const rows = [
+    ...(extra.once ?? []).map((grant) => ({ grant, kind: t.onceOption })),
+    ...extra.grants.map((grant) => ({ grant, kind: t.timed }))
+  ].sort((a, b) => a.grant.until - b.grant.until);
+  const time = new Intl.DateTimeFormat(lang, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  async function revoke(grant) {
+    if (busy || !grant && confirm !== key2) return;
+    setBusy(true);
+    setFailure(false);
+    setConfirm(void 0);
+    const ok = await clock.change(grant ? { ...version, sessionId: grant.sessionId, provider: grant.provider, model: grant.model, minutes: 0 } : { ...version, revokeAll: true });
+    setFailure(!ok);
+    setBusy(false);
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { style: { display: "grid", gap: 8, minWidth: 0 }, "aria-label": t.approvals, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
+      t.approvals,
+      " · ",
+      rows.length
+    ] }),
+    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+        data.quota?.remaining === 0 ? t.paused + " · " : "",
+        t.revokeHint
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { style: { listStyle: "none", margin: 0, padding: 0, maxHeight: 260, overflowY: "auto" }, children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
+        "li",
+        {
+          style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid color-mix(in srgb, currentColor 15%, transparent)" },
+          children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { flex: 1, minWidth: 0, overflowWrap: "anywhere" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+                kind,
+                " · ",
+                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+                grant.provider,
+                " · ",
+                grant.model
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { style: { whiteSpace: "normal" }, children: grant.sessionId }) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+              "button",
+              {
+                type: "button",
+                disabled: busy,
+                "aria-label": t.revoke + " · " + grant.sessionId,
+                onClick: () => revoke(grant),
+                children: t.revoke
+              }
+            )
+          ]
+        },
+        grant.sessionId
+      )) }),
+      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }))
+    ] }),
+    failure && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { role: "alert", children: t.changeError })
+  ] });
+}
+
+// src/client/Protection.tsx
+var import_react10 = require("react");
+var import_jsx_runtime5 = require("react/jsx-runtime");
+function Protection({ host, t }) {
+  const form = host.configForms?.get?.("peak-guard");
+  return form ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.unavailable });
+}
+function Control({ form, t }) {
+  const state = (0, import_react10.useSyncExternalStore)((0, import_react10.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
+  const [pending2, setPending] = (0, import_react10.useState)(false);
+  const [error, setError] = (0, import_react10.useState)(false);
+  async function save(value) {
+    setPending(true);
+    setError(false);
+    try {
+      if (state.revision === void 0 || !await form.mutate([{
+        op: "set",
+        path: ["policy"],
+        value: { schema: 1, mode: value ? "enforce" : "observe" }
+      }], state.revision)) setError(true);
+    } catch {
+      setError(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  if (state.status !== "ready" || state.value?.policy?.schema !== 1 || state.revision === void 0) {
+    return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.unavailable });
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { style: { display: "grid", gap: 6, borderTop: "1px solid currentColor", paddingTop: 12 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { style: { display: "flex", gap: 12, justifyContent: "space-between" }, children: [
+      t.protect,
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        "input",
+        {
+          type: "checkbox",
+          checked: state.value.policy.mode === "enforce",
+          disabled: !state.writable || pending2,
+          onChange: (event) => void save(event.target.checked)
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.protectionScope }),
+    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.readOnly }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { role: "alert", children: t.saveError })
+  ] });
+}
+
+// src/client.tsx
+var import_jsx_runtime6 = require("react/jsx-runtime");
+var inject = ["slots", "locale", "configForms"];
+function Panel({ context, clock }) {
+  const host = context.locale;
+  const lang = (0, import_react11.useSyncExternalStore)((0, import_react11.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
+  const prefs = usePreferences();
+  const t = translations[lang];
+  const reading = useReading(clock);
+  const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now());
+  const year = new Date((reading?.time ?? Date.now()) + 8 * 36e5).getUTCFullYear();
+  const label = state === "peak" ? t.end : nextChange !== null && evaluatePeak(nextChange).state === "unknown" ? t.expiry : t.start;
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, style: { padding: "12px 0", lineHeight: 1.6 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t.meta.title }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "group", "aria-label": t.language, style: {
+      boxSizing: "border-box",
+      display: "flex",
+      flexWrap: "wrap",
+      width: "fit-content",
+      maxWidth: "100%",
+      gap: 2,
+      padding: 3,
+      margin: "10px 0 14px",
+      borderRadius: 10,
+      background: "color-mix(in srgb, currentColor 5%, transparent)",
+      border: "1px solid color-mix(in srgb, currentColor 12%, transparent)"
+    }, children: ["auto", ...Object.keys(languages)].map((id) => {
+      const selected2 = (prefs.language ?? "auto") === id;
+      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        "button",
+        {
+          type: "button",
+          lang: id === "auto" ? lang : id === "zh" ? "zh-Hans" : id,
+          "aria-pressed": selected2,
+          onClick: () => setPreference({ language: id === "auto" ? void 0 : id }),
+          style: {
+            cursor: "pointer",
+            border: 0,
+            padding: "4px 10px",
+            borderRadius: 7,
+            fontSize: 13,
+            lineHeight: 1.55,
+            fontFamily: "inherit",
+            whiteSpace: "nowrap",
+            color: "inherit",
+            fontWeight: selected2 ? 600 : 500,
+            background: selected2 ? "color-mix(in srgb, currentColor 14%, transparent)" : "transparent"
+          },
+          children: id === "auto" ? t.auto : languages[id]
+        },
+        id
+      );
+    }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
+      !reading && t.checking + " · ",
+      t[state],
+      reason === "holiday" || reason === "weekend" ? " · " + t[reason] : ""
+    ] }),
+    nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+      label,
+      " · ",
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.meta.description }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.coverage.replace("{years}", calendarYears.join(", ")) }),
+    state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.missing.replace("{year}", String(year + 1)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, maxWidth: 480 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { style: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }, children: [
+        t.mode,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+          "select",
+          {
+            style: { maxWidth: "100%" },
+            value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
+            onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "warn", children: t.warn }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "block", children: t.block }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "off", children: t.off })
+            ]
+          }
+        )
+      ] }),
+      prefs.block && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.scope }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { style: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }, children: [
+        t.lead,
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { style: { maxWidth: "100%" }, disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
+          const lead = leads.find((n) => String(n) === e.target.value);
+          if (lead !== void 0) setPreference({ lead });
+        }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", children: prefs.temporary ? t.temporary : t.local }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Protection, { host: context, t }),
+      reading?.data.exceptions && reading.data.nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        ApprovalList,
+        {
+          clock,
+          data: reading.data,
+          extra: reading.data.exceptions,
+          peakEnd: reading.data.nextChange,
+          t,
+          lang
+        }
+      ),
+      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        QuotaControl,
+        {
+          clock,
+          data: reading.data,
+          quota: reading.data.quota,
+          t
+        },
+        reading.data.generation + ":" + reading.data.quota.next
+      )
+    ] })
+  ] });
+}
+function apply(host) {
+  const { slots, locale } = host;
+  const clock = createClock(host);
+  mountComposer(host, (scope, sessionId) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Warning, { clock, host: scope, sessionId, language: () => language(locale) }));
+  optionalSlot(host, "settings.section.icon", ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("img", { src: icon_default, alt: "", width: size, height: size }));
+  slots.inject("settings.section", () => slots.register({
+    name: "settings.section",
+    id: "peak-guard",
+    order: 40,
+    label: () => translations[language(locale)].meta.title
+  }, () => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Panel, { context: host, clock })));
+}
+;return module.exports}});

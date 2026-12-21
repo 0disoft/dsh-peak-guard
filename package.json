@@ -1,6 +1,6 @@
 {
   "name": "@0disoft/dsh-peak-guard",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Local DeepSeek peak schedule and Chinese holiday calendar for DeepSeek Harness.",
   "type": "module",
   "author": "0disoft",
@@ -10,9 +10,6 @@
   },
   "homepage": "https://github.com/0disoft/dsh-peak-guard",
   "license": "UNLICENSED",
-  "engines": {
-    "dsh": "0.3.0-rc.4"
-  },
   "icon": "./icon.svg",
   "files": [
     "dist/index.js",
@@ -47,8 +44,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "tsc --noEmit",
-    "test": "npm run check && npm run build && node --test test/*.test.mjs",
-    "prepack": "npm run build"
+    "test": "npm run check && npm run build && node --test test/*.test.mjs"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.1",
