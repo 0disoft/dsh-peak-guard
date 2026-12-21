@@ -381,7 +381,7 @@ var import_react2 = require("react");
 var en_default = {
   noLead: "Off",
   protect: "Block peak model calls",
-  protectionScope: "Applies across this Harness profile, independently of composer warnings. Stops new official DeepSeek model calls, including subtasks and automations routed through this profile. In-flight requests continue. Resume tasks manually.",
+  protectionScope: "Blocks new official DeepSeek calls across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -424,7 +424,7 @@ var en_default = {
   deniedBadge: "Calls blocked",
   exception: "Allow this session",
   revoke: "Revoke",
-  consent: "Allow multiple calls at 2× rates for this model in this session only. Child sessions stay blocked. Ends by {time}.",
+  consent: "Allow multiple calls at 2× rates for this model in this session only.\nChild sessions stay blocked.\nEnds by {time}.",
   duration: "Duration",
   period: "{n} min",
   untilEnd: "Until peak ends ({time})",
@@ -434,12 +434,12 @@ var en_default = {
   allowed: "Calls allowed in this session until {time} at 2× rates.",
   allowedBadge: "Allowed · 2×",
   onceOption: "Next model call only",
-  onceConsent: "Allow the next eligible call to this model in this session at 2× rates. An automatic call may use it first. One message may need several calls. A failed dispatch still uses the approval. Expires at {time}.",
+  onceConsent: "Allow the next eligible call to this model in this session at 2× rates.\nAn automatic call may use it first.\nOne message may need several calls.\nA failed dispatch still uses the approval.\nExpires at {time}.",
   onceConfirm: "Allow one call",
   onceAllowed: "Next model call only at 2× rates. Expires at {time}.",
   onceBadge: "1 call · 2×",
   quota: "Shared call limit from next peak",
-  quotaHint: "0 means unlimited. Sessions in this profile share exception calls per Beijing morning or afternoon peak. This counts calls, not tokens or charges.",
+  quotaHint: "0 means unlimited. Sessions share a separate allowance for each Beijing morning and afternoon peak.\nOnly exception calls count. Tokens and charges have no limit here.",
   unlimited: "Unlimited this peak",
   saveQuota: "Save shared limit",
   balance: "{n} of {max} shared calls left",
@@ -450,7 +450,7 @@ var en_default = {
   noApprovals: "No current approvals.",
   timed: "Timed access",
   expiresAt: "Expires at {time}",
-  revokeHint: "Revocation applies across all windows in this profile. In-flight calls continue and spent quota stays spent.",
+  revokeHint: "Revocation applies across all windows in this profile.\nIn-flight calls continue and spent quota stays spent.",
   revokeAll: "Revoke all",
   confirmAll: "Revoke all {n} approvals?",
   language: "Language",
@@ -462,7 +462,7 @@ var en_default = {
 var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  protectionScope: "현재 하네스 프로필 전체에 적용됩니다. 입력창 설정과 별개로, 공식 DeepSeek 경로의 새 모델 호출을 중단합니다. 하위 작업과 자동화도 이 프로필의 호출 경로를 거치면 중단됩니다. 이미 시작된 요청은 계속되며 작업은 직접 재개해야 합니다.",
+  protectionScope: "이 프로필의 공식 DeepSeek 신규 호출을 막습니다. 같은 경로를 쓰는 하위 작업과 자동화에도 적용됩니다.\n입력창 경고와는 별개입니다. 진행 중인 요청은 계속되며 작업은 직접 재개해야 합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -505,7 +505,7 @@ var ko_default = {
   deniedBadge: "호출 차단",
   exception: "이 세션만 허용",
   revoke: "허용 철회",
-  consent: "이 세션의 위 모델에서 여러 번 호출할 수 있으며 매번 2배 요금이 적용됩니다. 하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
+  consent: "이 세션의 위 모델에서 여러 번 호출할 수 있으며 매번 2배 요금이 적용됩니다.\n하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
   duration: "허용 시간",
   period: "{n}분",
   untilEnd: "피크 종료까지 ({time})",
@@ -515,12 +515,12 @@ var ko_default = {
   allowed: "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
   allowedBadge: "허용 중 · 2×",
   onceOption: "다음 모델 호출 1건",
-  onceConsent: "이 세션에서 위 모델의 다음 호출 1건에 2배 요금이 적용됩니다. 자동 호출이 먼저 사용할 수 있으며, 메시지 하나에 여러 호출이 필요할 수 있습니다. 호출을 넘긴 뒤 실패해도 다시 허용되지 않습니다. 미사용 시 {time}에 만료됩니다.",
+  onceConsent: "이 세션에서 위 모델의 다음 호출 1건에 2배 요금이 적용됩니다.\n자동 호출이 먼저 사용할 수 있으며, 메시지 하나에 여러 호출이 필요할 수 있습니다.\n호출을 넘긴 뒤 실패해도 다시 허용되지 않습니다.\n미사용 시 {time}에 만료됩니다.",
   onceConfirm: "1건만 허용",
   onceAllowed: "{time}까지 다음 모델 호출 1건만 허용됩니다. 요금은 2배입니다.",
   onceBadge: "1건 대기 · 2×",
   quota: "다음 피크부터 적용할 공동 호출 한도",
-  quotaHint: "0은 무제한입니다. 같은 프로필의 모든 세션이 오전·오후 피크마다 예외 호출 수를 나눠 씁니다. 토큰 수나 청구 금액을 제한하지 않습니다.",
+  quotaHint: "0은 무제한입니다. 같은 프로필의 모든 세션이 베이징 기준 오전·오후 피크마다 한도를 나눠 씁니다.\n예외 호출만 셉니다. 토큰 수나 청구 금액은 제한하지 않습니다.",
   unlimited: "이번 피크는 무제한",
   saveQuota: "공동 한도 저장",
   balance: "공동 {max}건 중 {n}건 남음",
@@ -531,7 +531,7 @@ var ko_default = {
   noApprovals: "현재 등록된 예외가 없습니다.",
   timed: "시간제 허용",
   expiresAt: "{time} 만료",
-  revokeHint: "철회하면 이 프로필의 모든 창에 적용됩니다. 진행 중인 호출은 계속되며 이미 사용한 한도는 복구되지 않습니다.",
+  revokeHint: "철회하면 이 프로필의 모든 창에 적용됩니다.\n진행 중인 호출은 계속되며 이미 사용한 한도는 복구되지 않습니다.",
   revokeAll: "전체 철회",
   confirmAll: "예외 {n}건을 모두 철회할까요?",
   language: "언어",
@@ -543,7 +543,7 @@ var ko_default = {
 var zh_default = {
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
-  protectionScope: "对当前 Harness 配置中的所有会话生效，独立于输入框提醒。阻止新的 DeepSeek 官方模型调用，包括通过本配置发起的子任务和自动化。已发出的请求继续执行，任务需手动恢复。",
+  protectionScope: "拦截此配置下发往 DeepSeek 官方服务的新调用，包括经此配置执行的子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -586,7 +586,7 @@ var zh_default = {
   deniedBadge: "已阻止调用",
   exception: "仅允许此会话",
   revoke: "撤销",
-  consent: "仅允许此会话中的上述模型多次调用，每次按双倍费率计费。子会话仍受保护，最迟于 {time} 结束。",
+  consent: "仅允许此会话中的上述模型多次调用，每次按双倍费率计费。\n子会话仍受保护，最迟于 {time} 结束。",
   duration: "允许时长",
   period: "{n} 分钟",
   untilEnd: "至高峰结束（{time}）",
@@ -596,12 +596,12 @@ var zh_default = {
   allowed: "此会话允许调用至 {time}，费率为双倍。",
   allowedBadge: "已允许 · 2×",
   onceOption: "仅下一次模型调用",
-  onceConsent: "仅允许此会话中上述模型的下一次符合条件的调用，按双倍费率计费。自动调用可能先使用许可，一条消息可能需要多次调用。发出后即使失败也消耗许可。未使用时于 {time} 到期。",
+  onceConsent: "仅允许此会话中上述模型的下一次符合条件的调用，按双倍费率计费。\n自动调用可能先使用许可，一条消息可能需要多次调用。\n发出后即使失败也消耗许可。\n未使用时于 {time} 到期。",
   onceConfirm: "仅允许一次",
   onceAllowed: "仅允许下一次模型调用，费率为双倍。许可于 {time} 到期。",
   onceBadge: "剩余一次 · 2×",
   quota: "下次高峰起的共享调用上限",
-  quotaHint: "0 表示不限。此配置下的所有会话共享例外调用次数，北京时间上午和下午分别计算。不限制令牌数或费用。",
+  quotaHint: "0 表示不限次数。此配置下的会话共享上限，北京时间上午和下午的高峰分别计数。\n仅统计例外放行的调用次数，不限制令牌数或费用。",
   unlimited: "本次高峰不限次数",
   saveQuota: "保存共享上限",
   balance: "共享剩余 {n}/{max} 次",
@@ -612,7 +612,7 @@ var zh_default = {
   noApprovals: "当前没有许可。",
   timed: "限时许可",
   expiresAt: "{time} 到期",
-  revokeHint: "撤销对本配置的所有窗口生效。进行中的调用会继续，已用额度不会返还。",
+  revokeHint: "撤销对本配置的所有窗口生效。\n进行中的调用会继续，已用额度不会返还。",
   revokeAll: "全部撤销",
   confirmAll: "撤销全部 {n} 项许可？",
   language: "语言",
@@ -624,7 +624,7 @@ var zh_default = {
 var hi_default = {
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
-  protectionScope: "यह सेटिंग पूरे Harness प्रोफ़ाइल पर लागू होती है और चैट की चेतावनियों से अलग है। यह इस प्रोफ़ाइल से होने वाली नई आधिकारिक DeepSeek कॉल रोकती है, जिनमें उपकार्यों और ऑटोमेशन की कॉल भी शामिल हैं। जारी अनुरोध चलते रहेंगे। काम फिर से शुरू करने के लिए आपको खुद कार्रवाई करनी होगी।",
+  protectionScope: "इस प्रोफ़ाइल से होने वाली नई आधिकारिक DeepSeek कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -667,7 +667,7 @@ var hi_default = {
   deniedBadge: "कॉल बंद",
   exception: "इस सत्र को अनुमति दें",
   revoke: "अनुमति वापस लें",
-  consent: "सिर्फ़ इस सत्र में इस मॉडल को दोगुनी दर पर कई कॉल की अनुमति दें। उप-सत्रों में कॉल बंद रहेंगी। अनुमति अधिकतम {time} बजे तक रहेगी।",
+  consent: "सिर्फ़ इस सत्र में इस मॉडल को दोगुनी दर पर कई कॉल की अनुमति दें।\nउप-सत्रों में कॉल बंद रहेंगी।\nअनुमति अधिकतम {time} बजे तक रहेगी।",
   duration: "अवधि",
   period: "{n} मिनट",
   untilEnd: "पीक समय समाप्त होने तक ({time})",
@@ -677,12 +677,12 @@ var hi_default = {
   allowed: "इस सत्र में {time} बजे तक दोगुनी दर पर कॉल की अनुमति है।",
   allowedBadge: "अनुमति है · 2×",
   onceOption: "केवल अगली मॉडल कॉल",
-  onceConsent: "इस सत्र में इस मॉडल की अगली पात्र कॉल को दोगुनी दर पर अनुमति दें। कोई स्वचालित कॉल पहले इस अनुमति का उपयोग कर सकती है। एक संदेश के लिए कई कॉल लग सकती हैं। अनुरोध भेजने के बाद कॉल विफल होने पर भी अनुमति खर्च हो जाती है। अनुमति {time} बजे समाप्त होगी।",
+  onceConsent: "इस सत्र में इस मॉडल की अगली पात्र कॉल को दोगुनी दर पर अनुमति दें।\nकोई स्वचालित कॉल पहले इस अनुमति का उपयोग कर सकती है।\nएक संदेश के लिए कई कॉल लग सकती हैं।\nअनुरोध भेजने के बाद कॉल विफल होने पर भी अनुमति खर्च हो जाती है।\nअनुमति {time} बजे समाप्त होगी।",
   onceConfirm: "एक कॉल की अनुमति दें",
   onceAllowed: "दोगुनी दर पर केवल अगली मॉडल कॉल की अनुमति है। अनुमति {time} बजे समाप्त होगी।",
   onceBadge: "1 कॉल · 2×",
   quota: "अगले पीक समय से साझा कॉल सीमा",
-  quotaHint: "0 का अर्थ है कोई सीमा नहीं। इस प्रोफ़ाइल के सभी सत्र अनुमत कॉल की सीमा साझा करते हैं। बीजिंग के समय के अनुसार सुबह और दोपहर की सीमाएँ अलग हैं। केवल कॉल गिनी जाती हैं, टोकन या शुल्क नहीं।",
+  quotaHint: "0 का अर्थ है कोई सीमा नहीं। प्रोफ़ाइल के सभी सत्र सीमा साझा करते हैं। बीजिंग की सुबह और दोपहर की पीक अलग गिनी जाती हैं।\nकेवल अनुमति से हुई कॉल गिनी जाती हैं। टोकन या शुल्क पर कोई सीमा नहीं लगती।",
   unlimited: "इस पीक समय में कोई सीमा नहीं है",
   saveQuota: "साझा सीमा सहेजें",
   balance: "साझा सीमा · {max} में से {n} कॉल शेष",
@@ -693,7 +693,7 @@ var hi_default = {
   noApprovals: "अभी कोई अनुमति नहीं है।",
   timed: "सीमित समय की अनुमति",
   expiresAt: "{time} बजे समाप्त",
-  revokeHint: "अनुमति वापस लेने का असर इस प्रोफ़ाइल की सभी विंडो पर होगा। जारी कॉल चलती रहेंगी और इस्तेमाल किया गया कोटा वापस नहीं मिलेगा।",
+  revokeHint: "अनुमति वापस लेने का असर इस प्रोफ़ाइल की सभी विंडो पर होगा।\nजारी कॉल चलती रहेंगी और इस्तेमाल किया गया कोटा वापस नहीं मिलेगा।",
   revokeAll: "सभी वापस लें",
   confirmAll: "क्या सभी {n} अनुमतियाँ वापस लें?",
   language: "भाषा",
@@ -705,7 +705,7 @@ var hi_default = {
 var es_default = {
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
-  protectionScope: "Se aplica a todo este perfil de Harness, independientemente de los avisos del chat. Bloquea las nuevas llamadas oficiales a DeepSeek, incluidas las de subtareas y automatizaciones del perfil. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  protectionScope: "Bloquea las nuevas llamadas oficiales a DeepSeek de este perfil, incluidas las de subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -748,7 +748,7 @@ var es_default = {
   deniedBadge: "Llamadas bloqueadas",
   exception: "Permitir esta sesión",
   revoke: "Revocar",
-  consent: "Permite varias llamadas a este modelo al doble de la tarifa solo en esta sesión. Las sesiones secundarias siguen bloqueadas. El permiso vence como máximo a las {time}.",
+  consent: "Permite varias llamadas a este modelo al doble de la tarifa solo en esta sesión.\nLas sesiones secundarias siguen bloqueadas.\nEl permiso vence como máximo a las {time}.",
   duration: "Duración",
   period: "{n} min",
   untilEnd: "Hasta el fin de la hora punta ({time})",
@@ -758,12 +758,12 @@ var es_default = {
   allowed: "Se permiten llamadas en esta sesión al doble de la tarifa hasta las {time}.",
   allowedBadge: "Permitido · 2×",
   onceOption: "Solo la próxima llamada al modelo",
-  onceConsent: "Permite la siguiente llamada válida a este modelo en esta sesión al doble de la tarifa. Una llamada automática podría usar el permiso primero. Un mensaje puede requerir varias llamadas. El permiso se consume al enviar la solicitud, aunque falle. Vence a las {time}.",
+  onceConsent: "Permite la siguiente llamada válida a este modelo en esta sesión al doble de la tarifa.\nUna llamada automática podría usar el permiso primero.\nUn mensaje puede requerir varias llamadas.\nEl permiso se consume al enviar la solicitud, aunque falle.\nVence a las {time}.",
   onceConfirm: "Permitir una llamada",
   onceAllowed: "Solo se permite la próxima llamada al doble de la tarifa. El permiso vence a las {time}.",
   onceBadge: "1 llamada · 2×",
   quota: "Límite compartido desde la próxima hora punta",
-  quotaHint: "0 significa sin límite. Las sesiones del perfil comparten un cupo de llamadas excepcionales por cada periodo punta de la mañana o la tarde de Pekín. Se cuentan llamadas, no tokens ni importes.",
+  quotaHint: "0 significa sin límite. Las sesiones del perfil comparten un cupo por franja punta de la mañana y la tarde de Pekín.\nSolo se cuentan las llamadas autorizadas por excepción. No se limitan los tokens ni el gasto.",
   unlimited: "Sin límite en esta hora punta",
   saveQuota: "Guardar límite compartido",
   balance: "Cupo compartido · {n} de {max} disponibles",
@@ -774,7 +774,7 @@ var es_default = {
   noApprovals: "No hay permisos vigentes.",
   timed: "Acceso temporal",
   expiresAt: "Vence a las {time}",
-  revokeHint: "La revocación afecta a todas las ventanas del perfil. Las llamadas en curso continúan y no se devuelve el cupo consumido.",
+  revokeHint: "La revocación afecta a todas las ventanas del perfil.\nLas llamadas en curso continúan y no se devuelve el cupo consumido.",
   revokeAll: "Revocar todos",
   confirmAll: "¿Revocar los {n} permisos?",
   language: "Idioma",
@@ -786,7 +786,7 @@ var es_default = {
 var fr_default = {
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
-  protectionScope: "Ce réglage s’applique à tout le profil Harness, indépendamment des alertes du chat. Il bloque les nouveaux appels officiels à DeepSeek, y compris ceux des sous-tâches et des automatisations de ce profil. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  protectionScope: "Bloque les nouveaux appels officiels à DeepSeek de ce profil, y compris ceux des sous-tâches et des automatisations.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -829,7 +829,7 @@ var fr_default = {
   deniedBadge: "Appels bloqués",
   exception: "Autoriser cette session",
   revoke: "Révoquer",
-  consent: "Autorisez plusieurs appels à ce modèle au double du tarif pour cette session uniquement. Les sessions enfants restent bloquées. L’autorisation expire au plus tard à {time}.",
+  consent: "Autorisez plusieurs appels à ce modèle au double du tarif pour cette session uniquement.\nLes sessions enfants restent bloquées.\nL’autorisation expire au plus tard à {time}.",
   duration: "Durée",
   period: "{n} min",
   untilEnd: "Jusqu’à la fin des heures pleines ({time})",
@@ -839,12 +839,12 @@ var fr_default = {
   allowed: "Appels autorisés dans cette session au double du tarif jusqu’à {time}.",
   allowedBadge: "Autorisé · 2×",
   onceOption: "Prochain appel au modèle uniquement",
-  onceConsent: "Autorisez le prochain appel admissible à ce modèle dans cette session au double du tarif. Un appel automatique peut utiliser l’autorisation en premier. Un message peut nécessiter plusieurs appels. L’autorisation est consommée dès l’envoi, même en cas d’échec. Elle expire à {time}.",
+  onceConsent: "Autorisez le prochain appel admissible à ce modèle dans cette session au double du tarif.\nUn appel automatique peut utiliser l’autorisation en premier.\nUn message peut nécessiter plusieurs appels.\nL’autorisation est consommée dès l’envoi, même en cas d’échec.\nElle expire à {time}.",
   onceConfirm: "Autoriser un appel",
   onceAllowed: "Seul le prochain appel est autorisé au double du tarif. L’autorisation expire à {time}.",
   onceBadge: "1 appel · 2×",
   quota: "Plafond partagé dès la prochaine période de pointe",
-  quotaHint: "0 signifie illimité. Les sessions de ce profil partagent un quota d’appels dérogatoires par période de pointe du matin ou de l’après-midi, heure de Pékin. Seuls les appels sont comptés, indépendamment des jetons et des frais.",
+  quotaHint: "0 signifie illimité. Les sessions du profil partagent un plafond par période de pointe, matin et après-midi à Pékin.\nSeuls les appels dérogatoires sont comptés. Aucun plafond ne s’applique aux jetons ou aux frais.",
   unlimited: "Aucun plafond pour cette période",
   saveQuota: "Enregistrer le plafond",
   balance: "Quota partagé restant · {n} sur {max}",
@@ -855,7 +855,7 @@ var fr_default = {
   noApprovals: "Aucune autorisation en cours.",
   timed: "Accès temporaire",
   expiresAt: "Expire à {time}",
-  revokeHint: "La révocation s’applique à toutes les fenêtres de ce profil. Les appels en cours continuent et le quota utilisé reste consommé.",
+  revokeHint: "La révocation s’applique à toutes les fenêtres de ce profil.\nLes appels en cours continuent et le quota utilisé reste consommé.",
   revokeAll: "Tout révoquer",
   confirmAll: "Révoquer les {n} autorisations ?",
   language: "Langue",
@@ -959,6 +959,9 @@ function setPreference(change) {
 }
 var preferences = () => current;
 var usePreferences = () => (0, import_react2.useSyncExternalStore)(subscribePreferences, preferences, preferences);
+
+// src/client/settings.css
+var settings_default = '.peak-settings {\n  --peak-wash: color-mix(in srgb, currentColor 6%, transparent);\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 1.65em;\n  max-width: 68ch;\n  padding-block: 12px;\n  line-height: 1.6;\n  text-align: start;\n  overflow-wrap: anywhere;\n  font-variant-numeric: tabular-nums;\n}\n.peak-settings :is(h3, p, ul) { margin: 0; }\n.peak-settings :is(h3, strong, label) { font-size: inherit; font-weight: 650; }\n.peak-settings .peak-languages {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0 1em;\n  margin-top: .35em;\n}\n.peak-settings :is(button, select, input[type="number"]) {\n  box-sizing: border-box;\n  max-width: 100%;\n  min-width: 0;\n  padding: .3em .65em;\n  border: 0;\n  box-shadow: none;\n  background: var(--peak-wash);\n  color: inherit;\n  font: inherit;\n  font-weight: 500;\n  justify-self: start;\n}\n.peak-settings :is(button, select, input[type="checkbox"]):enabled { cursor: pointer; }\n.peak-settings :disabled { opacity: .6; }\n.peak-settings input[type="number"] { width: 7em; }\n.peak-settings .peak-languages button {\n  background: transparent;\n  padding-inline: 0;\n  font-size: .94em;\n  opacity: .76;\n}\n.peak-settings .peak-languages [aria-pressed="true"],\n.peak-settings button:enabled:hover {\n  opacity: 1;\n  text-decoration: underline;\n  text-underline-offset: .3em;\n}\n.peak-settings .peak-languages [aria-pressed="true"] { font-weight: 700; }\n.peak-settings .peak-group, .peak-settings .peak-exceptions {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: .35em;\n}\n.peak-settings .peak-exceptions { gap: 1.5em; }\n.peak-settings .peak-rate {\n  background: color-mix(in srgb, currentColor 4%, transparent);\n  padding-block: .65em;\n  gap: .12em;\n}\n.peak-settings :is(label, li) {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: .4em 1em;\n  flex-wrap: wrap;\n}\n.peak-settings label:not(:first-child) { margin-top: .65em; }\n.peak-settings small {\n  display: block;\n  max-width: 68ch;\n  font-size: .94em;\n  line-height: 1.65;\n  white-space: pre-line;\n  color: color-mix(in srgb, currentColor 82%, transparent);\n}\n.peak-settings .peak-rate small, .peak-settings li small {\n  color: color-mix(in srgb, currentColor 72%, transparent);\n}\n.peak-settings [role="alert"], .peak-settings p[role="status"] {\n  color: inherit;\n  font-weight: 650;\n}\n.peak-settings ul { padding: 0; list-style: none; }\n.peak-settings li { padding-block: .6em; }\n.peak-settings li > div { flex: 1 1 20ch; min-width: 0; }\n.peak-settings code { white-space: normal; background: none; padding: 0; }\n';
 
 // icon.svg
 var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">%0A  <rect width="64" height="64" rx="15" fill="%23211d29"/>%0A  <path d="M32 7 53 15v14c0 13-9 23-21 28C20 52 11 42 11 29V15Z" fill="%23fe766b"/>%0A  <circle cx="32" cy="30" r="15" fill="%23291f2e"/>%0A  <path d="M32 20v10l7 4" fill="none" stroke="%23fff4e6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>%0A</svg>%0A';
@@ -1159,7 +1162,7 @@ function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
 }
 
 // src/client/composer.css
-var composer_default = '[data-composer-card]:has([data-peak-guard="locked"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);\n}\n[data-peak-guard="locked"] {\n  background: color-mix(in srgb, #df4343 24%, transparent);\n  font-weight: 600;\n}\n[data-composer-card]:has([data-peak-guard="advance"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);\n}\n[data-peak-guard="advance"] {\n  background: color-mix(in srgb, #eca32c 20%, transparent);\n}\n[data-composer-card]:has([data-peak-guard="official"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);\n}\n[data-peak-guard] {\n  display: inline-flex;\n  align-items: center;\n  gap: .4em;\n  white-space: nowrap;\n  font-size: 12px;\n  line-height: 1.6;\n  font-variant-numeric: tabular-nums;\n  padding: 0 .55em;\n  border-radius: 1em;\n  background: color-mix(in srgb, currentColor 7%, transparent);\n}\n[data-peak-guard="official"] {\n  background: color-mix(in srgb, #ee5555 18%, transparent);\n}\n@media (max-width: 700px) {\n  [data-peak-guard] span { display: none; }\n}\n.peak-exception button, .peak-exception select {\n  cursor: pointer;\n  font-size: 12px;\n  padding: .25em .65em;\n  border-radius: .65em;\n  background: color-mix(in srgb, currentColor 10%, transparent);\n  white-space: nowrap;\n}\n.peak-exception dialog {\n  margin: auto;\n  padding: 22px;\n  width: min(380px, 90vw);\n  border-radius: 18px;\n  background: var(--dsw-specific-input-major, Canvas);\n  color: inherit;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  font-size: 14px;\n}\n.peak-exception dialog::backdrop { background: #0007; }\n.peak-exception p { margin: .8em 0; }\n.peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }\n.peak-exception footer button:last-child { background: #b83236; color: white; }\n.peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }\n';
+var composer_default = '[data-composer-card]:has([data-peak-guard="locked"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);\n}\n[data-composer-card]:has([data-peak-guard="advance"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);\n}\n[data-composer-card]:has([data-peak-guard="official"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);\n}\n[data-peak-guard] {\n  display: inline-flex;\n  align-items: center;\n  gap: 0 .4em;\n  white-space: normal;\n  flex-wrap: wrap;\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-size: 12px;\n  line-height: 1.6;\n  font-variant-numeric: tabular-nums;\n  font-weight: 600;\n}\n[data-peak-guard] span { font-weight: 400; }\n.peak-exception button, .peak-exception select {\n  cursor: pointer;\n  font-size: 12px;\n  padding: .25em .65em;\n  border: 0;\n  color: inherit;\n  background: color-mix(in srgb, currentColor 8%, transparent);\n  line-height: 1.6;\n  white-space: normal;\n}\n.peak-exception dialog {\n  margin: auto;\n  padding: 22px;\n  box-sizing: border-box;\n  width: min(62ch, 92vw);\n  border: 0;\n  box-shadow: none;\n  line-height: 1.65;\n  text-align: start;\n  background: var(--dsw-specific-input-major, Canvas);\n  color: inherit;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  font-size: 14px;\n}\n.peak-exception dialog::backdrop { background: #0007; }\n.peak-exception p { margin: .4em 0 1em; white-space: pre-line; }\n.peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }\n.peak-exception footer button:last-child { background: #b83236; color: white; }\n.peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }\n';
 
 // src/client/harness.ts
 var import_react6 = require("react");
@@ -1311,13 +1314,12 @@ function QuotaControl({ clock, data, quota, t }) {
     setBusy(false);
   }
   if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { role: "alert", children: t.quotaError });
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { style: { display: "grid", gap: 6 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { style: { display: "flex", gap: 12, justifyContent: "space-between" }, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
       t.quota,
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
         "input",
         {
-          style: { width: "7em" },
           type: "number",
           min: "0",
           step: "1",
@@ -1358,7 +1360,7 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
     setFailure(!ok);
     setBusy(false);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { style: { display: "grid", gap: 8, minWidth: 0 }, "aria-label": t.approvals, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
     /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
       t.approvals,
       " · ",
@@ -1369,38 +1371,31 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
         data.quota?.remaining === 0 ? t.paused + " · " : "",
         t.revokeHint
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { style: { listStyle: "none", margin: 0, padding: 0, maxHeight: 260, overflowY: "auto" }, children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
-        "li",
-        {
-          style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid color-mix(in srgb, currentColor 15%, transparent)" },
-          children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { flex: 1, minWidth: 0, overflowWrap: "anywhere" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-                kind,
-                " · ",
-                /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
-                grant.provider,
-                " · ",
-                grant.model
-              ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { style: { whiteSpace: "normal" }, children: grant.sessionId }) })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-              "button",
-              {
-                type: "button",
-                disabled: busy,
-                "aria-label": t.revoke + " · " + grant.sessionId,
-                onClick: () => revoke(grant),
-                children: t.revoke
-              }
-            )
-          ]
-        },
-        grant.sessionId
-      )) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
+            kind,
+            " · ",
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+            grant.provider,
+            " · ",
+            grant.model
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { children: grant.sessionId }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          "button",
+          {
+            type: "button",
+            disabled: busy,
+            "aria-label": t.revoke + " · " + grant.sessionId,
+            onClick: () => revoke(grant),
+            children: t.revoke
+          }
+        )
+      ] }, grant.sessionId)) }),
       data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
@@ -1440,8 +1435,8 @@ function Control({ form, t }) {
   if (state.status !== "ready" || state.value?.policy?.schema !== 1 || state.revision === void 0) {
     return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.unavailable });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { style: { display: "grid", gap: 6, borderTop: "1px solid currentColor", paddingTop: 12 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { style: { display: "flex", gap: 12, justifyContent: "space-between" }, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { children: [
       t.protect,
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "input",
@@ -1471,67 +1466,47 @@ function Panel({ context, clock }) {
   const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now());
   const year = new Date((reading?.time ?? Date.now()) + 8 * 36e5).getUTCFullYear();
   const label = state === "peak" ? t.end : nextChange !== null && evaluatePeak(nextChange).state === "unknown" ? t.expiry : t.start;
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, style: { padding: "12px 0", lineHeight: 1.6 }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t.meta.title }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "group", "aria-label": t.language, style: {
-      boxSizing: "border-box",
-      display: "flex",
-      flexWrap: "wrap",
-      width: "fit-content",
-      maxWidth: "100%",
-      gap: 2,
-      padding: 3,
-      margin: "10px 0 14px",
-      borderRadius: 10,
-      background: "color-mix(in srgb, currentColor 5%, transparent)",
-      border: "1px solid color-mix(in srgb, currentColor 12%, transparent)"
-    }, children: ["auto", ...Object.keys(languages)].map((id) => {
-      const selected2 = (prefs.language ?? "auto") === id;
-      return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-        "button",
-        {
-          type: "button",
-          lang: id === "auto" ? lang : id === "zh" ? "zh-Hans" : id,
-          "aria-pressed": selected2,
-          onClick: () => setPreference({ language: id === "auto" ? void 0 : id }),
-          style: {
-            cursor: "pointer",
-            border: 0,
-            padding: "4px 10px",
-            borderRadius: 7,
-            fontSize: 13,
-            lineHeight: 1.55,
-            fontFamily: "inherit",
-            whiteSpace: "nowrap",
-            color: "inherit",
-            fontWeight: selected2 ? 600 : 500,
-            background: selected2 ? "color-mix(in srgb, currentColor 14%, transparent)" : "transparent"
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, className: "peak-settings", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: settings_default }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t.meta.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
+        const selected2 = (prefs.language ?? "auto") === id;
+        return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          "button",
+          {
+            type: "button",
+            lang: id === "auto" ? lang : id === "zh" ? "zh-Hans" : id,
+            "aria-pressed": selected2,
+            onClick: () => setPreference({ language: id === "auto" ? void 0 : id }),
+            children: id === "auto" ? t.auto : languages[id]
           },
-          children: id === "auto" ? t.auto : languages[id]
-        },
-        id
-      );
-    }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
-      !reading && t.checking + " · ",
-      t[state],
-      reason === "holiday" || reason === "weekend" ? " · " + t[reason] : ""
+          id
+        );
+      }) })
     ] }),
-    nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-      label,
-      " · ",
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group peak-rate", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
+        !reading && t.checking + " · ",
+        t[state],
+        reason === "holiday" || reason === "weekend" ? " · " + t[reason] : ""
+      ] }),
+      nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
+        label,
+        " · ",
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.meta.description }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.coverage.replace("{years}", calendarYears.join(", ")) }),
+      state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.missing.replace("{year}", String(year + 1)) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.meta.description }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.coverage.replace("{years}", calendarYears.join(", ")) }),
-    state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.missing.replace("{year}", String(year + 1)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, maxWidth: 480 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { style: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Protection, { host: context, t }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { children: [
         t.mode,
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
           "select",
           {
-            style: { maxWidth: "100%" },
             value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
             onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
             children: [
@@ -1542,17 +1517,28 @@ function Panel({ context, clock }) {
           }
         )
       ] }),
-      prefs.block && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.scope }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { style: { display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.scope }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { children: [
         t.lead,
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { style: { maxWidth: "100%" }, disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
           const lead = leads.find((n) => String(n) === e.target.value);
           if (lead !== void 0) setPreference({ lead });
         }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", children: prefs.temporary ? t.temporary : t.local }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Protection, { host: context, t }),
-      reading?.data.exceptions && reading.data.nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", children: prefs.temporary ? t.temporary : t.local })
+    ] }),
+    (reading?.data.quota || reading?.data.exceptions) && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-exceptions", children: [
+      reading.data.quota && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        QuotaControl,
+        {
+          clock,
+          data: reading.data,
+          quota: reading.data.quota,
+          t
+        },
+        reading.data.generation + ":" + reading.data.quota.next
+      ),
+      reading.data.exceptions && reading.data.nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
         ApprovalList,
         {
           clock,
@@ -1562,16 +1548,6 @@ function Panel({ context, clock }) {
           t,
           lang
         }
-      ),
-      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-        QuotaControl,
-        {
-          clock,
-          data: reading.data,
-          quota: reading.data.quota,
-          t
-        },
-        reading.data.generation + ":" + reading.data.quota.next
       )
     ] })
   ] });

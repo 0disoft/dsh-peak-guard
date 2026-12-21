@@ -3,6 +3,7 @@ import { createClock, useReading, type Clock } from './client/clock.ts'
 import { leads, setPreference, usePreferences } from './client/settings.ts'
 import { calendarYears, evaluatePeak, formatLocal } from './shared/pricing.ts'
 import { languages, translations, type Language } from './shared/language.ts'
+import settingsCss from './client/settings.css'
 import iconUrl from '../icon.svg'
 
 import { Warning } from './client/Warning.tsx'
@@ -23,44 +24,41 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const year = new Date((reading?.time ?? Date.now()) + 8 * 3600000).getUTCFullYear()
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
-  return <section lang={lang} style={{ padding: '12px 0', lineHeight: 1.6 }}>
-    <h3>{t.meta.title}</h3>
-    <div role="group" aria-label={t.language} style={{
-      boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap', width: 'fit-content', maxWidth: '100%', gap: 2,
-      padding: 3, margin: '10px 0 14px', borderRadius: 10,
-      background: 'color-mix(in srgb, currentColor 5%, transparent)',
-      border: '1px solid color-mix(in srgb, currentColor 12%, transparent)',
-    }}>
-      {(['auto', ...Object.keys(languages)] as (Language | 'auto')[]).map(id => {
-        const selected = (prefs.language ?? 'auto') === id
-        return <button key={id} type="button" lang={id === 'auto' ? lang : id === 'zh' ? 'zh-Hans' : id}
-          aria-pressed={selected} onClick={() => setPreference({ language: id === 'auto' ? undefined : id })}
-          style={{
-            cursor: 'pointer', border: 0, padding: '4px 10px', borderRadius: 7, fontSize: 13,
-            lineHeight: 1.55, fontFamily: 'inherit', whiteSpace: 'nowrap',
-            color: 'inherit', fontWeight: selected ? 600 : 500,
-            background: selected ? 'color-mix(in srgb, currentColor 14%, transparent)' : 'transparent',
-          }}>{id === 'auto' ? t.auto : languages[id]}</button>
-      })}
+  return <section lang={lang} className="peak-settings">
+    <style>{settingsCss}</style>
+    <header>
+      <h3>{t.meta.title}</h3>
+      <div role="group" aria-label={t.language} className="peak-languages">
+        {(['auto', ...Object.keys(languages)] as (Language | 'auto')[]).map(id => {
+          const selected = (prefs.language ?? 'auto') === id
+          return <button key={id} type="button" lang={id === 'auto' ? lang : id === 'zh' ? 'zh-Hans' : id}
+            aria-pressed={selected} onClick={() => setPreference({ language: id === 'auto' ? undefined : id })}>
+            {id === 'auto' ? t.auto : languages[id]}
+          </button>
+        })}
+      </div>
+    </header>
+    <div className="peak-group peak-rate">
+      <strong aria-live="polite">{!reading && t.checking + " · "}{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
+      {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
+      <small>{t.meta.description}</small>
+      <small>{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
+      {state === 'unknown' ? <p role="status">{t.expired}</p>
+        : !calendarYears.includes(year + 1) && <p role="status">{t.missing.replace('{year}', String(year + 1))}</p>}
     </div>
-    <strong aria-live="polite">{!reading && t.checking + " · "}{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
-    {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
-    <p>{t.meta.description}</p>
-    <p>{t.coverage.replace('{years}', calendarYears.join(', '))}</p>
-    {state === 'unknown' ? <p role="status">{t.expired}</p>
-      : !calendarYears.includes(year + 1) && <p role="status">{t.missing.replace('{year}', String(year + 1))}</p>}
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, maxWidth: 480 }}>
-      <label style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+    <Protection host={context} t={t} />
+    <div className="peak-group">
+      <label>
         {t.mode}
-        <select style={{ maxWidth: '100%' }} value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
+        <select value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
           onChange={e => setPreference({ enabled: e.target.value !== 'off', block: e.target.value === 'block' })}>
           <option value="warn">{t.warn}</option><option value="block">{t.block}</option><option value="off">{t.off}</option>
         </select>
       </label>
-      {prefs.block && <small>{t.scope}</small>}
-      <label style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 }}>
+      <small>{t.scope}</small>
+      <label>
         {t.lead}
-        <select style={{ maxWidth: '100%' }} disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
+        <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
           const lead = leads.find(n => String(n) === e.target.value)
           if (lead !== undefined) setPreference({ lead })
         }}>
@@ -68,13 +66,14 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
         </select>
       </label>
       <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
-      <Protection host={context} t={t} />
-      {reading?.data.exceptions && reading.data.nextChange !== null &&
+    </div>
+    {(reading?.data.quota || reading?.data.exceptions) && <div className="peak-exceptions">
+      {reading.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
+        clock={clock} data={reading.data} quota={reading.data.quota} t={t} />}
+      {reading.data.exceptions && reading.data.nextChange !== null &&
         <ApprovalList clock={clock} data={reading.data} extra={reading.data.exceptions}
           peakEnd={reading.data.nextChange} t={t} lang={lang} />}
-      {reading?.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
-        clock={clock} data={reading.data} quota={reading.data.quota} t={t} />}
-    </div>
+    </div>}
   </section>
 }
 

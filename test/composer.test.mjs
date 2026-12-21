@@ -446,6 +446,31 @@ test('a host that copies block objects gets warnings only and no orphaned cells'
   f.dispose()
 })
 
+test('rates and profile rules precede local controls with exception limits visible in every language', async () => {
+  const form = store({ status: 'ready', writable: true, revision: 1, value: { policy: { schema: 1, mode: 'enforce' } } })
+  const f = await fixture('en', 0, null, false, false, [], form)
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    await f.response({
+      quota: { serial: 1, limit: 3, remaining: 2, next: 4 },
+      exceptions: { version: 1, serial: 1, grants: [], once: [] },
+    })
+    for (const [index, lang] of ['ko', 'en', 'zh', 'hi', 'es', 'fr'].entries()) {
+      act(() => localeButtons(panel)[index + 1].props.onClick())
+      const t = require('../locale/' + lang + '.json')
+      const content = panel.content()
+      assert.doesNotMatch(content, /"type":"details"/)
+      let previous = -1
+      for (const text of [t.peak, t.protect, t.protectionScope, t.mode, t.scope, t.lead, t.quota, t.quotaHint, t.approvals]) {
+        const pos = content.indexOf(JSON.stringify(text))
+        assert.ok(pos > previous, lang + ' missing or out of order: ' + text)
+        previous = pos
+      }
+    }
+  } finally { panel.close(); f.dispose() }
+})
+
 test('host switch uses accepted profile state, independent of local choices', async () => {
   const initial = { status: 'ready', writable: true, revision: 1, value: { policy: { schema: 1, mode: 'observe' } } }
   const source = store(initial)

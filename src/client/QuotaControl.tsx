@@ -18,10 +18,10 @@ export function QuotaControl({ clock, data, quota, t }: {
     setBusy(false)
   }
   if (quota.unavailable) return <small role="alert">{t.quotaError}</small>
-  return <div style={{ display: 'grid', gap: 6 }}>
-    <label style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
+  return <div className="peak-group">
+    <label>
       {t.quota}
-      <input style={{ width: '7em' }} type="number" min="0" step="1" value={value} disabled={busy}
+      <input type="number" min="0" step="1" value={value} disabled={busy}
         onChange={event => setValue(event.target.value)} />
     </label>
     <small>{t.quotaHint}</small>

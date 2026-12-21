@@ -1,0 +1,87 @@
+.peak-settings {
+  --peak-wash: color-mix(in srgb, currentColor 6%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.65em;
+  max-width: 68ch;
+  padding-block: 12px;
+  line-height: 1.6;
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.peak-settings :is(h3, p, ul) { margin: 0; }
+.peak-settings :is(h3, strong, label) { font-size: inherit; font-weight: 650; }
+.peak-settings .peak-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
+  margin-top: .35em;
+}
+.peak-settings :is(button, select, input[type="number"]) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: .3em .65em;
+  border: 0;
+  box-shadow: none;
+  background: var(--peak-wash);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  justify-self: start;
+}
+.peak-settings :is(button, select, input[type="checkbox"]):enabled { cursor: pointer; }
+.peak-settings :disabled { opacity: .6; }
+.peak-settings input[type="number"] { width: 7em; }
+.peak-settings .peak-languages button {
+  background: transparent;
+  padding-inline: 0;
+  font-size: .94em;
+  opacity: .76;
+}
+.peak-settings .peak-languages [aria-pressed="true"],
+.peak-settings button:enabled:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+.peak-settings .peak-languages [aria-pressed="true"] { font-weight: 700; }
+.peak-settings .peak-group, .peak-settings .peak-exceptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .35em;
+}
+.peak-settings .peak-exceptions { gap: 1.5em; }
+.peak-settings .peak-rate {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  padding-block: .65em;
+  gap: .12em;
+}
+.peak-settings :is(label, li) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4em 1em;
+  flex-wrap: wrap;
+}
+.peak-settings label:not(:first-child) { margin-top: .65em; }
+.peak-settings small {
+  display: block;
+  max-width: 68ch;
+  font-size: .94em;
+  line-height: 1.65;
+  white-space: pre-line;
+  color: color-mix(in srgb, currentColor 82%, transparent);
+}
+.peak-settings .peak-rate small, .peak-settings li small {
+  color: color-mix(in srgb, currentColor 72%, transparent);
+}
+.peak-settings [role="alert"], .peak-settings p[role="status"] {
+  color: inherit;
+  font-weight: 650;
+}
+.peak-settings ul { padding: 0; list-style: none; }
+.peak-settings li { padding-block: .6em; }
+.peak-settings li > div { flex: 1 1 20ch; min-width: 0; }
+.peak-settings code { white-space: normal; background: none; padding: 0; }

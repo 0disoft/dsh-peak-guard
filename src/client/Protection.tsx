@@ -25,8 +25,8 @@ function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
   if (state.status !== 'ready' || state.value?.policy?.schema !== 1 || state.revision === undefined) {
     return state.status === 'loading' ? null : <small>{t.unavailable}</small>
   }
-  return <div style={{ display: 'grid', gap: 6, borderTop: '1px solid currentColor', paddingTop: 12 }}>
-    <label style={{ display: 'flex', gap: 12, justifyContent: 'space-between' }}>
+  return <div className="peak-group">
+    <label>
       {t.protect}
       <input type="checkbox" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}
         onChange={event => void save(event.target.checked)} />

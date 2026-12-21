@@ -1,15 +1,8 @@
 [data-composer-card]:has([data-peak-guard="locked"]) {
   background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);
 }
-[data-peak-guard="locked"] {
-  background: color-mix(in srgb, #df4343 24%, transparent);
-  font-weight: 600;
-}
 [data-composer-card]:has([data-peak-guard="advance"]) {
   background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);
-}
-[data-peak-guard="advance"] {
-  background: color-mix(in srgb, #eca32c 20%, transparent);
 }
 [data-composer-card]:has([data-peak-guard="official"]) {
   background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);
@@ -17,34 +10,36 @@
 [data-peak-guard] {
   display: inline-flex;
   align-items: center;
-  gap: .4em;
-  white-space: nowrap;
+  gap: 0 .4em;
+  white-space: normal;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 12px;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
-  padding: 0 .55em;
-  border-radius: 1em;
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  font-weight: 600;
 }
-[data-peak-guard="official"] {
-  background: color-mix(in srgb, #ee5555 18%, transparent);
-}
-@media (max-width: 700px) {
-  [data-peak-guard] span { display: none; }
-}
+[data-peak-guard] span { font-weight: 400; }
 .peak-exception button, .peak-exception select {
   cursor: pointer;
   font-size: 12px;
   padding: .25em .65em;
-  border-radius: .65em;
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  white-space: nowrap;
+  border: 0;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  line-height: 1.6;
+  white-space: normal;
 }
 .peak-exception dialog {
   margin: auto;
   padding: 22px;
-  width: min(380px, 90vw);
-  border-radius: 18px;
+  box-sizing: border-box;
+  width: min(62ch, 92vw);
+  border: 0;
+  box-shadow: none;
+  line-height: 1.65;
+  text-align: start;
   background: var(--dsw-specific-input-major, Canvas);
   color: inherit;
   white-space: normal;
@@ -52,7 +47,7 @@
   font-size: 14px;
 }
 .peak-exception dialog::backdrop { background: #0007; }
-.peak-exception p { margin: .8em 0; }
+.peak-exception p { margin: .4em 0 1em; white-space: pre-line; }
 .peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .peak-exception footer button:last-child { background: #b83236; color: white; }
 .peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }
