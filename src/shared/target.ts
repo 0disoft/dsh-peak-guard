@@ -1,3 +1,5 @@
+import { references, supported, type Reference, type DisplayRoute, type Provider } from './billing.ts'
+export type { Provider } from './billing.ts'
 import type { Schedule } from './pricing.ts'
 
 export interface Selection {
@@ -6,12 +8,6 @@ export interface Selection {
   pending: unknown
 }
 export type Policy = { schema: 1; mode: 'observe' | 'enforce' }
-export const providers = ['deepseek-official', 'deepseek-account'] as const
-export type Provider = typeof providers[number] | 'commandcode'
-export const commandCodeModel = 'deepseek/deepseek-v4.1-flash'
-export function supported(provider: string, model: string): provider is Provider {
-  return typeof model === 'string' && model.length > 0 && (!!officialRoute(provider) || (provider === 'commandcode' && model === commandCodeModel))
-}
 export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
 export type Target = { sessionId: string; provider: Provider; model: string }
 export type Grant = Target & { until: number }
@@ -43,17 +39,13 @@ export type Snapshot = Schedule & {
   issuedAt: number
   validUntil: number
   scope: 'profile'
-  actions: Record<typeof providers[number], Action> & { commandcode?: Action }
+  actions: Record<'deepseek-official' | 'deepseek-account', Action> & Partial<Record<Provider, Action>>
   commandcode?: Schedule
 }
 
-export function officialRoute(provider: string) {
-  if (provider === 'deepseek-official') return 'api-key'
-  if (provider === 'deepseek-account') return 'account'
-}
-
-export function selected(selection: Selection): Provider | undefined {
+export function selected(selection: Selection, reminders: Partial<Record<Reference, boolean>>): DisplayRoute | undefined {
   const route = selection.current
-  if (!selection.routable || selection.pending || !route || !supported(route.provider, route.model)) return
-  return route.provider
+  if (!selection.routable || selection.pending || !route) return
+  if (supported(route.provider, route.model)) return route.provider
+  if (references.some(r => r.id === route.provider && reminders[r.id] && r.models.some(id => id === route.model))) return 'reference'
 }

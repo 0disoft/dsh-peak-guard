@@ -32,7 +32,18 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - **참고:** [DeepSeek API 요금표](https://api-docs.deepseek.com/quick_start/pricing/).
 - **적용 대상 라우트:** `https://api.deepseek.com/anthropic`을 대상으로 하는 `deepseek-official` 및 `deepseek-account`.
 - **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. 이 제공자와 모델 ID 조합에만 적용합니다. 한국 시간 월~금 10~13시와 15~19시입니다. 공휴일 예외가 명시되지 않아 중국 공휴일도 평일이면 적용합니다. 예외 호출 한도는 공식 경로와 공유합니다.
-- 그 외 라우트는 통과되며, 확인되지 않은 연결에는 일정 경고만 표시됩니다. 자격 증명 조회나 네트워크 프로브는 수행하지 않습니다.
+- **[Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/model-pricing)** — 차단 대상 제공자와 모델 ID · `alibaba`, `alibaba-cn` / `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`. Alibaba Cloud Model Studio의 지원 대상 Flash 모델도 이 시간표를 따릅니다. 응답 종료 시점에 과금하므로 진행 중인 호출에도 할증이 붙을 수 있습니다. 중국 공휴일과 주말은 DeepSeek 공식 경로와 동일하게 제외합니다.
+
+### 선택형 시간대 알림 · DeepSeek V4.1 Flash
+
+기본값은 꺼짐입니다. 설정 → 피크 가드에서 공급자별로 켜세요. 표시 이름이 아닌 정확한 ID로 구분합니다. 아래 공급자는 공통 할증 시간표가 확인되지 않았습니다. 선택하면 DeepSeek 공식 시간표를 참고용으로만 표시합니다. 입력과 호출은 차단하지 않습니다.
+
+- [OpenCode Zen](https://opencode.ai/console/models) (`opencode`) · [Go](https://opencode.ai/docs/console/go/) (`opencode-go`)
+- [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) (`openrouter`)
+- [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
+- [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
+
+[차단 대상 제공자와 모델 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
 
 ## 설정
 

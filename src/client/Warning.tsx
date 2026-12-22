@@ -1,3 +1,4 @@
+import { scheduleFor } from '../shared/billing.ts'
 import { useEffect, useSyncExternalStore, useCallback } from 'react'
 import { translations, type Language } from '../shared/language.ts'
 import { useSession } from './session.ts'
@@ -65,8 +66,8 @@ export function Warning({ clock, host, sessionId, language }: {
     return placeholder(host, sessionId, text)
   }, [host, sessionId, text, locked, status])
 
-  const schedule = route === 'commandcode' ? reading?.data.commandcode : reading?.data
-  if (route && (!reading || schedule?.state === 'unknown')) return <>
+  const schedule = reading && route ? scheduleFor(reading.data, route) : undefined
+  if (route && route !== 'reference' && (!reading || schedule?.state === 'unknown')) return <>
     <style>{css}</style><span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
   </>
   if (!warning) return null
@@ -74,9 +75,9 @@ export function Warning({ clock, host, sessionId, language }: {
   return <>
     <style>{css}</style>
     <span lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
-      {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
+      {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === 'reference' ? t.referenceBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
     </span>
-    {data && extra && (!stopped || held) && sessionId && route && model && <ExceptionControl
+    {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
       key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
       clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,

@@ -199,7 +199,8 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
         buttons: () => view.root.findAllByType('button'),
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
         message: () => view.root.findAllByType('small').find(n => n.props.role === 'status').children.join(''),
-        checkbox: () => view.root.findByType('input').props,
+        checkbox: () => view.root.findByProps({ name: 'peak-guard-policy' }).props,
+        reminder: name => view.root.findByProps({ 'aria-label': name }).props,
         content: () => JSON.stringify(view.toJSON()),
         close() { act(() => view.unmount()) },
       }
@@ -1100,6 +1101,62 @@ test('Command Code warns and locks only Flash 1214, including on a weekday Chine
     assert.equal(f.cells.get('b').getSnapshot(), undefined)
     assert.equal(f.hint('b'), undefined)
     await choose({ ...cc, provider: 'custom' })
+    assert.equal(f.hint('b'), undefined)
+  } finally { f.dispose() }
+})
+
+test('per-provider reminders are opt-in, persist separately and cannot lock or authorize', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const panel = f.panel()
+  const choose = (provider, model) => act(async () => f.models.b.set({ current: { provider, model }, routable: true, pending: null }))
+  const toggle = (name, checked) => act(() => panel.reminder(name).onChange({ target: { checked } }))
+  try {
+    await f.policy('enforce')
+    const input = f.blocks.storeFor('b')
+    for (const [id, label, model] of [
+      ['opencode', 'OpenCode Zen', 'deepseek-v4.1-flash'],
+      ['opencode-go', 'OpenCode Go', 'deepseek-v4.1-flash'],
+      ['openrouter', 'OpenRouter', 'deepseek/deepseek-v4.1-flash-1214'],
+      ['vercel', 'Vercel AI Gateway', 'deepseek/deepseek-v4.1-flash'],
+      ['deepinfra', 'DeepInfra', 'deepseek-ai/DeepSeek-V4.1-Flash-1214'],
+    ]) {
+      await choose(id, model)
+      assert.equal(f.hint('b'), undefined)
+      assert.equal(panel.reminder(label).checked, false)
+      toggle(label, true)
+      assert.match(f.hint('b'), /unverified/)
+      assert.doesNotMatch(f.hint('b'), /2×/)
+      assert.equal(input.getSnapshot(), undefined)
+      assert.equal(f.badges().at(-1)['data-peak-guard'], 'schedule')
+      assert.equal(JSON.parse(f.saved())[id], true)
+      await choose(id, model + '-other')
+      assert.equal(f.hint('b'), undefined)
+    }
+    await choose('openrouter', 'deepseek/deepseek-v4.1-flash')
+    assert.match(f.hint('b'), /unverified/)
+    panel.change(0, 'off')
+    assert.equal(f.hint('b'), undefined)
+    panel.change(0, 'block')
+    toggle('OpenRouter', false)
+    assert.equal(f.hint('b'), undefined)
+    assert.equal(JSON.parse(f.saved()).opencode, true)
+    assert.equal(f.buttons().length, 0)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('Alibaba uses the holiday-aware projection while stale hosts cannot trigger a lock', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const input = f.blocks.storeFor('b')
+  try {
+    await f.policy('enforce')
+    await act(async () => f.models.b.set({ current: { provider: 'alibaba-cn', model: 'deepseek-v4.1-flash-1214' }, routable: true, pending: null }))
+    assert.equal(input.getSnapshot(), undefined)
+    const reply = action => f.response({ actions: { 'deepseek-official': 'allow', 'deepseek-account': 'bypass', 'alibaba-cn': action } })
+    await reply('deny')
+    assert.match(input.getSnapshot().reason, /2×/)
+    await f.visible('2027-02-05T01:10Z', true)
+    await reply('allow')
+    assert.equal(input.getSnapshot(), undefined)
     assert.equal(f.hint('b'), undefined)
   } finally { f.dispose() }
 })

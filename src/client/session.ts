@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Clock, Reading } from './clock.ts'
-import type { Grant, Provider, Snapshot } from '../shared/target.ts'
+import { scheduleFor, type DisplayRoute } from '../shared/billing.ts'
+import type { Grant, Snapshot } from '../shared/target.ts'
 
 const grants = new WeakMap<Snapshot, Map<string, { grant: Grant; once: boolean }>>()
 function lookup(data: Snapshot, sessionId: string) {
@@ -20,7 +21,7 @@ const empty = () => null
 // Keep React's snapshot identity stable for unrelated profile updates. Only
 // grants that can spend the balance need intermediate counts. Exhaustion and
 // storage failure affect every denied route, including unopened approvals.
-export function useSession(clock: Clock, sessionId: string, route?: Provider, model?: string) {
+export function useSession(clock: Clock, sessionId: string, route?: DisplayRoute, model?: string) {
   const select = useMemo(() => {
     let last: Reading | null = null
     let key: string | undefined
@@ -34,8 +35,8 @@ export function useSession(clock: Clock, sessionId: string, route?: Provider, mo
         return view = null
       }
       const { data, time, zone } = reading
-      const schedule = route === 'commandcode' ? data.commandcode : data
-      const action = data.actions[route]
+      const schedule = scheduleFor(data, route)
+      const action = route === 'reference' ? 'unknown' : data.actions[route]
       const extra = action === 'deny' ? data.exceptions : undefined
       const entry = extra && lookup(data, sessionId)
       const held = entry?.grant.provider === route && entry.grant.model === model ? entry.grant : undefined

@@ -1,6 +1,6 @@
 import { resolveLanguage, translations } from '../shared/language.ts'
-import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
-import { supported, officialRoute, type Policy, type Action } from '../shared/target.ts'
+import { evaluateFor, metered, supported, type Provider } from '../shared/billing.ts'
+import { type Policy, type Action } from '../shared/target.ts'
 
 const code = 'PEAK_GUARD_BLOCKED'
 const origin = 'https://api.deepseek.com'
@@ -25,17 +25,18 @@ export interface GuardHost {
 
 // candidates checks whether the connected deployment serves an absolute URL.
 // Never request a credential, resolve a candidate, or send a network probe.
-export function decide(routes: Routes, provider: string, mode: Policy["mode"], state: string): Action {
-  if (provider === 'commandcode') return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
-  const kind = officialRoute(provider)
-  if (!kind) return 'bypass'
+export function decide(routes: Routes, provider: Provider, mode: Policy["mode"], state: string): Action {
+  const rule = metered[provider]
+  if (state === 'unknown') return 'unknown'
+  if (!('auth' in rule)) return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
+  const kind = rule.auth
   try {
     if (routes.routeKind(provider) !== kind) return 'unknown'
     const [candidate] = routes.candidates({
       consumer: 'peak-guard', accepts: [kind], billing: kind, destination: { url: origin + '/anthropic' },
     })
     if (!candidate) return 'bypass'
-    if (candidate.kind !== kind || candidate.endpoint !== origin + '/anthropic' || state === 'unknown') return 'unknown'
+    if (candidate.kind !== kind || candidate.endpoint !== origin + '/anthropic') return 'unknown'
     return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
   } catch { return 'unknown' }
 }
@@ -51,7 +52,7 @@ export function installGuard(ctx: GuardHost, policy: () => Policy, permits: (req
 
   ctx.on('llm/stream', async function* (request, next) {
     if (supported(request.provider, request.model)) {
-      const price = request.provider === 'commandcode' ? commandCodePeak(Date.now()) : evaluatePeak(Date.now())
+      const price = evaluateFor(request.provider, Date.now())
       if (price.state === 'peak' && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === 'deny') {
         request.signal?.throwIfAborted()
         const permit = permits(request)

@@ -25,66 +25,6 @@ __export(client_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(client_exports);
-var import_react11 = require("react");
-
-// src/shared/updates.ts
-function cursor(data) {
-  if (data?.sequence !== void 0 && data.exceptions?.once) return data.generation + ":" + data.sequence;
-}
-function merge(base, patch) {
-  const old = base.exceptions;
-  if (patch.delta !== 1 || !old?.once || base.sequence === void 0 || patch.base !== cursor(base) || patch.sequence !== base.sequence && patch.sequence !== base.sequence + 1 || !Number.isSafeInteger(patch.serial) || patch.serial < old.serial || !!patch.quota !== !!base.quota || (patch.quota?.serial ?? 0) < (base.quota?.serial ?? 0) || !Array.isArray(patch.drop) || !Array.isArray(patch.grants) || !Array.isArray(patch.once)) {
-    throw Error("Out of sequence");
-  }
-  const changed = patch.drop.length + patch.grants.length + patch.once.length;
-  if (changed && patch.serial === old.serial || patch.sequence === base.sequence && (patch.serial !== old.serial || JSON.stringify(base.quota) !== JSON.stringify(patch.quota))) {
-    throw Error("Inconsistent serial");
-  }
-  const drop = new Set(patch.drop);
-  const keep = (g) => !drop.has(g.sessionId);
-  function restore(source, additions) {
-    const list = source.filter(keep);
-    let previous = -1;
-    for (const [at, grant] of additions) {
-      if (!Number.isSafeInteger(at) || at <= previous || at > list.length) throw Error("Invalid position");
-      list.splice(at, 0, grant);
-      previous = at;
-    }
-    return list;
-  }
-  const grants2 = restore(old.grants, patch.grants);
-  const once = restore(old.once, patch.once);
-  const size = grants2.length + once.length;
-  if (patch.count !== size || new Set([...grants2, ...once].map((g) => g.sessionId)).size !== size || old.grants.length + old.once.length + patch.grants.length + patch.once.length - size !== patch.drop.length) {
-    throw Error("Incomplete grant update");
-  }
-  return {
-    ...base,
-    sequence: patch.sequence,
-    issuedAt: patch.issuedAt,
-    validUntil: patch.validUntil,
-    quota: patch.quota,
-    exceptions: { version: 1, serial: patch.serial, grants: grants2, once }
-  };
-}
-
-// src/shared/target.ts
-var providers = ["deepseek-official", "deepseek-account"];
-var commandCodeModel = "deepseek/deepseek-v4.1-flash";
-function supported(provider, model) {
-  return typeof model === "string" && model.length > 0 && (!!officialRoute(provider) || provider === "commandcode" && model === commandCodeModel);
-}
-var timedMinutes = [5, 15, 30];
-var approvalDurations = ["once", ...timedMinutes, "peak"];
-function officialRoute(provider) {
-  if (provider === "deepseek-official") return "api-key";
-  if (provider === "deepseek-account") return "account";
-}
-function selected(selection) {
-  const route = selection.current;
-  if (!selection.routable || selection.pending || !route || !supported(route.provider, route.model)) return;
-  return route.provider;
-}
 
 // data/holidays/2026.json
 var __default = {
@@ -175,6 +115,86 @@ function formatLocal(time, locale, timeZone) {
   }).format(time);
 }
 
+// src/shared/billing.ts
+var flash = "deepseek-v4.1-flash";
+var dated = flash + "-1214";
+var routed = ["deepseek/" + flash, "deepseek/" + dated];
+var alibabaModels = [flash, dated, flash + "-1017"];
+var metered = {
+  "deepseek-official": { calendar: "china", auth: "api-key", models: null },
+  "deepseek-account": { calendar: "china", auth: "account", models: null },
+  commandcode: { calendar: "weekdays", models: ["deepseek/" + flash] },
+  alibaba: { calendar: "china", models: alibabaModels },
+  "alibaba-cn": { calendar: "china", models: alibabaModels }
+};
+var meteredIds = Object.keys(metered);
+var builtins = ["deepseek-official", "deepseek-account"];
+function supported(provider, model) {
+  if (typeof model !== "string" || !model || !Object.hasOwn(metered, provider)) return false;
+  const models = metered[provider].models;
+  return models === null || models.some((id) => id === model);
+}
+function weekdaysOnly(id) {
+  return id !== "reference" && metered[id].calendar === "weekdays";
+}
+function evaluateFor(id, now) {
+  return weekdaysOnly(id) ? commandCodePeak(now) : evaluatePeak(now);
+}
+var references = [
+  { id: "opencode", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
+  { id: "opencode-go", name: "OpenCode Go", models: [flash, flash + "-fast"] },
+  { id: "openrouter", name: "OpenRouter", models: routed },
+  { id: "vercel", name: "Vercel AI Gateway", models: routed },
+  { id: "deepinfra", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
+];
+function scheduleFor(data, id) {
+  return weekdaysOnly(id) ? data.commandcode : data;
+}
+
+// src/client.tsx
+var import_react11 = require("react");
+
+// src/shared/updates.ts
+function cursor(data) {
+  if (data?.sequence !== void 0 && data.exceptions?.once) return data.generation + ":" + data.sequence;
+}
+function merge(base, patch) {
+  const old = base.exceptions;
+  if (patch.delta !== 1 || !old?.once || base.sequence === void 0 || patch.base !== cursor(base) || patch.sequence !== base.sequence && patch.sequence !== base.sequence + 1 || !Number.isSafeInteger(patch.serial) || patch.serial < old.serial || !!patch.quota !== !!base.quota || (patch.quota?.serial ?? 0) < (base.quota?.serial ?? 0) || !Array.isArray(patch.drop) || !Array.isArray(patch.grants) || !Array.isArray(patch.once)) {
+    throw Error("Out of sequence");
+  }
+  const changed = patch.drop.length + patch.grants.length + patch.once.length;
+  if (changed && patch.serial === old.serial || patch.sequence === base.sequence && (patch.serial !== old.serial || JSON.stringify(base.quota) !== JSON.stringify(patch.quota))) {
+    throw Error("Inconsistent serial");
+  }
+  const drop = new Set(patch.drop);
+  const keep = (g) => !drop.has(g.sessionId);
+  function restore(source, additions) {
+    const list = source.filter(keep);
+    let previous = -1;
+    for (const [at, grant] of additions) {
+      if (!Number.isSafeInteger(at) || at <= previous || at > list.length) throw Error("Invalid position");
+      list.splice(at, 0, grant);
+      previous = at;
+    }
+    return list;
+  }
+  const grants2 = restore(old.grants, patch.grants);
+  const once = restore(old.once, patch.once);
+  const size = grants2.length + once.length;
+  if (patch.count !== size || new Set([...grants2, ...once].map((g) => g.sessionId)).size !== size || old.grants.length + old.once.length + patch.grants.length + patch.once.length - size !== patch.drop.length) {
+    throw Error("Incomplete grant update");
+  }
+  return {
+    ...base,
+    sequence: patch.sequence,
+    issuedAt: patch.issuedAt,
+    validUntil: patch.validUntil,
+    quota: patch.quota,
+    exceptions: { version: 1, serial: patch.serial, grants: grants2, once }
+  };
+}
+
 // src/client/decision.ts
 function decodeDecision(reply, base, requestedDelta) {
   let data;
@@ -187,13 +207,19 @@ function decodeDecision(reply, base, requestedDelta) {
 }
 function validateDecision(data, previous, time, form, partial) {
   const schedule2 = evaluatePeak(time);
-  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !providers.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule2.state || data.nextChange !== schedule2.nextChange || data.reason !== schedule2.reason || data.nextChange !== null && data.validUntil > data.nextChange || providers.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
+  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !builtins.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule2.state || data.nextChange !== schedule2.nextChange || data.reason !== schedule2.reason || data.nextChange !== null && data.validUntil > data.nextChange || builtins.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
     throw Error("stale decision");
   }
   if (data.commandcode !== void 0 || data.actions.commandcode !== void 0) {
     const cc = commandCodePeak(time);
-    const expected = data.mode === "enforce" && cc.state === "peak" ? "deny" : "allow";
-    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode !== expected || data.validUntil > (cc.nextChange ?? Infinity)) throw Error("Invalid Command Code decision");
+    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode === void 0 || data.validUntil > (cc.nextChange ?? Infinity)) throw Error("Invalid Command Code decision");
+  }
+  for (const id of meteredIds) {
+    const action = data.actions[id];
+    if (action === void 0 || builtins.some((p) => p === id)) continue;
+    const state = scheduleFor(data, id)?.state;
+    const expected = state === "unknown" ? "unknown" : data.mode === "enforce" && state === "peak" ? "deny" : "allow";
+    if (action !== expected) throw Error("Invalid provider decision");
   }
   validateOptionalFields(data, previous, partial);
 }
@@ -205,7 +231,7 @@ function validateOptionalFields(data, previous, partial) {
     delete data.quota;
   }
   const extra = data.exceptions;
-  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || [...extra.grants, ...extra.once ?? []].some((g) => !g.sessionId || !g.model || !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) || g.until < data.validUntil || g.until > ((g.provider === "commandcode" ? data.commandcode : data)?.nextChange ?? 0)))) {
+  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || [...extra.grants, ...extra.once ?? []].some((g) => !g.sessionId || !g.model || !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) || g.until < data.validUntil || g.until > (scheduleFor(data, g.provider)?.nextChange ?? 0)))) {
     if (partial) throw Error("Invalid exception");
     delete data.exceptions;
   }
@@ -260,7 +286,7 @@ function createClock(host) {
   function publish2(next) {
     if (next === reading) return;
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange && reading.data.actions.commandcode === next.data.actions.commandcode && providers.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
+    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange && meteredIds.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
     zone = localZone;
     reading = next && { ...next, zone };
     for (const fn of listeners2) fn();
@@ -381,13 +407,12 @@ function useReading(clock, active = true) {
 function warningAt(reading, route, enabled, lead) {
   if (!reading || !route) return null;
   const { data, time } = reading;
-  const action = data.actions[route];
-  const schedule2 = route === "commandcode" ? data.commandcode : data;
+  const action = route === "reference" ? "unknown" : data.actions[route];
+  const schedule2 = scheduleFor(data, route);
   if (!schedule2 || !action || action === "bypass" || !enabled && action !== "deny" || schedule2.nextChange === null) return null;
   const minutes = Math.ceil((schedule2.nextChange - time) / 6e4);
   const upcoming = schedule2.state !== "peak";
-  const evaluate = route === "commandcode" ? commandCodePeak : evaluatePeak;
-  if (upcoming && (minutes > lead || evaluate(schedule2.nextChange).state !== "peak")) return null;
+  if (upcoming && (minutes > lead || evaluateFor(route, schedule2.nextChange).state !== "peak")) return null;
   return { end: schedule2.nextChange, minutes, upcoming, action };
 }
 
@@ -399,7 +424,11 @@ var en_default = {
   noLead: "Off",
   protect: "Block peak model calls",
   commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
-  protectionScope: "Blocks new calls to official DeepSeek models and Command Code V4.1 Flash 1214 across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  referenceTitle: "Optional reminders · DeepSeek V4.1 Flash",
+  referenceHint: "Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.",
+  referenceBadge: "Rate unverified",
+  alibabaSchedule: "Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.",
+  protectionScope: "Blocks new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models across this profile, including subtasks and automation. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -481,7 +510,11 @@ var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
   commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
-  protectionScope: "공식 DeepSeek와 Command Code V4.1 Flash 1214의 새 호출을 막습니다. 이 프로필의 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  referenceTitle: "선택 알림 · DeepSeek V4.1 Flash",
+  referenceHint: "아래 공급자는 공통 할증 시간표가 확인되지 않았습니다. 선택하면 DeepSeek 공식 시간표를 참고용으로만 표시합니다. 입력과 호출은 차단하지 않습니다.",
+  referenceBadge: "요금 미확인",
+  alibabaSchedule: "Alibaba Cloud Model Studio의 지원 대상 Flash 모델도 이 시간표를 따릅니다. 응답 종료 시점에 과금하므로 진행 중인 호출에도 할증이 붙을 수 있습니다. 중국 공휴일과 주말은 DeepSeek 공식 경로와 동일하게 제외합니다.",
+  protectionScope: "이 프로필의 DeepSeek 공식 모델, Command Code Flash 1214, Alibaba Cloud 지원 대상 Flash 모델의 새 호출을 차단합니다. 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -563,7 +596,11 @@ var zh_default = {
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
   commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
-  protectionScope: "拦截此配置下的 DeepSeek 官方模型及 Command Code V4.1 Flash 1214 新调用，包括子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  referenceTitle: "可选提醒 · DeepSeek V4.1 Flash",
+  referenceHint: "以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。",
+  referenceBadge: "费率未确认",
+  alibabaSchedule: "阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。",
+  protectionScope: "拦截本配置下的 DeepSeek 官方模型、Command Code Flash 1214 及阿里云百炼适用的 Flash 模型的新调用，包括子任务和自动化。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -645,7 +682,11 @@ var hi_default = {
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
   commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
-  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek और Command Code V4.1 Flash 1214 की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  referenceTitle: "वैकल्पिक सूचनाएँ · DeepSeek V4.1 Flash",
+  referenceHint: "इन प्रदाताओं के लिए एक समान अतिरिक्त शुल्क की पुष्टि नहीं हुई है। केवल DeepSeek के आधिकारिक समय की सूचना मिलेगी। इनपुट और कॉल नहीं रुकेंगे।",
+  referenceBadge: "दर अपुष्ट",
+  alibabaSchedule: "Alibaba Cloud Model Studio के समर्थित Flash मॉडल इसी समय का पालन करते हैं। दर उत्तर पूरा होने पर तय होती है, इसलिए चल रही कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सरकारी छुट्टियाँ शामिल नहीं हैं।",
+  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -727,7 +768,11 @@ var es_default = {
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
   commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
-  protectionScope: "Bloquea nuevas llamadas oficiales a DeepSeek y a V4.1 Flash 1214 de Command Code en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  referenceTitle: "Avisos opcionales · DeepSeek V4.1 Flash",
+  referenceHint: "No se ha confirmado un recargo común para estos proveedores. Se muestra el horario oficial de DeepSeek como referencia, sin bloquear la escritura ni las llamadas.",
+  referenceBadge: "Tarifa sin verificar",
+  alibabaSchedule: "Los modelos Flash compatibles de Alibaba Cloud Model Studio siguen este horario. La tarifa se fija al terminar la respuesta y puede subir durante una llamada. Los fines de semana y festivos chinos quedan excluidos, igual que en DeepSeek.",
+  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -809,7 +854,11 @@ var fr_default = {
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
   commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
-  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel et à V4.1 Flash 1214 de Command Code pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  referenceTitle: "Rappels facultatifs · DeepSeek V4.1 Flash",
+  referenceHint: "Aucune majoration commune confirmée pour ces fournisseurs. Les horaires officiels de DeepSeek servent de repère, sans blocage de la saisie ni des appels.",
+  referenceBadge: "Tarif non vérifié",
+  alibabaSchedule: "Les modèles Flash concernés sur Alibaba Cloud Model Studio suivent ces horaires. Le tarif dépend de la fin de la réponse et peut augmenter pendant un appel. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés sur Alibaba Cloud pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -903,8 +952,14 @@ var legacyKey = "dsh-peak-guard.preferences.v1";
 var key = "dsh-peak-guard.preferences.v2";
 var defaults = { enabled: true, block: false, lead: 0 };
 var listeners = /* @__PURE__ */ new Set();
+function reminders(input) {
+  const active = {};
+  for (const { id } of references) if (input?.[id] === true) active[id] = true;
+  return active;
+}
 function normalize(input) {
   return {
+    ...reminders(input),
     language: isLanguage(input?.language) ? input.language : void 0,
     enabled: typeof input?.enabled === "boolean" ? input.enabled : defaults.enabled,
     block: input?.enabled === true && input.block === true,
@@ -912,7 +967,7 @@ function normalize(input) {
   };
 }
 function encode(prefs) {
-  return JSON.stringify({ display: prefs.enabled ? "warn" : "quiet", lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language });
+  return JSON.stringify({ display: prefs.enabled ? "warn" : "quiet", lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language, ...reminders(prefs) });
 }
 function read(forEdit = false) {
   let prefs = defaults;
@@ -925,7 +980,7 @@ function read(forEdit = false) {
     } else {
       const value = JSON.parse(raw);
       stored = value?.display === "warn" || value?.display === "quiet";
-      prefs = normalize({ enabled: value?.display !== "quiet", block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language });
+      prefs = normalize({ ...reminders(value), enabled: value?.display !== "quiet", block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language });
     }
     return { prefs, stored, temporary: false };
   } catch (error) {
@@ -943,12 +998,13 @@ function reload() {
     delete pending.enabled;
     delete pending.block;
   }
+  for (const { id } of references) if (pending[id] !== void 0 && pending[id] === !!prefs[id]) delete pending[id];
   if (pending.language === prefs.language) delete pending.language;
   if (pending.lead === prefs.lead) delete pending.lead;
   publish(normalize({ ...prefs, ...pending }), Object.keys(pending).length > 0);
 }
 function publish(prefs, temporary) {
-  if (prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return;
+  if (references.every(({ id }) => prefs[id] === current[id]) && prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return;
   current = { ...prefs, temporary };
   for (const notify of listeners) notify();
 }
@@ -1465,8 +1521,8 @@ function useSession(clock, sessionId, route, model) {
         return view = null;
       }
       const { data, time, zone } = reading;
-      const schedule2 = route === "commandcode" ? data.commandcode : data;
-      const action = data.actions[route];
+      const schedule2 = scheduleFor(data, route);
+      const action = route === "reference" ? "unknown" : data.actions[route];
       const extra = action === "deny" ? data.exceptions : void 0;
       const entry = extra && lookup(data, sessionId);
       const held = entry?.grant.provider === route && entry.grant.model === model ? entry.grant : void 0;
@@ -1570,6 +1626,18 @@ function useComposerLock(blocks, id, reason) {
 
 // src/client/ExceptionControl.tsx
 var import_react5 = require("react");
+
+// src/shared/target.ts
+var timedMinutes = [5, 15, 30];
+var approvalDurations = ["once", ...timedMinutes, "peak"];
+function selected(selection, reminders2) {
+  const route = selection.current;
+  if (!selection.routable || selection.pending || !route) return;
+  if (supported(route.provider, route.model)) return route.provider;
+  if (references.some((r) => r.id === route.provider && reminders2[r.id] && r.models.some((id) => id === route.model))) return "reference";
+}
+
+// src/client/ExceptionControl.tsx
 var import_jsx_runtime = require("react/jsx-runtime");
 function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
   const pinned = (0, import_react5.useRef)();
@@ -1860,7 +1928,7 @@ function language(host) {
 }
 function useTarget(host, sessionId) {
   const selection = useStore(host.modelDirectories.directoryFor(sessionId).store);
-  return { route: selected(selection), model: selection.current?.model };
+  return { route: selected(selection, preferences()), model: selection.current?.model };
 }
 function optionalSlot(host, name, component) {
   try {
@@ -1937,8 +2005,8 @@ function Warning({ clock, host, sessionId, language: language2 }) {
     if (!text || locked || status === "external") return;
     return placeholder(host, sessionId, text);
   }, [host, sessionId, text, locked, status]);
-  const schedule2 = route === "commandcode" ? reading?.data.commandcode : reading?.data;
-  if (route && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+  const schedule2 = reading && route ? scheduleFor(reading.data, route) : void 0;
+  if (route && route !== "reference" && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: composer_default }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
   ] });
@@ -1947,13 +2015,13 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: composer_default }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { lang, "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target, title: text, "aria-label": text + " · " + remaining, children: [
-      stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : warning.upcoming ? t.soon : target === "official" ? "2×" : t.short,
+      stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === "reference" ? t.referenceBadge : warning.upcoming ? t.soon : target === "official" ? "2×" : t.short,
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { children: [
         "· ",
         balance && !stopped ? balance : remaining
       ] })
     ] }),
-    data && extra && (!stopped || held) && sessionId && route && model && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
       ExceptionControl,
       {
         clock,
@@ -2128,6 +2196,7 @@ function Control({ form, t }) {
         "input",
         {
           type: "checkbox",
+          name: "peak-guard-policy",
           checked: state.value.policy.mode === "enforce",
           disabled: !state.writable || pending2,
           onChange: (event) => void save(event.target.checked)
@@ -2188,6 +2257,7 @@ function Panel({ context, clock }) {
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: label }),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { className: "peak-num", dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.alibabaSchedule }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
       ] }),
       cc && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
@@ -2233,6 +2303,23 @@ function Panel({ context, clock }) {
           const lead = leads.find((n) => String(n) === e.target.value);
           if (lead !== void 0) setPreference({ lead });
         }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: t.referenceTitle }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.referenceHint }),
+        references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "peak-row peak-row-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: name }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              type: "checkbox",
+              "aria-label": name,
+              checked: !!prefs[id],
+              disabled: !prefs.enabled,
+              onChange: (event) => setPreference({ [id]: event.target.checked })
+            }
+          )
+        ] }, id))
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
     ] }),

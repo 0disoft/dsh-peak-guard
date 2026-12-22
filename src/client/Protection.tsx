@@ -28,7 +28,7 @@ function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
   return <div className="peak-group">
     <label className="peak-row peak-row-check">
       <span>{t.protect}</span>
-      <input type="checkbox" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}
+      <input type="checkbox" name="peak-guard-policy" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}
         onChange={event => void save(event.target.checked)} />
     </label>
     <small>{t.protectionScope}</small>

@@ -1,9 +1,10 @@
+import { supported, meteredIds, scheduleFor } from '../shared/billing.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import { isChangeMinutes, supported, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
+import { isChangeMinutes, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -73,7 +74,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
     if (event.type === 'model/selection') exceptions.invalidate(session.id)
   })
   ctx.on('settings/document-updated', ns => {
-    if (['peak-guard', 'commandcode', 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
+    if (['peak-guard', ...meteredIds, 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
   })
   let active = true
   ctx.effect(() => {
@@ -110,10 +111,15 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
         protocol: 1, generation, revision, mode, issuedAt, scope: 'profile', ...price,
         validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions: {
-          commandcode: decide(ctx.deepseekAuth, 'commandcode', mode, commandcode.state),
           'deepseek-official': decide(ctx.deepseekAuth, 'deepseek-official', mode, price.state),
           'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
         },
+      }
+      for (const id of meteredIds) {
+        if (!Object.hasOwn(data.actions, id)) {
+          const schedule = scheduleFor(data, id)
+          if (schedule) data.actions[id] = decide(ctx.deepseekAuth, id, mode, schedule.state)
+        }
       }
       if (change && 'revokeAll' in change) {
         if (!live) { res.writeHead(403).end(); return }

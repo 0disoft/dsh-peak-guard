@@ -718,3 +718,49 @@ test('Command Code timed approval shares the official peak budget', async t => {
   assert.equal((await send({ provider, model }, 'A'))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
   assert.equal((await call()).quota.remaining, 0)
 })
+
+test('Alibaba Flash is blocked before dispatch and shares grants only for matched routes', async t => {
+  const { ctx, input, call, setTime, configure } = await approvalFixture(t, temporaryProfile(t))
+  const target = { provider: 'alibaba', model: 'deepseek-v4.1-flash-1214' }
+  const adapter = new Counter()
+  ctx.llm.registerAdapter(['alibaba', 'alibaba-cn', 'alibaba-token-plan'], adapter)
+  await ctx.agentLoop.create('ali', target)
+  const send = (overrides = {}) => Array.fromAsync(ctx.llm.stream({ sessionId: 'ali', ...target, ...overrides, messages: [] }))
+  setTime(peak - 1)
+  assert.equal(await configure(1), 204)
+  assert.equal((await send())[0].reason.kind, 'stop')
+  setTime(peak)
+  const approval = { ...await input('once'), ...target, sessionId: 'ali' }
+  assert.equal((await call()).actions.alibaba, 'deny')
+  assert.equal((await send())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal(await call({ ...approval, provider: 'openrouter', model: 'deepseek/' + target.model }), 400)
+  assert.equal(await call(approval), 204)
+  assert.equal((await send({ provider: 'alibaba-cn' }))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal((await send())[0].reason.kind, 'stop')
+  assert.equal((await call()).quota.remaining, 0)
+  assert.equal((await send())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal(adapter.count, 2)
+  for (const other of [{ provider: 'alibaba-token-plan' }, { model: 'qwen-plus' }, { model: 'vanchin/' + target.model }])
+    assert.equal((await send(other))[0].reason.kind, 'stop')
+  for (const now of [standard, Date.parse('2027-02-05T01:00Z'), Date.parse('2028-01-03T01:00Z')]) {
+    setTime(now)
+    assert.equal((await send())[0].reason.kind, 'stop')
+  }
+})
+
+test('reference routes cannot block even in enforcement mode', async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  await setup(ctx, t)
+  let calls = 0
+  async function* next() { calls++; yield { type: 'finish', reason: { kind: 'stop' } } }
+  for (const [provider, model] of [
+    ['opencode', 'deepseek-v4.1-flash'], ['opencode-go', 'deepseek-v4.1-flash'],
+    ['openrouter', 'deepseek/deepseek-v4.1-flash-1214'], ['vercel', 'deepseek/deepseek-v4.1-flash'],
+    ['deepinfra', 'deepseek-ai/DeepSeek-V4.1-Flash-1214'], ['__proto__', 'deepseek-v4.1-flash'],
+  ]) {
+    const result = await Array.fromAsync(ctx.waterfall(ctx, 'llm/stream', { provider, model, messages: [] }, next))
+    assert.equal(result[0].reason.kind, 'stop')
+  }
+  assert.equal(calls, 6)
+})

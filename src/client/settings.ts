@@ -1,15 +1,23 @@
+import { references, type Reference } from '../shared/billing.ts'
 import { useSyncExternalStore } from 'react'
 import { isLanguage, type Language } from '../shared/language.ts'
 
 export const leads = [0, 5, 10, 30] as const
-type Preferences = { language?: Language; enabled: boolean; block: boolean; lead: typeof leads[number] }
+type Preferences = Partial<Record<Reference, boolean>> & { language?: Language; enabled: boolean; block: boolean; lead: typeof leads[number] }
 const legacyKey = 'dsh-peak-guard.preferences.v1'
 const key = 'dsh-peak-guard.preferences.v2'
 const defaults: Preferences = { enabled: true, block: false, lead: 0 }
 const listeners = new Set<() => void>()
 
+function reminders(input?: Partial<Preferences> | null) {
+  const active: Partial<Record<Reference, boolean>> = {}
+  for (const { id } of references) if (input?.[id] === true) active[id] = true
+  return active
+}
+
 function normalize(input: Partial<Preferences> | null): Preferences {
   return {
+    ...reminders(input),
     language: isLanguage(input?.language) ? input.language : undefined,
     enabled: typeof input?.enabled === 'boolean' ? input.enabled : defaults.enabled,
     block: input?.enabled === true && input.block === true,
@@ -18,7 +26,7 @@ function normalize(input: Partial<Preferences> | null): Preferences {
 }
 
 function encode(prefs: Preferences) {
-  return JSON.stringify({ display: prefs.enabled ? 'warn' : 'quiet', lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language })
+  return JSON.stringify({ display: prefs.enabled ? 'warn' : 'quiet', lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language, ...reminders(prefs) })
 }
 
 function read(forEdit = false) {
@@ -33,7 +41,7 @@ function read(forEdit = false) {
     } else {
       const value = JSON.parse(raw)
       stored = value?.display === 'warn' || value?.display === 'quiet'
-      prefs = normalize({ enabled: value?.display !== 'quiet', block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language })
+      prefs = normalize({ ...reminders(value), enabled: value?.display !== 'quiet', block: value?.lockWhenDenied === true, lead: value?.lead, language: value?.language })
     }
     return { prefs, stored, temporary: false }
   } catch (error) {
@@ -55,12 +63,13 @@ function reload() {
     delete pending.enabled
     delete pending.block
   }
+  for (const { id } of references) if (pending[id] !== undefined && pending[id] === !!prefs[id]) delete pending[id]
   if (pending.language === prefs.language) delete pending.language
   if (pending.lead === prefs.lead) delete pending.lead
   publish(normalize({ ...prefs, ...pending }), Object.keys(pending).length > 0)
 }
 function publish(prefs: Preferences, temporary: boolean) {
-  if (prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return
+  if (references.every(({ id }) => prefs[id] === current[id]) && prefs.language === current.language && prefs.enabled === current.enabled && prefs.block === current.block && prefs.lead === current.lead && temporary === current.temporary) return
   current = { ...prefs, temporary }
   for (const notify of listeners) notify()
 }

@@ -1,5 +1,6 @@
+import { supported } from '../shared/billing.ts'
 import type { Change, Grant, Target, Exceptions } from '../shared/target.ts'
-import { isChangeMinutes, supported } from '../shared/target.ts'
+import { isChangeMinutes } from '../shared/target.ts'
 import type { Request } from './guard.ts'
 
 interface Agent {

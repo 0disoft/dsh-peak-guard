@@ -32,7 +32,18 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - **参考：** [DeepSeek API 价格](https://api-docs.deepseek.com/quick_start/pricing/)。
 - **受控路由：** 指向 `https://api.deepseek.com/anthropic` 的 `deepseek-official` 和 `deepseek-account`。
 - **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. 仅匹配此提供商和模型 ID。按上述周一至周五的时段执行，未注明中国节假日例外，因此包括平日的节假日。例外调用与官方路由共享额度。
-- 其他路由直接放行，未确认的连接仅显示时段提醒。插件不读取凭据，也不发起网络探测。
+- **[Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/model-pricing)** — 受保护的服务商与模型 ID · `alibaba`, `alibaba-cn` / `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`. 阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。
+
+### 可选时段提醒 · DeepSeek V4.1 Flash
+
+默认关闭。在设置 → 高峰守卫中按服务商开启。仅按 ID 精确匹配，不使用显示名称。 以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。
+
+- [OpenCode Zen](https://opencode.ai/console/models) (`opencode`) · [Go](https://opencode.ai/docs/console/go/) (`opencode-go`)
+- [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) (`openrouter`)
+- [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
+- [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
+
+[受保护的服务商与模型 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
 
 ## 设置
 

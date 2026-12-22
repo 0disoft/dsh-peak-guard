@@ -32,7 +32,18 @@ Redémarrez Harness après la suppression.
 - **Référence :** [Tarifs de l’API DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/).
 - **Routes contrôlées :** `deepseek-official` et `deepseek-account` ciblant `https://api.deepseek.com/anthropic`.
 - **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. Seul ce couple fournisseur et modèle est couvert. Les mêmes plages s’appliquent du lundi au vendredi, y compris les jours fériés chinois en semaine, faute d’exception publiée. Le plafond est partagé avec les routes officielles.
-- Les autres routes passent librement et les connexions non vérifiées affichent uniquement les alertes horaires. Aucun identifiant n’est lu et aucune sonde réseau n’est envoyée.
+- **[Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/model-pricing)** — Identifiants protégés · `alibaba`, `alibaba-cn` / `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`. Les modèles Flash concernés sur Alibaba Cloud Model Studio suivent ces horaires. Le tarif dépend de la fin de la réponse et peut augmenter pendant un appel. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.
+
+### Rappels facultatifs · DeepSeek V4.1 Flash
+
+Désactivés par défaut. Activez chaque fournisseur dans Paramètres → Peak Guard. Seuls les identifiants exacts sont reconnus. Aucune majoration commune confirmée pour ces fournisseurs. Les horaires officiels de DeepSeek servent de repère, sans blocage de la saisie ni des appels.
+
+- [OpenCode Zen](https://opencode.ai/console/models) (`opencode`) · [Go](https://opencode.ai/docs/console/go/) (`opencode-go`)
+- [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) (`openrouter`)
+- [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
+- [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
+
+[Identifiants protégés](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
 
 ## Paramètres
 

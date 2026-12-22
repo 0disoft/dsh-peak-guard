@@ -918,7 +918,11 @@ var en_default = {
   noLead: "Off",
   protect: "Block peak model calls",
   commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
-  protectionScope: "Blocks new calls to official DeepSeek models and Command Code V4.1 Flash 1214 across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  referenceTitle: "Optional reminders · DeepSeek V4.1 Flash",
+  referenceHint: "Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.",
+  referenceBadge: "Rate unverified",
+  alibabaSchedule: "Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.",
+  protectionScope: "Blocks new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models across this profile, including subtasks and automation. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -1000,7 +1004,11 @@ var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
   commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
-  protectionScope: "공식 DeepSeek와 Command Code V4.1 Flash 1214의 새 호출을 막습니다. 이 프로필의 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  referenceTitle: "선택 알림 · DeepSeek V4.1 Flash",
+  referenceHint: "아래 공급자는 공통 할증 시간표가 확인되지 않았습니다. 선택하면 DeepSeek 공식 시간표를 참고용으로만 표시합니다. 입력과 호출은 차단하지 않습니다.",
+  referenceBadge: "요금 미확인",
+  alibabaSchedule: "Alibaba Cloud Model Studio의 지원 대상 Flash 모델도 이 시간표를 따릅니다. 응답 종료 시점에 과금하므로 진행 중인 호출에도 할증이 붙을 수 있습니다. 중국 공휴일과 주말은 DeepSeek 공식 경로와 동일하게 제외합니다.",
+  protectionScope: "이 프로필의 DeepSeek 공식 모델, Command Code Flash 1214, Alibaba Cloud 지원 대상 Flash 모델의 새 호출을 차단합니다. 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -1082,7 +1090,11 @@ var zh_default = {
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
   commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
-  protectionScope: "拦截此配置下的 DeepSeek 官方模型及 Command Code V4.1 Flash 1214 新调用，包括子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  referenceTitle: "可选提醒 · DeepSeek V4.1 Flash",
+  referenceHint: "以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。",
+  referenceBadge: "费率未确认",
+  alibabaSchedule: "阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。",
+  protectionScope: "拦截本配置下的 DeepSeek 官方模型、Command Code Flash 1214 及阿里云百炼适用的 Flash 模型的新调用，包括子任务和自动化。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -1164,7 +1176,11 @@ var hi_default = {
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
   commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
-  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek और Command Code V4.1 Flash 1214 की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  referenceTitle: "वैकल्पिक सूचनाएँ · DeepSeek V4.1 Flash",
+  referenceHint: "इन प्रदाताओं के लिए एक समान अतिरिक्त शुल्क की पुष्टि नहीं हुई है। केवल DeepSeek के आधिकारिक समय की सूचना मिलेगी। इनपुट और कॉल नहीं रुकेंगे।",
+  referenceBadge: "दर अपुष्ट",
+  alibabaSchedule: "Alibaba Cloud Model Studio के समर्थित Flash मॉडल इसी समय का पालन करते हैं। दर उत्तर पूरा होने पर तय होती है, इसलिए चल रही कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सरकारी छुट्टियाँ शामिल नहीं हैं।",
+  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -1246,7 +1262,11 @@ var es_default = {
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
   commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
-  protectionScope: "Bloquea nuevas llamadas oficiales a DeepSeek y a V4.1 Flash 1214 de Command Code en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  referenceTitle: "Avisos opcionales · DeepSeek V4.1 Flash",
+  referenceHint: "No se ha confirmado un recargo común para estos proveedores. Se muestra el horario oficial de DeepSeek como referencia, sin bloquear la escritura ni las llamadas.",
+  referenceBadge: "Tarifa sin verificar",
+  alibabaSchedule: "Los modelos Flash compatibles de Alibaba Cloud Model Studio siguen este horario. La tarifa se fija al terminar la respuesta y puede subir durante una llamada. Los fines de semana y festivos chinos quedan excluidos, igual que en DeepSeek.",
+  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -1328,7 +1348,11 @@ var fr_default = {
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
   commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
-  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel et à V4.1 Flash 1214 de Command Code pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  referenceTitle: "Rappels facultatifs · DeepSeek V4.1 Flash",
+  referenceHint: "Aucune majoration commune confirmée pour ces fournisseurs. Les horaires officiels de DeepSeek servent de repère, sans blocage de la saisie ni des appels.",
+  referenceBadge: "Tarif non vérifié",
+  alibabaSchedule: "Les modèles Flash concernés sur Alibaba Cloud Model Studio suivent ces horaires. Le tarif dépend de la fin de la réponse et peut augmenter pendant un appel. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés sur Alibaba Cloud pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -1493,28 +1517,49 @@ function schedule(now, useCalendar) {
   }
 }
 
-// src/shared/target.ts
-var commandCodeModel = "deepseek/deepseek-v4.1-flash";
+// src/shared/billing.ts
+var flash = "deepseek-v4.1-flash";
+var dated = flash + "-1214";
+var routed = ["deepseek/" + flash, "deepseek/" + dated];
+var alibabaModels = [flash, dated, flash + "-1017"];
+var metered = {
+  "deepseek-official": { calendar: "china", auth: "api-key", models: null },
+  "deepseek-account": { calendar: "china", auth: "account", models: null },
+  commandcode: { calendar: "weekdays", models: ["deepseek/" + flash] },
+  alibaba: { calendar: "china", models: alibabaModels },
+  "alibaba-cn": { calendar: "china", models: alibabaModels }
+};
+var meteredIds = Object.keys(metered);
 function supported(provider, model) {
-  return typeof model === "string" && model.length > 0 && (!!officialRoute(provider) || provider === "commandcode" && model === commandCodeModel);
+  if (typeof model !== "string" || !model || !Object.hasOwn(metered, provider)) return false;
+  const models = metered[provider].models;
+  return models === null || models.some((id) => id === model);
 }
-var timedMinutes = [5, 15, 30];
-var approvalDurations = ["once", ...timedMinutes, "peak"];
-function isChangeMinutes(value) {
-  return value === 0 || approvalDurations.some((duration) => duration === value);
+function weekdaysOnly(id) {
+  return id !== "reference" && metered[id].calendar === "weekdays";
 }
-function officialRoute(provider) {
-  if (provider === "deepseek-official") return "api-key";
-  if (provider === "deepseek-account") return "account";
+function evaluateFor(id, now) {
+  return weekdaysOnly(id) ? commandCodePeak(now) : evaluatePeak(now);
+}
+var references = [
+  { id: "opencode", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
+  { id: "opencode-go", name: "OpenCode Go", models: [flash, flash + "-fast"] },
+  { id: "openrouter", name: "OpenRouter", models: routed },
+  { id: "vercel", name: "Vercel AI Gateway", models: routed },
+  { id: "deepinfra", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
+];
+function scheduleFor(data, id) {
+  return weekdaysOnly(id) ? data.commandcode : data;
 }
 
 // src/host/guard.ts
 var code = "PEAK_GUARD_BLOCKED";
 var origin = "https://api.deepseek.com";
 function decide(routes, provider, mode, state) {
-  if (provider === "commandcode") return mode === "enforce" && state === "peak" ? "deny" : "allow";
-  const kind = officialRoute(provider);
-  if (!kind) return "bypass";
+  const rule = metered[provider];
+  if (state === "unknown") return "unknown";
+  if (!("auth" in rule)) return mode === "enforce" && state === "peak" ? "deny" : "allow";
+  const kind = rule.auth;
   try {
     if (routes.routeKind(provider) !== kind) return "unknown";
     const [candidate] = routes.candidates({
@@ -1524,7 +1569,7 @@ function decide(routes, provider, mode, state) {
       destination: { url: origin + "/anthropic" }
     });
     if (!candidate) return "bypass";
-    if (candidate.kind !== kind || candidate.endpoint !== origin + "/anthropic" || state === "unknown") return "unknown";
+    if (candidate.kind !== kind || candidate.endpoint !== origin + "/anthropic") return "unknown";
     return mode === "enforce" && state === "peak" ? "deny" : "allow";
   } catch {
     return "unknown";
@@ -1536,7 +1581,7 @@ function installGuard(ctx, policy, permits) {
   ctx.on("agent/request-error", async ({ failure, signal }, next) => failure.code === code || signal && singleFailures.delete(signal) ? void 0 : next(), { prepend: true });
   ctx.on("llm/stream", async function* (request, next) {
     if (supported(request.provider, request.model)) {
-      const price = request.provider === "commandcode" ? commandCodePeak(Date.now()) : evaluatePeak(Date.now());
+      const price = evaluateFor(request.provider, Date.now());
       if (price.state === "peak" && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === "deny") {
         request.signal?.throwIfAborted();
         const permit = permits(request);
@@ -1565,6 +1610,13 @@ function installGuard(ctx, policy, permits) {
     }
     yield* next();
   }, { prepend: true });
+}
+
+// src/shared/target.ts
+var timedMinutes = [5, 15, 30];
+var approvalDurations = ["once", ...timedMinutes, "peak"];
+function isChangeMinutes(value) {
+  return value === 0 || approvalDurations.some((duration) => duration === value);
 }
 
 // src/host/exceptions.ts
@@ -1913,7 +1965,7 @@ function registerPolicy(ctx, read, bind) {
     if (event.type === "model/selection") exceptions.invalidate(session.id);
   });
   ctx.on("settings/document-updated", (ns) => {
-    if (["peak-guard", "commandcode", "llm-deepseek", "llm-deepseek-account", "deepseek-account"].includes(ns)) exceptions.invalidate();
+    if (["peak-guard", ...meteredIds, "llm-deepseek", "llm-deepseek-account", "deepseek-account"].includes(ns)) exceptions.invalidate();
   });
   let active = true;
   ctx.effect(() => {
@@ -1975,11 +2027,16 @@ function registerPolicy(ctx, read, bind) {
         ...price,
         validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions: {
-          commandcode: decide(ctx.deepseekAuth, "commandcode", mode, commandcode.state),
           "deepseek-official": decide(ctx.deepseekAuth, "deepseek-official", mode, price.state),
           "deepseek-account": decide(ctx.deepseekAuth, "deepseek-account", mode, price.state)
         }
       };
+      for (const id of meteredIds) {
+        if (!Object.hasOwn(data.actions, id)) {
+          const schedule2 = scheduleFor(data, id);
+          if (schedule2) data.actions[id] = decide(ctx.deepseekAuth, id, mode, schedule2.state);
+        }
+      }
       if (change && "revokeAll" in change) {
         if (!live) {
           res.writeHead(403).end();

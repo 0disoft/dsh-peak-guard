@@ -2,8 +2,8 @@ import { cursor, type Delta } from '../shared/updates.ts'
 import { decodeDecision, validateDecision } from './decision.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
-import { providers, type Mutation, type Provider, type Snapshot } from '../shared/target.ts'
-import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
+import { evaluateFor, meteredIds, scheduleFor, type DisplayRoute } from '../shared/billing.ts'
+import type { Mutation, Snapshot } from '../shared/target.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
 // session selection at render time; only explicit owner changes submit a target.
@@ -64,8 +64,7 @@ export function createClock(host: Host) {
       reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
       nextTick(next.data, reading.time) === nextTick(next.data, next.time) &&
       reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange &&
-      reading.data.actions.commandcode === next.data.actions.commandcode &&
-      providers.every(p => reading?.data.actions[p] === next.data.actions[p])) return
+      meteredIds.every(p => reading?.data.actions[p] === next.data.actions[p])) return
     zone = localZone
     reading = next && { ...next, zone }
     for (const fn of listeners) fn()
@@ -190,15 +189,14 @@ export function useReading(clock: Clock, active = true) {
   return useSyncExternalStore(active ? clock.subscribe : inactive, active ? clock.get : empty, empty)
 }
 
-export function warningAt(reading: Reading | null, route: Provider | undefined, enabled: boolean, lead: number) {
+export function warningAt(reading: Reading | null, route: DisplayRoute | undefined, enabled: boolean, lead: number) {
   if (!reading || !route) return null
   const { data, time } = reading
-  const action = data.actions[route]
-  const schedule = route === 'commandcode' ? data.commandcode : data
+  const action = route === 'reference' ? 'unknown' : data.actions[route]
+  const schedule = scheduleFor(data, route)
   if (!schedule || !action || action === 'bypass' || (!enabled && action !== 'deny') || schedule.nextChange === null) return null
   const minutes = Math.ceil((schedule.nextChange - time) / 60000)
   const upcoming = schedule.state !== 'peak'
-  const evaluate = route === 'commandcode' ? commandCodePeak : evaluatePeak
-  if (upcoming && (minutes > lead || evaluate(schedule.nextChange).state !== 'peak')) return null
+  if (upcoming && (minutes > lead || evaluateFor(route, schedule.nextChange).state !== 'peak')) return null
   return { end: schedule.nextChange, minutes, upcoming, action }
 }

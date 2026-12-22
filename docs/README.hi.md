@@ -32,7 +32,18 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - **संदर्भ:** [DeepSeek API की दरें](https://api-docs.deepseek.com/quick_start/pricing/)।
 - **लागू रूट:** `https://api.deepseek.com/anthropic` को लक्षित करने वाले `deepseek-official` और `deepseek-account`।
 - **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. केवल इस प्रदाता और मॉडल का संयोजन शामिल है। सोमवार से शुक्रवार तक ऊपर दिए गए समय लागू हैं। चीनी छुट्टियों की छूट दर्ज नहीं है, इसलिए कार्यदिवस की छुट्टियाँ भी शामिल हैं। अनुमति की सीमा साझा है।
-- अन्य रूट बिना रोक के चलते हैं और असत्यापित कनेक्शन केवल समय-सारिणी चेतावनी दिखाते हैं। कोई क्रेडेंशियल नहीं पढ़ा जाता और कोई नेटवर्क प्रोब नहीं भेजा जाता।
+- **[Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/model-pricing)** — सुरक्षित प्रदाता और मॉडल आईडी · `alibaba`, `alibaba-cn` / `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`. Alibaba Cloud Model Studio के समर्थित Flash मॉडल इसी समय का पालन करते हैं। दर उत्तर पूरा होने पर तय होती है, इसलिए चल रही कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सरकारी छुट्टियाँ शामिल नहीं हैं।
+
+### समय की वैकल्पिक सूचनाएँ · DeepSeek V4.1 Flash
+
+डिफ़ॉल्ट रूप से बंद। सेटिंग → पीक गार्ड में हर प्रदाता के लिए अलग से चालू करें। मिलान आईडी से होता है, नाम से नहीं। इन प्रदाताओं के लिए एक समान अतिरिक्त शुल्क की पुष्टि नहीं हुई है। केवल DeepSeek के आधिकारिक समय की सूचना मिलेगी। इनपुट और कॉल नहीं रुकेंगे।
+
+- [OpenCode Zen](https://opencode.ai/console/models) (`opencode`) · [Go](https://opencode.ai/docs/console/go/) (`opencode-go`)
+- [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) (`openrouter`)
+- [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
+- [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
+
+[सुरक्षित प्रदाता और मॉडल आईडी](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
 
 ## सेटिंग्स
 

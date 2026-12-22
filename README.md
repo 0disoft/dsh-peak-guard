@@ -32,7 +32,18 @@ Restart Harness after removal.
 - **Reference:** [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/).
 - **Enforced routes:** `deepseek-official` and `deepseek-account` targeting `https://api.deepseek.com/anthropic`.
 - **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. Only this exact provider and model pair is protected on Command Code. The same weekday hours apply, including Chinese weekday holidays because no holiday exemption is published. Approvals share the profile quota.
-- Other routes pass through, and unverified connections show schedule-only warnings. No credentials are read and no network probes are sent.
+- **[Alibaba Cloud Model Studio](https://www.alibabacloud.com/help/en/model-studio/model-pricing)** — Protected provider and model IDs · `alibaba`, `alibaba-cn` / `deepseek-v4.1-flash`, `deepseek-v4.1-flash-1214`, `deepseek-v4.1-flash-1017`. Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.
+
+### Optional schedule reminders · DeepSeek V4.1 Flash
+
+Off by default. Enable providers separately in Settings → Peak Guard. Matching uses exact IDs, not display names. Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.
+
+- [OpenCode Zen](https://opencode.ai/console/models) (`opencode`) · [Go](https://opencode.ai/docs/console/go/) (`opencode-go`)
+- [OpenRouter](https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214) (`openrouter`)
+- [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
+- [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
+
+[Protected provider and model IDs](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
 
 ## Settings
 

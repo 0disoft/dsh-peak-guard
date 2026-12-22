@@ -1,3 +1,4 @@
+import { references } from './shared/billing.ts'
 import { useCallback, useSyncExternalStore } from 'react'
 import { createClock, useReading, type Clock } from './client/clock.ts'
 import { leads, setPreference, usePreferences } from './client/settings.ts'
@@ -51,6 +52,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
           <span>{label}</span>
           <time className="peak-num" dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time>
         </div>}
+        <small>{t.alibabaSchedule}</small>
         <small className="peak-meta">{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
       </div>
       {cc && <div className="peak-group">
@@ -83,6 +85,15 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
           {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.noLead}</option>)}
         </select>
       </label>
+      <div className="peak-group" role="group" aria-label={t.referenceTitle}>
+        <strong>{t.referenceTitle}</strong>
+        <small>{t.referenceHint}</small>
+        {references.map(({ id, name }) => <label key={id} className="peak-row peak-row-check">
+          <span>{name}</span>
+          <input type="checkbox" aria-label={name} checked={!!prefs[id]} disabled={!prefs.enabled}
+            onChange={event => setPreference({ [id]: event.target.checked })} />
+        </label>)}
+      </div>
       <small role="status" className={prefs.temporary ? 'peak-callout' : 'peak-meta'} data-tone={prefs.temporary ? 'warn' : undefined}>
         {prefs.temporary ? t.temporary : t.local}
       </small>

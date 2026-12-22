@@ -6,7 +6,7 @@ import type { Quota } from '../shared/target.ts'
 
 export interface Profile { dir: string; name: string }
 
-// Both providers share these slots. Only Command Code uses them on Chinese holidays.
+// Protected providers share these slots. Only Command Code uses them on Chinese holidays.
 // The scheduled Beijing peak end uniquely identifies its date and AM/PM slot.
 // Keep a high-water mark instead of creating a new bucket on settings revisions.
 type RecordV1 = {

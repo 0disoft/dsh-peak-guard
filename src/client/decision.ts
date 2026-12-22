@@ -1,5 +1,6 @@
 import type { ProtectionForm } from './harness.ts'
-import { supported, providers, type Snapshot } from '../shared/target.ts'
+import { supported, builtins, meteredIds, scheduleFor } from '../shared/billing.ts'
+import type { Snapshot } from '../shared/target.ts'
 import { merge, type Delta } from '../shared/updates.ts'
 import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
 
@@ -28,18 +29,24 @@ export function validateDecision(
     || !form || form.status !== 'ready' || form.revision !== data.revision
     || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode
     || (previous?.generation === data.generation && previous.revision > data.revision)
-    || !providers.every(p => ['allow', 'deny', 'unknown', 'bypass'].includes(data.actions[p]))
+    || !builtins.every(p => ['allow', 'deny', 'unknown', 'bypass'].includes(data.actions[p]))
     || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason
     || (data.nextChange !== null && data.validUntil > data.nextChange)
-    || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
+    || builtins.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
     throw Error('stale decision')
   }
   if (data.commandcode !== undefined || data.actions.commandcode !== undefined) {
     const cc = commandCodePeak(time)
-    const expected = data.mode === 'enforce' && cc.state === 'peak' ? 'deny' : 'allow'
     if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange ||
-      data.commandcode.reason !== cc.reason || data.actions.commandcode !== expected ||
+      data.commandcode.reason !== cc.reason || data.actions.commandcode === undefined ||
       data.validUntil > (cc.nextChange ?? Infinity)) throw Error('Invalid Command Code decision')
+  }
+  for (const id of meteredIds) {
+    const action = data.actions[id]
+    if (action === undefined || builtins.some(p => p === id)) continue
+    const state = scheduleFor(data, id)?.state
+    const expected = state === 'unknown' ? 'unknown' : data.mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
+    if (action !== expected) throw Error('Invalid provider decision')
   }
   validateOptionalFields(data, previous, partial)
 }
@@ -61,7 +68,7 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
     !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
     [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
       !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) ||
-      g.until < data.validUntil || g.until > ((g.provider === 'commandcode' ? data.commandcode : data)?.nextChange ?? 0)))) {
+      g.until < data.validUntil || g.until > (scheduleFor(data, g.provider)?.nextChange ?? 0)))) {
     if (partial) throw Error('Invalid exception')
     delete data.exceptions
   }
