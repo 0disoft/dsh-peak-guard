@@ -75,6 +75,20 @@
   font-family: var(--peak-font);
 }
 
+/* Windows native menus can inherit the label color without its surface. */
+.peak-exception select {
+  color-scheme: light;
+}
+
+body[data-ds-dark-theme] .peak-exception select {
+  color-scheme: dark;
+}
+
+.peak-exception select option {
+  background-color: Canvas;
+  color: CanvasText;
+}
+
 .peak-exception button,
 .peak-exception select {
   box-sizing: border-box;

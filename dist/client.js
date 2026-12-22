@@ -1152,6 +1152,20 @@ var settings_default = `.peak-settings {
   box-shadow: none;
 }
 
+/* Windows native menus can inherit the label color without its surface. */
+.peak-settings select {
+  color-scheme: light;
+}
+
+body[data-ds-dark-theme] .peak-settings select {
+  color-scheme: dark;
+}
+
+.peak-settings select option {
+  background-color: Canvas;
+  color: CanvasText;
+}
+
 .peak-settings button {
   text-align: center;
   justify-self: start;
@@ -1777,6 +1791,20 @@ var composer_default = `:is([data-peak-guard], .peak-exception) {
   align-items: baseline;
   gap: var(--peak-space-2);
   font-family: var(--peak-font);
+}
+
+/* Windows native menus can inherit the label color without its surface. */
+.peak-exception select {
+  color-scheme: light;
+}
+
+body[data-ds-dark-theme] .peak-exception select {
+  color-scheme: dark;
+}
+
+.peak-exception select option {
+  background-color: Canvas;
+  color: CanvasText;
 }
 
 .peak-exception button,
