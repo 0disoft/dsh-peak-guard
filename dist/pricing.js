@@ -46,16 +46,22 @@ for (const { year, ranges } of [__default, __default2]) {
 }
 var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
+  return schedule(now, true);
+}
+function commandCodePeak(now) {
+  return schedule(now, false);
+}
+function schedule(now, useCalendar) {
   const local = new Date(now + offset);
   if (!Number.isFinite(local.getTime())) throw new RangeError("Invalid timestamp");
   const midnight = local.setUTCHours(0, 0, 0, 0);
   let reason = "outside";
   for (let date = midnight; ; date += day) {
     const wall = new Date(date);
-    if (!years.has(wall.getUTCFullYear())) {
+    if (!Number.isFinite(wall.getTime()) || useCalendar && !years.has(wall.getUTCFullYear())) {
       return date === midnight ? { state: "unknown", reason: "calendar", nextChange: null } : { state: "offPeak", reason, nextChange: date - offset };
     }
-    const holiday = holidays.has(date);
+    const holiday = useCalendar && holidays.has(date);
     if (holiday || [0, 6].includes(wall.getUTCDay())) {
       if (date === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
@@ -82,6 +88,7 @@ function formatLocal(time, locale, timeZone) {
 }
 export {
   calendarYears,
+  commandCodePeak,
   evaluatePeak,
   formatLocal
 };

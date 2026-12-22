@@ -27,10 +27,12 @@ Reinicia Harness después de desinstalar.
 ## Horario punta y alcance
 
 - **Horas punta:** Lunes a viernes, **09:00–12:00** y **14:00–18:00**, hora de Pekín (`UTC+8`).
-- **Horas valle:** Fines de semana (incluidos los laborables) y festivos oficiales de China listados en `data/holidays/`.
-- **Cobertura del calendario:** `2026` y `2027`. Fuera de esos años, los avisos y el bloqueo se desactivan y las llamadas continúan.
+- **DeepSeek API · Horas valle:** Fines de semana (incluidos los laborables) y festivos oficiales de China listados en `data/holidays/`.
+- **DeepSeek API · Cobertura del calendario:** `2026` y `2027`. Fuera de esos años, los avisos y el bloqueo se desactivan y las llamadas continúan.
 - **Referencia:** [Tarifas de la API de DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/).
-- **Rutas controladas:** `deepseek-official` y `deepseek-account` dirigidas a `https://api.deepseek.com/anthropic`. Otras rutas continúan sin bloqueo y las conexiones no verificadas muestran solo avisos de horario. No se leen credenciales ni se envían sondas de red.
+- **Rutas controladas:** `deepseek-official` y `deepseek-account` dirigidas a `https://api.deepseek.com/anthropic`.
+- **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. Solo se protege esta combinación de proveedor y modelo. Rige el mismo horario de lunes a viernes, incluidos los festivos chinos entre semana porque no se publica ninguna excepción. El cupo se comparte con las rutas oficiales.
+- Otras rutas continúan sin bloqueo y las conexiones no verificadas muestran solo avisos de horario. No se leen credenciales ni se envían sondas de red.
 
 ## Ajustes
 
@@ -43,7 +45,7 @@ Abre **Ajustes → Peak Guard**.
 | **Aviso previo** | `Desactivado`, `5`, `10`, `30` min antes | `Desactivado` | Origen del navegador |
 | **Bloquear llamadas al modelo en horas punta** | Activo (`enforce`) / Inactivo (`observe`) | Inactivo (`observe`) | Perfil del servidor |
 
-- **Bloquear llamadas al modelo en horas punta** detiene las nuevas llamadas oficiales al modelo en todo el perfil, incluidas subtareas y automatizaciones. Las llamadas en curso continúan; reanuda las tareas manualmente al terminar la franja. Los errores de rechazo (`PEAK_GUARD_BLOCKED`) usan el idioma del entorno del servidor y la hora de fin en UTC.
+- **Bloquear llamadas al modelo en horas punta** detiene las nuevas llamadas a los modelos protegidos en todo el perfil, incluidas subtareas y automatizaciones. Las llamadas en curso continúan; reanuda las tareas manualmente al terminar la franja. Los errores de rechazo (`PEAK_GUARD_BLOCKED`) usan el idioma del entorno del servidor y la hora de fin en UTC.
 - **Bloquear la escritura al denegar llamadas** bloquea el cuadro de texto de la ventana actual solo cuando el servidor confirma la denegación. Al desbloquearse nunca se envía el borrador automáticamente. Las preferencias del navegador nunca activan el bloqueo global del perfil.
 - **Silenciar recordatorios** oculta los distintivos de aviso sin suprimir las denegaciones confirmadas por el servidor.
 - **Automático** sigue el idioma de Harness; si Harness usa inglés por falta de paquete de idioma coincidente, recurre al idioma del navegador y, en otro caso, al inglés.

@@ -65,7 +65,8 @@ export function Warning({ clock, host, sessionId, language }: {
     return placeholder(host, sessionId, text)
   }, [host, sessionId, text, locked, status])
 
-  if (route && (!reading || reading.data.state === 'unknown')) return <>
+  const schedule = route === 'commandcode' ? reading?.data.commandcode : reading?.data
+  if (route && (!reading || schedule?.state === 'unknown')) return <>
     <style>{css}</style><span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
   </>
   if (!warning) return null

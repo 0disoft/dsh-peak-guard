@@ -34,6 +34,7 @@ export function useSession(clock: Clock, sessionId: string, route?: Provider, mo
         return view = null
       }
       const { data, time, zone } = reading
+      const schedule = route === 'commandcode' ? data.commandcode : data
       const action = data.actions[route]
       const extra = action === 'deny' ? data.exceptions : undefined
       const entry = extra && lookup(data, sessionId)
@@ -43,8 +44,8 @@ export function useSession(clock: Clock, sessionId: string, route?: Provider, mo
       const visible = held || quota?.remaining === 0 ? quota : undefined
       const minute = held && quota?.remaining !== 0
         ? Math.ceil((held.until - time) / 60000) : Math.floor(time / 60000)
-      const next = JSON.stringify([zone, data.generation, data.revision, data.mode, action, data.state,
-        data.reason, data.nextChange, minute, !!extra, !!extra?.once, !!single,
+      const next = JSON.stringify([zone, data.generation, data.revision, data.mode, action, schedule?.state,
+        schedule?.reason, schedule?.nextChange, minute, !!extra, !!extra?.once, !!single,
         held?.until, visible?.limit, visible?.remaining, visible?.unavailable])
       if (next !== key) {
         key = next

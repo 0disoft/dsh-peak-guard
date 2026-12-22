@@ -1075,3 +1075,31 @@ test('timed approvals tick at their own exact minute boundaries on one shared ti
     assert.match(f.badges()[0]['aria-label'], /3 min left/)
   } finally { f.dispose() }
 })
+
+test('Command Code warns and locks only Flash 1214, including on a weekday Chinese holiday', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":5}')
+  const cc = { provider: 'commandcode', model: 'deepseek/deepseek-v4.1-flash' }
+  const choose = current => act(async () => f.models.b.set({ current, routable: true, pending: null }))
+  const end = Date.parse('2027-02-05T04:00Z')
+  const reply = action => f.response({
+    commandcode: { state: 'peak', reason: 'window', nextChange: end },
+    actions: { 'deepseek-official': 'allow', 'deepseek-account': 'bypass', commandcode: action },
+  })
+  try {
+    const officialInput = f.blocks.storeFor('a')
+    await choose(cc)
+    await f.visible('2027-02-05T01:10Z', true)
+    await reply('allow')
+    assert.match(f.hint('b'), /2×/)
+    assert.equal(f.hint('a'), undefined)
+    await f.policy('enforce')
+    await reply('deny')
+    assert.match(f.cells.get('b').getSnapshot().reason, /2×/)
+    assert.equal(officialInput.getSnapshot(), undefined)
+    await choose({ ...cc, model: cc.model + '-ultrafast' })
+    assert.equal(f.cells.get('b').getSnapshot(), undefined)
+    assert.equal(f.hint('b'), undefined)
+    await choose({ ...cc, provider: 'custom' })
+    assert.equal(f.hint('b'), undefined)
+  } finally { f.dispose() }
+})

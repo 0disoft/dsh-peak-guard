@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { evaluatePeak } from '../shared/pricing.ts'
+import { commandCodePeak } from '../shared/pricing.ts'
 import type { Quota } from '../shared/target.ts'
 
 export interface Profile { dir: string; name: string }
 
+// Both providers share these slots. Only Command Code uses them on Chinese holidays.
 // The scheduled Beijing peak end uniquely identifies its date and AM/PM slot.
 // Keep a high-water mark instead of creating a new bucket on settings revisions.
 type RecordV1 = {
@@ -39,7 +40,7 @@ export function createQuota(profile: Profile) {
     saved = disk()
     if (saved !== undefined) {
       const row: RecordV1 = JSON.parse(saved).record
-      const window = row.end ? evaluatePeak(row.end - 1) : undefined
+      const window = row.end ? commandCodePeak(row.end - 1) : undefined
       if (row.policy !== policy || encode(row) !== saved ||
         ![row.end, row.limit, row.used, row.next, row.serial].every(natural) ||
         row.used > row.limit || (row.end === 0 && row.limit !== 0) ||
@@ -74,7 +75,7 @@ export function createQuota(profile: Profile) {
 
   function inspect(now: number): Quota {
     if (!failed && saved === undefined) return { serial: 0, next: 0, limit: 0, remaining: null }
-    const price = evaluatePeak(now)
+    const price = commandCodePeak(now)
     const end = price.state === 'peak' ? price.nextChange : null
     const unavailable = (): Quota => ({ serial: state.serial, next: state.next, limit: 0, remaining: 0, unavailable: true })
     if (failed || (state.end > now && state.end !== end)) return unavailable()
@@ -93,7 +94,7 @@ export function createQuota(profile: Profile) {
     if (status.unavailable) return 503
     if (serial !== state.serial) return 409
     if (state.next === next) return 204
-    const price = evaluatePeak(now)
+    const price = commandCodePeak(now)
     try {
       // A first opt-in during a peak records that window as unlimited.
       const end = price.state === 'peak' ? price.nextChange! : state.end

@@ -1,7 +1,8 @@
 {
   "noLead": "Off",
   "protect": "Block peak model calls",
-  "protectionScope": "Blocks new official DeepSeek calls across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  "commandCodeSchedule": "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  "protectionScope": "Blocks new calls to official DeepSeek models and Command Code V4.1 Flash 1214 across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   "unavailable": "Model protection is unavailable in this profile.",
   "readOnly": "This profile is read-only.",
   "saveError": "Policy changed or could not be saved. Check the current policy before retrying.",

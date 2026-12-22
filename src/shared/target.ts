@@ -7,7 +7,11 @@ export interface Selection {
 }
 export type Policy = { schema: 1; mode: 'observe' | 'enforce' }
 export const providers = ['deepseek-official', 'deepseek-account'] as const
-export type Provider = typeof providers[number]
+export type Provider = typeof providers[number] | 'commandcode'
+export const commandCodeModel = 'deepseek/deepseek-v4.1-flash'
+export function supported(provider: string, model: string): provider is Provider {
+  return typeof model === 'string' && model.length > 0 && (!!officialRoute(provider) || (provider === 'commandcode' && model === commandCodeModel))
+}
 export type Action = 'allow' | 'deny' | 'unknown' | 'bypass'
 export type Target = { sessionId: string; provider: Provider; model: string }
 export type Grant = Target & { until: number }
@@ -39,7 +43,8 @@ export type Snapshot = Schedule & {
   issuedAt: number
   validUntil: number
   scope: 'profile'
-  actions: Record<Provider, Action>
+  actions: Record<typeof providers[number], Action> & { commandcode?: Action }
+  commandcode?: Schedule
 }
 
 export function officialRoute(provider: string) {
@@ -49,6 +54,6 @@ export function officialRoute(provider: string) {
 
 export function selected(selection: Selection): Provider | undefined {
   const route = selection.current
-  if (!selection.routable || selection.pending || !route?.model || !officialRoute(route.provider)) return
-  return route.provider as Provider
+  if (!selection.routable || selection.pending || !route || !supported(route.provider, route.model)) return
+  return route.provider
 }

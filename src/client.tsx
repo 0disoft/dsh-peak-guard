@@ -21,6 +21,8 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const t = translations[lang]
   const reading = useReading(clock)
   const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now())
+  const cc = reading?.data.commandcode
+  const peakEnd = (cc ?? reading?.data)?.nextChange
   const year = new Date((reading?.time ?? Date.now()) + 8 * 3600000).getUTCFullYear()
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
@@ -42,7 +44,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
     <div className="peak-rate-wrap">
       <div className="peak-rate" data-state={state}>
         <div className="peak-rate-main">
-          <strong aria-live="polite">{!reading && t.checking + ' · '}{t[state]}</strong>
+          <strong aria-live="polite">DeepSeek · {!reading && t.checking + ' · '}{t[state]}</strong>
           {(reason === 'holiday' || reason === 'weekend') && <span className="peak-reason">{t[reason]}</span>}
         </div>
         {nextChange !== null && <div className="peak-kv">
@@ -51,8 +53,16 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
         </div>}
         <small className="peak-meta">{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
       </div>
-      {state === 'unknown' ? <p className="peak-callout" data-tone="danger" role="status">{t.expired}</p>
-        : !calendarYears.includes(year + 1) && <p className="peak-callout" data-tone="warn" role="status">{t.missing.replace('{year}', String(year + 1))}</p>}
+      {cc && <div className="peak-group">
+        <div className="peak-kv"><strong>Command Code · DeepSeek V4.1 Flash 1214</strong><strong>{t[cc.state]}</strong></div>
+        {cc.nextChange !== null && <div className="peak-kv">
+          <span>{cc.state === 'peak' ? t.end : t.start}</span>
+          <time className="peak-num" dateTime={new Date(cc.nextChange).toISOString()}>{formatLocal(cc.nextChange, lang)}</time>
+        </div>}
+        <small>{t.commandCodeSchedule}</small>
+      </div>}
+      {state === 'unknown' ? <p className="peak-callout" data-tone="danger" role="status">DeepSeek · {t.expired}</p>
+        : !calendarYears.includes(year + 1) && <p className="peak-callout" data-tone="warn" role="status">DeepSeek · {t.missing.replace('{year}', String(year + 1))}</p>}
     </div>
     <Protection host={context} t={t} />
     <div className="peak-group">
@@ -80,9 +90,9 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
     {(reading?.data.quota || reading?.data.exceptions) && <div className="peak-exceptions">
       {reading.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
         clock={clock} data={reading.data} quota={reading.data.quota} t={t} />}
-      {reading.data.exceptions && reading.data.nextChange !== null &&
+      {reading.data.exceptions && peakEnd != null &&
         <ApprovalList clock={clock} data={reading.data} extra={reading.data.exceptions}
-          peakEnd={reading.data.nextChange} t={t} lang={lang} />}
+          peakEnd={peakEnd} t={t} lang={lang} />}
     </div>}
   </section>
 }

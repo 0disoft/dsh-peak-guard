@@ -27,10 +27,12 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 ## 高峰时段与适用范围
 
 - **高峰时段：** 周一至周五 **09:00–12:00** 和 **14:00–18:00**（北京时间 `UTC+8`）。
-- **空闲时段：** 周末（含调休上班日）及 `data/holidays/` 中列出的中国法定节假日。
-- **日历范围：** `2026` 和 `2027`。超出覆盖年份时，提醒和拦截均停用，调用直接放行。
+- **DeepSeek API · 空闲时段：** 周末（含调休上班日）及 `data/holidays/` 中列出的中国法定节假日。
+- **DeepSeek API · 日历范围：** `2026` 和 `2027`。超出覆盖年份时，提醒和拦截均停用，调用直接放行。
 - **参考：** [DeepSeek API 价格](https://api-docs.deepseek.com/quick_start/pricing/)。
-- **受控路由：** 指向 `https://api.deepseek.com/anthropic` 的 `deepseek-official` 和 `deepseek-account`。其他路由直接放行，未确认的连接仅显示时段提醒。插件不读取凭据，也不发起网络探测。
+- **受控路由：** 指向 `https://api.deepseek.com/anthropic` 的 `deepseek-official` 和 `deepseek-account`。
+- **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. 仅匹配此提供商和模型 ID。按上述周一至周五的时段执行，未注明中国节假日例外，因此包括平日的节假日。例外调用与官方路由共享额度。
+- 其他路由直接放行，未确认的连接仅显示时段提醒。插件不读取凭据，也不发起网络探测。
 
 ## 设置
 
@@ -43,7 +45,7 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 | **提前提醒** | `关闭`、高峰前 `5`、`10`、`30` 分钟 | `关闭` | 浏览器源 |
 | **高峰时段阻止模型调用** | 开启（`enforce`）/ 关闭（`observe`） | 关闭（`observe`） | 主机配置 |
 
-- **高峰时段阻止模型调用**会拦截同一主机配置下的新官方模型调用，包括子任务和自动化。进行中的调用会继续执行，高峰结束后需手动恢复任务。拒绝消息（`PEAK_GUARD_BLOCKED`）使用主机运行时语言，并以 UTC 显示结束时间。
+- **高峰时段阻止模型调用**会拦截同一主机配置下的受保护模型的新调用，包括子任务和自动化。进行中的调用会继续执行，高峰结束后需手动恢复任务。拒绝消息（`PEAK_GUARD_BLOCKED`）使用主机运行时语言，并以 UTC 显示结束时间。
 - **拦截时锁定输入**仅在主机确认拦截时锁定当前窗口的输入框。解锁后不会自动发送草稿。浏览器偏好设置不会开启配置级拦截。
 - **关闭可选提醒**仅隐藏提醒标记，不会隐藏主机已确认的拦截状态。
 - **自动**跟随 Harness 语言；当 Harness 因缺少对应语言包而默认使用英语时，回退到浏览器语言，不支持的语言回退到英语。

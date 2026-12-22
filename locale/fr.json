@@ -1,7 +1,8 @@
 {
   "noLead": "Désactivé",
   "protect": "Bloquer les appels au modèle en heures pleines",
-  "protectionScope": "Bloque les nouveaux appels officiels à DeepSeek de ce profil, y compris ceux des sous-tâches et des automatisations.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  "commandCodeSchedule": "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
+  "protectionScope": "Bloque les nouveaux appels à DeepSeek officiel et à V4.1 Flash 1214 de Command Code pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   "unavailable": "La protection des appels est indisponible pour ce profil.",
   "readOnly": "Ce profil est en lecture seule.",
   "saveError": "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",

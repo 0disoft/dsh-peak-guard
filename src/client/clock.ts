@@ -3,7 +3,7 @@ import { decodeDecision, validateDecision } from './decision.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
 import { providers, type Mutation, type Provider, type Snapshot } from '../shared/target.ts'
-import { evaluatePeak } from '../shared/pricing.ts'
+import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
 // session selection at render time; only explicit owner changes submit a target.
@@ -63,6 +63,8 @@ export function createClock(host: Host) {
       reading.data.revision === next.data.revision && reading.data.mode === next.data.mode &&
       reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason &&
       nextTick(next.data, reading.time) === nextTick(next.data, next.time) &&
+      reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange &&
+      reading.data.actions.commandcode === next.data.actions.commandcode &&
       providers.every(p => reading?.data.actions[p] === next.data.actions[p])) return
     zone = localZone
     reading = next && { ...next, zone }
@@ -130,7 +132,7 @@ export function createClock(host: Host) {
         if (reading && current >= nextTick(data, reading.time)) publish({ data, time: current })
         // Renew a still-valid projection before its lease ends. Never extend it
         // beyond a pricing boundary or leave the composer unlocked between reads.
-        const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some(g => g.until === data.validUntil) ? 5000 : 0
+        const renew = data.validUntil !== data.nextChange && data.validUntil !== data.commandcode?.nextChange && !data.exceptions?.grants.some(g => g.until === data.validUntil) ? 5000 : 0
         if (Date.now() >= pollAt || (renew && data.validUntil - current <= renew)) {
           void load()
           return
@@ -192,9 +194,11 @@ export function warningAt(reading: Reading | null, route: Provider | undefined, 
   if (!reading || !route) return null
   const { data, time } = reading
   const action = data.actions[route]
-  if (action === 'bypass' || (!enabled && action !== 'deny') || data.nextChange === null) return null
-  const minutes = Math.ceil((data.nextChange - time) / 60000)
-  const upcoming = data.state !== 'peak'
-  if (upcoming && (minutes > lead || evaluatePeak(data.nextChange).state !== 'peak')) return null
-  return { end: data.nextChange, minutes, upcoming, action }
+  const schedule = route === 'commandcode' ? data.commandcode : data
+  if (!schedule || !action || action === 'bypass' || (!enabled && action !== 'deny') || schedule.nextChange === null) return null
+  const minutes = Math.ceil((schedule.nextChange - time) / 60000)
+  const upcoming = schedule.state !== 'peak'
+  const evaluate = route === 'commandcode' ? commandCodePeak : evaluatePeak
+  if (upcoming && (minutes > lead || evaluate(schedule.nextChange).state !== 'peak')) return null
+  return { end: schedule.nextChange, minutes, upcoming, action }
 }

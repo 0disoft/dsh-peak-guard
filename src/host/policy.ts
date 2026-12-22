@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { evaluatePeak } from '../shared/pricing.ts'
+import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import { isChangeMinutes, officialRoute, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
+import { isChangeMinutes, supported, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -42,7 +42,7 @@ function isMutation(value: unknown): value is Mutation {
   if (exact(...version, 'revokeAll')) return value.revokeAll === true
   const { provider, minutes } = value
   return exact(...version, 'sessionId', 'provider', 'model', 'minutes') &&
-    text(value.sessionId) && text(value.model) && typeof provider === 'string' && !!officialRoute(provider) &&
+    text(value.sessionId) && typeof value.model === 'string' && text(value.model) && typeof provider === 'string' && supported(provider, value.model) &&
     isChangeMinutes(minutes)
 }
 
@@ -73,7 +73,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
     if (event.type === 'model/selection') exceptions.invalidate(session.id)
   })
   ctx.on('settings/document-updated', ns => {
-    if (['peak-guard', 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
+    if (['peak-guard', 'commandcode', 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
   })
   let active = true
   ctx.effect(() => {
@@ -103,10 +103,14 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       const { mode } = read()
       const issuedAt = Date.now()
       const price = evaluatePeak(issuedAt)
+      // The weekday schedule contains every official peak, with identical end times.
+      const commandcode = commandCodePeak(issuedAt)
       const data: Snapshot = {
+        commandcode,
         protocol: 1, generation, revision, mode, issuedAt, scope: 'profile', ...price,
-        validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity),
+        validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions: {
+          commandcode: decide(ctx.deepseekAuth, 'commandcode', mode, commandcode.state),
           'deepseek-official': decide(ctx.deepseekAuth, 'deepseek-official', mode, price.state),
           'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
         },
@@ -115,7 +119,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
         if (!live) { res.writeHead(403).end(); return }
         // Prune stale entries before comparing the exact list the owner confirmed.
         const current = exceptions.project(live, revision, issuedAt)
-        if (mode !== 'enforce' || price.state !== 'peak' || change.peakEnd !== price.nextChange ||
+        if (mode !== 'enforce' || commandcode.state !== 'peak' || change.peakEnd !== commandcode.nextChange ||
           change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
           res.writeHead(409).end()
           return
@@ -133,14 +137,14 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       }
       if (live && quota) data.quota = quota.inspect(issuedAt)
       if (change) {
-        const status = !live ? 403 : mode !== 'enforce' || price.state !== 'peak' ? 409 :
+        const status = !live ? 403 : mode !== 'enforce' || commandcode.state !== 'peak' ? 409 :
           change.minutes !== 0 && data.actions[change.provider] !== 'deny' ? 409 :
           change.minutes !== 0 && data.quota?.remaining === 0 ? 409 :
-          exceptions.change(change, live, generation, revision, issuedAt, price.nextChange)
+          exceptions.change(change, live, generation, revision, issuedAt, commandcode.nextChange)
         res.writeHead(status).end()
         return
       }
-      if (live && mode === 'enforce' && price.state === 'peak') {
+      if (live && mode === 'enforce' && commandcode.state === 'peak') {
         data.revokeAll = true
         data.exceptions = exceptions.project(live, revision, issuedAt)
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until)

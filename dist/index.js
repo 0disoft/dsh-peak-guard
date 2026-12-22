@@ -917,7 +917,8 @@ defineMethod("transform", [
 var en_default = {
   noLead: "Off",
   protect: "Block peak model calls",
-  protectionScope: "Blocks new official DeepSeek calls across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  protectionScope: "Blocks new calls to official DeepSeek models and Command Code V4.1 Flash 1214 across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -998,7 +999,8 @@ var en_default = {
 var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  protectionScope: "이 프로필의 공식 DeepSeek 신규 호출(하위 작업·자동화 포함)을 막습니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
+  protectionScope: "공식 DeepSeek와 Command Code V4.1 Flash 1214의 새 호출을 막습니다. 이 프로필의 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -1079,7 +1081,8 @@ var ko_default = {
 var zh_default = {
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
-  protectionScope: "拦截此配置下发往 DeepSeek 官方服务的新调用，包括经此配置执行的子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
+  protectionScope: "拦截此配置下的 DeepSeek 官方模型及 Command Code V4.1 Flash 1214 新调用，包括子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -1160,7 +1163,8 @@ var zh_default = {
 var hi_default = {
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
-  protectionScope: "इस प्रोफ़ाइल से होने वाली नई आधिकारिक DeepSeek कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
+  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek और Command Code V4.1 Flash 1214 की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -1241,7 +1245,8 @@ var hi_default = {
 var es_default = {
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
-  protectionScope: "Bloquea las nuevas llamadas oficiales a DeepSeek de este perfil, incluidas las de subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
+  protectionScope: "Bloquea nuevas llamadas oficiales a DeepSeek y a V4.1 Flash 1214 de Command Code en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -1322,7 +1327,8 @@ var es_default = {
 var fr_default = {
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
-  protectionScope: "Bloque les nouveaux appels officiels à DeepSeek de ce profil, y compris ceux des sous-tâches et des automatisations.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel et à V4.1 Flash 1214 de Command Code pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -1458,16 +1464,22 @@ for (const { year, ranges } of [__default, __default2]) {
 }
 var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
+  return schedule(now, true);
+}
+function commandCodePeak(now) {
+  return schedule(now, false);
+}
+function schedule(now, useCalendar) {
   const local = new Date(now + offset);
   if (!Number.isFinite(local.getTime())) throw new RangeError("Invalid timestamp");
   const midnight = local.setUTCHours(0, 0, 0, 0);
   let reason = "outside";
   for (let date2 = midnight; ; date2 += day) {
     const wall = new Date(date2);
-    if (!years.has(wall.getUTCFullYear())) {
+    if (!Number.isFinite(wall.getTime()) || useCalendar && !years.has(wall.getUTCFullYear())) {
       return date2 === midnight ? { state: "unknown", reason: "calendar", nextChange: null } : { state: "offPeak", reason, nextChange: date2 - offset };
     }
-    const holiday = holidays.has(date2);
+    const holiday = useCalendar && holidays.has(date2);
     if (holiday || [0, 6].includes(wall.getUTCDay())) {
       if (date2 === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
@@ -1482,6 +1494,10 @@ function evaluatePeak(now) {
 }
 
 // src/shared/target.ts
+var commandCodeModel = "deepseek/deepseek-v4.1-flash";
+function supported(provider, model) {
+  return typeof model === "string" && model.length > 0 && (!!officialRoute(provider) || provider === "commandcode" && model === commandCodeModel);
+}
 var timedMinutes = [5, 15, 30];
 var approvalDurations = ["once", ...timedMinutes, "peak"];
 function isChangeMinutes(value) {
@@ -1496,6 +1512,7 @@ function officialRoute(provider) {
 var code = "PEAK_GUARD_BLOCKED";
 var origin = "https://api.deepseek.com";
 function decide(routes, provider, mode, state) {
+  if (provider === "commandcode") return mode === "enforce" && state === "peak" ? "deny" : "allow";
   const kind = officialRoute(provider);
   if (!kind) return "bypass";
   try {
@@ -1518,8 +1535,8 @@ function installGuard(ctx, policy, permits) {
   const singleFailures = /* @__PURE__ */ new WeakSet();
   ctx.on("agent/request-error", async ({ failure, signal }, next) => failure.code === code || signal && singleFailures.delete(signal) ? void 0 : next(), { prepend: true });
   ctx.on("llm/stream", async function* (request, next) {
-    if (request.model && officialRoute(request.provider)) {
-      const price = evaluatePeak(Date.now());
+    if (supported(request.provider, request.model)) {
+      const price = request.provider === "commandcode" ? commandCodePeak(Date.now()) : evaluatePeak(Date.now());
       if (price.state === "peak" && price.nextChange !== null && decide(ctx.deepseekAuth, request.provider, policy().mode, price.state) === "deny") {
         request.signal?.throwIfAborted();
         const permit = permits(request);
@@ -1605,7 +1622,7 @@ function createExceptions() {
   }
   function change(input, agents, generation, revision, now, end) {
     const { sessionId, provider, model, minutes } = input;
-    if (typeof sessionId !== "string" || !sessionId.trim() || typeof model !== "string" || !model.trim() || !officialRoute(provider) || !isChangeMinutes(minutes)) return 400;
+    if (typeof sessionId !== "string" || !sessionId.trim() || typeof model !== "string" || !model.trim() || !supported(provider, model) || !isChangeMinutes(minutes)) return 400;
     if (generation !== input.generation || revision !== input.revision || serial !== input.serial || end === null || input.peakEnd !== end) return 409;
     const existing = current(sessionId, agents, revision, now);
     if (minutes === 0) {
@@ -1676,6 +1693,7 @@ function signature(data) {
     data.state,
     data.reason,
     data.nextChange,
+    data.commandcode,
     data.actions,
     !!data.quota,
     data.revokeAll
@@ -1765,7 +1783,7 @@ function createQuota(profile) {
     saved = disk();
     if (saved !== void 0) {
       const row = JSON.parse(saved).record;
-      const window = row.end ? evaluatePeak(row.end - 1) : void 0;
+      const window = row.end ? commandCodePeak(row.end - 1) : void 0;
       if (row.policy !== policy || encode(row) !== saved || ![row.end, row.limit, row.used, row.next, row.serial].every(natural2) || row.used > row.limit || row.end === 0 && row.limit !== 0 || window && (window.state !== "peak" || window.nextChange !== row.end)) throw Error("Invalid quota");
       state = row;
     }
@@ -1802,7 +1820,7 @@ function createQuota(profile) {
   }
   function inspect(now) {
     if (!failed && saved === void 0) return { serial: 0, next: 0, limit: 0, remaining: null };
-    const price = evaluatePeak(now);
+    const price = commandCodePeak(now);
     const end = price.state === "peak" ? price.nextChange : null;
     const unavailable = () => ({ serial: state.serial, next: state.next, limit: 0, remaining: 0, unavailable: true });
     if (failed || state.end > now && state.end !== end) return unavailable();
@@ -1824,7 +1842,7 @@ function createQuota(profile) {
     if (status.unavailable) return 503;
     if (serial !== state.serial) return 409;
     if (state.next === next) return 204;
-    const price = evaluatePeak(now);
+    const price = commandCodePeak(now);
     try {
       const end = price.state === "peak" ? price.nextChange : state.end;
       commit(end > state.end ? { end, used: 0, limit: 0, next } : { next });
@@ -1866,7 +1884,7 @@ function isMutation(value) {
   const version = ["generation", "revision", "serial", "peakEnd"];
   if (exact(...version, "revokeAll")) return value.revokeAll === true;
   const { provider, minutes } = value;
-  return exact(...version, "sessionId", "provider", "model", "minutes") && text(value.sessionId) && text(value.model) && typeof provider === "string" && !!officialRoute(provider) && isChangeMinutes(minutes);
+  return exact(...version, "sessionId", "provider", "model", "minutes") && text(value.sessionId) && typeof value.model === "string" && text(value.model) && typeof provider === "string" && supported(provider, value.model) && isChangeMinutes(minutes);
 }
 async function parse(req) {
   const chunks = [];
@@ -1895,7 +1913,7 @@ function registerPolicy(ctx, read, bind) {
     if (event.type === "model/selection") exceptions.invalidate(session.id);
   });
   ctx.on("settings/document-updated", (ns) => {
-    if (["peak-guard", "llm-deepseek", "llm-deepseek-account", "deepseek-account"].includes(ns)) exceptions.invalidate();
+    if (["peak-guard", "commandcode", "llm-deepseek", "llm-deepseek-account", "deepseek-account"].includes(ns)) exceptions.invalidate();
   });
   let active = true;
   ctx.effect(() => {
@@ -1945,7 +1963,9 @@ function registerPolicy(ctx, read, bind) {
       const { mode } = read();
       const issuedAt = Date.now();
       const price = evaluatePeak(issuedAt);
+      const commandcode = commandCodePeak(issuedAt);
       const data = {
+        commandcode,
         protocol: 1,
         generation,
         revision,
@@ -1953,8 +1973,9 @@ function registerPolicy(ctx, read, bind) {
         issuedAt,
         scope: "profile",
         ...price,
-        validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity),
+        validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions: {
+          commandcode: decide(ctx.deepseekAuth, "commandcode", mode, commandcode.state),
           "deepseek-official": decide(ctx.deepseekAuth, "deepseek-official", mode, price.state),
           "deepseek-account": decide(ctx.deepseekAuth, "deepseek-account", mode, price.state)
         }
@@ -1965,7 +1986,7 @@ function registerPolicy(ctx, read, bind) {
           return;
         }
         const current = exceptions.project(live, revision, issuedAt);
-        if (mode !== "enforce" || price.state !== "peak" || change.peakEnd !== price.nextChange || change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
+        if (mode !== "enforce" || commandcode.state !== "peak" || change.peakEnd !== commandcode.nextChange || change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
           res.writeHead(409).end();
           return;
         }
@@ -1980,11 +2001,11 @@ function registerPolicy(ctx, read, bind) {
       }
       if (live && quota) data.quota = quota.inspect(issuedAt);
       if (change) {
-        const status = !live ? 403 : mode !== "enforce" || price.state !== "peak" ? 409 : change.minutes !== 0 && data.actions[change.provider] !== "deny" ? 409 : change.minutes !== 0 && data.quota?.remaining === 0 ? 409 : exceptions.change(change, live, generation, revision, issuedAt, price.nextChange);
+        const status = !live ? 403 : mode !== "enforce" || commandcode.state !== "peak" ? 409 : change.minutes !== 0 && data.actions[change.provider] !== "deny" ? 409 : change.minutes !== 0 && data.quota?.remaining === 0 ? 409 : exceptions.change(change, live, generation, revision, issuedAt, commandcode.nextChange);
         res.writeHead(status).end();
         return;
       }
-      if (live && mode === "enforce" && price.state === "peak") {
+      if (live && mode === "enforce" && commandcode.state === "peak") {
         data.revokeAll = true;
         data.exceptions = exceptions.project(live, revision, issuedAt);
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until);

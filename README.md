@@ -27,10 +27,12 @@ Restart Harness after removal.
 ## Peak schedule and scope
 
 - **Peak hours:** Monday–Friday, **09:00–12:00** and **14:00–18:00**, Beijing time (`UTC+8`).
-- **Off-peak:** Weekends (including make-up workdays) and Chinese public holidays listed in `data/holidays/`.
-- **Calendar coverage:** `2026` and `2027`. Outside those years, warnings and blocking are disabled and calls pass through.
+- **DeepSeek API · Off-peak:** Weekends (including make-up workdays) and Chinese public holidays listed in `data/holidays/`.
+- **DeepSeek API · Calendar coverage:** `2026` and `2027`. Outside those years, warnings and blocking are disabled and calls pass through.
 - **Reference:** [DeepSeek API pricing](https://api-docs.deepseek.com/quick_start/pricing/).
-- **Enforced routes:** `deepseek-official` and `deepseek-account` targeting `https://api.deepseek.com/anthropic`. Other routes pass through, and unverified connections show schedule-only warnings. No credentials are read and no network probes are sent.
+- **Enforced routes:** `deepseek-official` and `deepseek-account` targeting `https://api.deepseek.com/anthropic`.
+- **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. Only this exact provider and model pair is protected on Command Code. The same weekday hours apply, including Chinese weekday holidays because no holiday exemption is published. Approvals share the profile quota.
+- Other routes pass through, and unverified connections show schedule-only warnings. No credentials are read and no network probes are sent.
 
 ## Settings
 
@@ -43,7 +45,7 @@ Open **Settings → Peak Guard**.
 | **Advance notice** | `Off`, `5`, `10`, `30` min before peak | `Off` | Browser origin |
 | **Block peak model calls** | On (`enforce`) / Off (`observe`) | Off (`observe`) | Host profile |
 
-- **Block peak model calls** stops new official model calls across the host profile, including subtasks and automations. In-flight calls continue; resume tasks manually after the peak ends. Rejection messages (`PEAK_GUARD_BLOCKED`) use the host runtime locale with the end time in UTC.
+- **Block peak model calls** stops new calls on protected routes across the host profile, including subtasks and automations. In-flight calls continue; resume tasks manually after the peak ends. Rejection messages (`PEAK_GUARD_BLOCKED`) use the host runtime locale with the end time in UTC.
 - **Lock on denial** locks the composer in the current window only when the host confirms a denial. Unlocking never auto-sends drafts. Browser preferences never enable profile-wide blocking.
 - **Mute reminders** hides reminder badges without suppressing confirmed host denials.
 - **Auto** follows the Harness locale, falls back to the browser language when Harness defaults to English without a matching language pack, and otherwise uses English.

@@ -27,10 +27,12 @@ Redémarrez Harness après la suppression.
 ## Horaires et périmètre
 
 - **Heures pleines :** Du lundi au vendredi, **09:00–12:00** et **14:00–18:00**, heure de Pékin (`UTC+8`).
-- **Heures creuses :** Week-ends (y compris les jours travaillés de rattrapage) et jours fériés chinois inscrits dans `data/holidays/`.
-- **Couverture du calendrier :** `2026` et `2027`. En dehors de ces années, les alertes et le blocage sont désactivés et les appels passent.
+- **DeepSeek API · Heures creuses :** Week-ends (y compris les jours travaillés de rattrapage) et jours fériés chinois inscrits dans `data/holidays/`.
+- **DeepSeek API · Couverture du calendrier :** `2026` et `2027`. En dehors de ces années, les alertes et le blocage sont désactivés et les appels passent.
 - **Référence :** [Tarifs de l’API DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/).
-- **Routes contrôlées :** `deepseek-official` et `deepseek-account` ciblant `https://api.deepseek.com/anthropic`. Les autres routes passent librement et les connexions non vérifiées affichent uniquement les alertes horaires. Aucun identifiant n’est lu et aucune sonde réseau n’est envoyée.
+- **Routes contrôlées :** `deepseek-official` et `deepseek-account` ciblant `https://api.deepseek.com/anthropic`.
+- **[Command Code · DeepSeek V4.1 Flash 1214](https://commandcode.ai/models/deepseek-v4-1-flash-1214)** — `commandcode` / `deepseek/deepseek-v4.1-flash`. Seul ce couple fournisseur et modèle est couvert. Les mêmes plages s’appliquent du lundi au vendredi, y compris les jours fériés chinois en semaine, faute d’exception publiée. Le plafond est partagé avec les routes officielles.
+- Les autres routes passent librement et les connexions non vérifiées affichent uniquement les alertes horaires. Aucun identifiant n’est lu et aucune sonde réseau n’est envoyée.
 
 ## Paramètres
 
@@ -43,7 +45,7 @@ Ouvrez **Paramètres → Peak Guard**.
 | **Alerte préalable** | `Désactivé`, `5`, `10`, `30` min avant | `Désactivé` | Origine du navigateur |
 | **Bloquer les appels au modèle en heures pleines** | Activé (`enforce`) / Désactivé (`observe`) | Désactivé (`observe`) | Profil de l’hôte |
 
-- **Bloquer les appels au modèle en heures pleines** interrompt les nouveaux appels officiels sur tout le profil, y compris les sous-tâches et automatisations. Les appels en cours se poursuivent ; relancez les tâches manuellement à la fin de la période. Les erreurs de refus (`PEAK_GUARD_BLOCKED`) utilisent la langue d’exécution de l’hôte avec l’heure de fin en UTC.
+- **Bloquer les appels au modèle en heures pleines** interrompt les nouveaux appels aux modèles protégés sur tout le profil, y compris les sous-tâches et automatisations. Les appels en cours se poursuivent ; relancez les tâches manuellement à la fin de la période. Les erreurs de refus (`PEAK_GUARD_BLOCKED`) utilisent la langue d’exécution de l’hôte avec l’heure de fin en UTC.
 - **Verrouiller la saisie en cas de refus** verrouille la zone de saisie de la fenêtre active uniquement lorsque l’hôte confirme un refus. Le déverrouillage n’envoie jamais le brouillon. Les préférences du navigateur n’activent jamais le blocage global du profil.
 - **Désactiver les rappels** masque les badges de rappel sans supprimer les refus confirmés par l’hôte.
 - **Auto** suit la langue de Harness, se rabat sur celle du navigateur si Harness utilise l’anglais faute de pack correspondant, puis sur l’anglais.

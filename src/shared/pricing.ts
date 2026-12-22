@@ -26,18 +26,27 @@ export type Schedule = {
 
 /** UTC milliseconds in and out. nextChange can also be the edge of calendar coverage. */
 export function evaluatePeak(now: number): Schedule {
+  return schedule(now, true)
+}
+
+// Command Code publishes weekday windows without a Chinese holiday exclusion.
+export function commandCodePeak(now: number): Schedule {
+  return schedule(now, false)
+}
+
+function schedule(now: number, useCalendar: boolean): Schedule {
   const local = new Date(now + offset)
   if (!Number.isFinite(local.getTime())) throw new RangeError('Invalid timestamp')
   const midnight = local.setUTCHours(0, 0, 0, 0)
   let reason: Schedule['reason'] = 'outside'
   for (let date = midnight; ; date += day) {
     const wall = new Date(date)
-    if (!years.has(wall.getUTCFullYear())) {
+    if (!Number.isFinite(wall.getTime()) || (useCalendar && !years.has(wall.getUTCFullYear()))) {
       return date === midnight
         ? { state: 'unknown', reason: 'calendar', nextChange: null }
         : { state: 'offPeak', reason, nextChange: date - offset }
     }
-    const holiday = holidays.has(date)
+    const holiday = useCalendar && holidays.has(date)
     if (holiday || [0, 6].includes(wall.getUTCDay())) {
       if (date === midnight) reason = holiday ? 'holiday' : 'weekend'
       continue

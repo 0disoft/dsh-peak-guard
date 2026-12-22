@@ -1,7 +1,7 @@
 import type { ProtectionForm } from './harness.ts'
-import { providers, type Snapshot } from '../shared/target.ts'
+import { supported, providers, type Snapshot } from '../shared/target.ts'
 import { merge, type Delta } from '../shared/updates.ts'
-import { evaluatePeak } from '../shared/pricing.ts'
+import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
 
 export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean) {
   let data: Snapshot
@@ -34,6 +34,13 @@ export function validateDecision(
     || providers.some(p => data.actions[p] === 'deny' && (data.mode !== 'enforce' || data.state !== 'peak'))) {
     throw Error('stale decision')
   }
+  if (data.commandcode !== undefined || data.actions.commandcode !== undefined) {
+    const cc = commandCodePeak(time)
+    const expected = data.mode === 'enforce' && cc.state === 'peak' ? 'deny' : 'allow'
+    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange ||
+      data.commandcode.reason !== cc.reason || data.actions.commandcode !== expected ||
+      data.validUntil > (cc.nextChange ?? Infinity)) throw Error('Invalid Command Code decision')
+  }
   validateOptionalFields(data, previous, partial)
 }
 
@@ -53,8 +60,8 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
     (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
     !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
     [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
-      !providers.includes(g.provider) || !Number.isSafeInteger(g.until) ||
-      g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
+      !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) ||
+      g.until < data.validUntil || g.until > ((g.provider === 'commandcode' ? data.commandcode : data)?.nextChange ?? 0)))) {
     if (partial) throw Error('Invalid exception')
     delete data.exceptions
   }

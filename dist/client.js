@@ -70,6 +70,10 @@ function merge(base, patch) {
 
 // src/shared/target.ts
 var providers = ["deepseek-official", "deepseek-account"];
+var commandCodeModel = "deepseek/deepseek-v4.1-flash";
+function supported(provider, model) {
+  return typeof model === "string" && model.length > 0 && (!!officialRoute(provider) || provider === "commandcode" && model === commandCodeModel);
+}
 var timedMinutes = [5, 15, 30];
 var approvalDurations = ["once", ...timedMinutes, "peak"];
 function officialRoute(provider) {
@@ -78,7 +82,7 @@ function officialRoute(provider) {
 }
 function selected(selection) {
   const route = selection.current;
-  if (!selection.routable || selection.pending || !route?.model || !officialRoute(route.provider)) return;
+  if (!selection.routable || selection.pending || !route || !supported(route.provider, route.model)) return;
   return route.provider;
 }
 
@@ -130,16 +134,22 @@ for (const { year, ranges } of [__default, __default2]) {
 }
 var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
+  return schedule(now, true);
+}
+function commandCodePeak(now) {
+  return schedule(now, false);
+}
+function schedule(now, useCalendar) {
   const local = new Date(now + offset);
   if (!Number.isFinite(local.getTime())) throw new RangeError("Invalid timestamp");
   const midnight = local.setUTCHours(0, 0, 0, 0);
   let reason = "outside";
   for (let date = midnight; ; date += day) {
     const wall = new Date(date);
-    if (!years.has(wall.getUTCFullYear())) {
+    if (!Number.isFinite(wall.getTime()) || useCalendar && !years.has(wall.getUTCFullYear())) {
       return date === midnight ? { state: "unknown", reason: "calendar", nextChange: null } : { state: "offPeak", reason, nextChange: date - offset };
     }
-    const holiday = holidays.has(date);
+    const holiday = useCalendar && holidays.has(date);
     if (holiday || [0, 6].includes(wall.getUTCDay())) {
       if (date === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
@@ -176,9 +186,14 @@ function decodeDecision(reply, base, requestedDelta) {
   return { data, partial: "delta" in reply };
 }
 function validateDecision(data, previous, time, form, partial) {
-  const schedule = evaluatePeak(time);
-  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !providers.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule.state || data.nextChange !== schedule.nextChange || data.reason !== schedule.reason || data.nextChange !== null && data.validUntil > data.nextChange || providers.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
+  const schedule2 = evaluatePeak(time);
+  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !providers.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule2.state || data.nextChange !== schedule2.nextChange || data.reason !== schedule2.reason || data.nextChange !== null && data.validUntil > data.nextChange || providers.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
     throw Error("stale decision");
+  }
+  if (data.commandcode !== void 0 || data.actions.commandcode !== void 0) {
+    const cc = commandCodePeak(time);
+    const expected = data.mode === "enforce" && cc.state === "peak" ? "deny" : "allow";
+    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode !== expected || data.validUntil > (cc.nextChange ?? Infinity)) throw Error("Invalid Command Code decision");
   }
   validateOptionalFields(data, previous, partial);
 }
@@ -190,7 +205,7 @@ function validateOptionalFields(data, previous, partial) {
     delete data.quota;
   }
   const extra = data.exceptions;
-  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || [...extra.grants, ...extra.once ?? []].some((g) => !g.sessionId || !g.model || !providers.includes(g.provider) || !Number.isSafeInteger(g.until) || g.until < data.validUntil || g.until > (data.nextChange ?? 0)))) {
+  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || [...extra.grants, ...extra.once ?? []].some((g) => !g.sessionId || !g.model || !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) || g.until < data.validUntil || g.until > ((g.provider === "commandcode" ? data.commandcode : data)?.nextChange ?? 0)))) {
     if (partial) throw Error("Invalid exception");
     delete data.exceptions;
   }
@@ -245,7 +260,7 @@ function createClock(host) {
   function publish2(next) {
     if (next === reading) return;
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && providers.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
+    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange && reading.data.actions.commandcode === next.data.actions.commandcode && providers.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
     zone = localZone;
     reading = next && { ...next, zone };
     for (const fn of listeners2) fn();
@@ -307,7 +322,7 @@ function createClock(host) {
         const current2 = data.issuedAt + Math.max(0, Date.now() - start);
         if (current2 >= data.validUntil || Date.now() < start) return refresh();
         if (reading && current2 >= nextTick(data, reading.time)) publish2({ data, time: current2 });
-        const renew = data.validUntil !== data.nextChange && !data.exceptions?.grants.some((g) => g.until === data.validUntil) ? 5e3 : 0;
+        const renew = data.validUntil !== data.nextChange && data.validUntil !== data.commandcode?.nextChange && !data.exceptions?.grants.some((g) => g.until === data.validUntil) ? 5e3 : 0;
         if (Date.now() >= pollAt || renew && data.validUntil - current2 <= renew) {
           void load();
           return;
@@ -367,11 +382,13 @@ function warningAt(reading, route, enabled, lead) {
   if (!reading || !route) return null;
   const { data, time } = reading;
   const action = data.actions[route];
-  if (action === "bypass" || !enabled && action !== "deny" || data.nextChange === null) return null;
-  const minutes = Math.ceil((data.nextChange - time) / 6e4);
-  const upcoming = data.state !== "peak";
-  if (upcoming && (minutes > lead || evaluatePeak(data.nextChange).state !== "peak")) return null;
-  return { end: data.nextChange, minutes, upcoming, action };
+  const schedule2 = route === "commandcode" ? data.commandcode : data;
+  if (!schedule2 || !action || action === "bypass" || !enabled && action !== "deny" || schedule2.nextChange === null) return null;
+  const minutes = Math.ceil((schedule2.nextChange - time) / 6e4);
+  const upcoming = schedule2.state !== "peak";
+  const evaluate = route === "commandcode" ? commandCodePeak : evaluatePeak;
+  if (upcoming && (minutes > lead || evaluate(schedule2.nextChange).state !== "peak")) return null;
+  return { end: schedule2.nextChange, minutes, upcoming, action };
 }
 
 // src/client/settings.ts
@@ -381,7 +398,8 @@ var import_react2 = require("react");
 var en_default = {
   noLead: "Off",
   protect: "Block peak model calls",
-  protectionScope: "Blocks new official DeepSeek calls across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  protectionScope: "Blocks new calls to official DeepSeek models and Command Code V4.1 Flash 1214 across this profile, including subtasks and automations. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -462,7 +480,8 @@ var en_default = {
 var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  protectionScope: "이 프로필의 공식 DeepSeek 신규 호출(하위 작업·자동화 포함)을 막습니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
+  protectionScope: "공식 DeepSeek와 Command Code V4.1 Flash 1214의 새 호출을 막습니다. 이 프로필의 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -543,7 +562,8 @@ var ko_default = {
 var zh_default = {
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
-  protectionScope: "拦截此配置下发往 DeepSeek 官方服务的新调用，包括经此配置执行的子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
+  protectionScope: "拦截此配置下的 DeepSeek 官方模型及 Command Code V4.1 Flash 1214 新调用，包括子任务和自动化任务。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -624,7 +644,8 @@ var zh_default = {
 var hi_default = {
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
-  protectionScope: "इस प्रोफ़ाइल से होने वाली नई आधिकारिक DeepSeek कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
+  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek और Command Code V4.1 Flash 1214 की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -705,7 +726,8 @@ var hi_default = {
 var es_default = {
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
-  protectionScope: "Bloquea las nuevas llamadas oficiales a DeepSeek de este perfil, incluidas las de subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
+  protectionScope: "Bloquea nuevas llamadas oficiales a DeepSeek y a V4.1 Flash 1214 de Command Code en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -786,7 +808,8 @@ var es_default = {
 var fr_default = {
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
-  protectionScope: "Bloque les nouveaux appels officiels à DeepSeek de ce profil, y compris ceux des sous-tâches et des automatisations.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel et à V4.1 Flash 1214 de Command Code pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -1442,6 +1465,7 @@ function useSession(clock, sessionId, route, model) {
         return view = null;
       }
       const { data, time, zone } = reading;
+      const schedule2 = route === "commandcode" ? data.commandcode : data;
       const action = data.actions[route];
       const extra = action === "deny" ? data.exceptions : void 0;
       const entry = extra && lookup(data, sessionId);
@@ -1456,9 +1480,9 @@ function useSession(clock, sessionId, route, model) {
         data.revision,
         data.mode,
         action,
-        data.state,
-        data.reason,
-        data.nextChange,
+        schedule2?.state,
+        schedule2?.reason,
+        schedule2?.nextChange,
         minute,
         !!extra,
         !!extra?.once,
@@ -1480,10 +1504,10 @@ function useSession(clock, sessionId, route, model) {
 
 // src/client/lock.ts
 var import_react4 = require("react");
-var supported = /* @__PURE__ */ new WeakMap();
+var supported2 = /* @__PURE__ */ new WeakMap();
 var owned = /* @__PURE__ */ new WeakSet();
 function preservesIdentity(blocks) {
-  const known = supported.get(blocks);
+  const known = supported2.get(blocks);
   if (known !== void 0) return known;
   if (typeof blocks.forget !== "function" || typeof blocks.set !== "function" || typeof blocks.storeFor !== "function" || !globalThis.crypto?.getRandomValues) return false;
   const probe = "peak-guard-probe-" + crypto.getRandomValues(new Uint32Array(4)).join("-");
@@ -1500,7 +1524,7 @@ function preservesIdentity(blocks) {
   } catch {
     ok = false;
   }
-  supported.set(blocks, ok);
+  supported2.set(blocks, ok);
   return ok;
 }
 function useComposerLock(blocks, id, reason) {
@@ -1913,7 +1937,8 @@ function Warning({ clock, host, sessionId, language: language2 }) {
     if (!text || locked || status === "external") return;
     return placeholder(host, sessionId, text);
   }, [host, sessionId, text, locked, status]);
-  if (route && (!reading || reading.data.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
+  const schedule2 = route === "commandcode" ? reading?.data.commandcode : reading?.data;
+  if (route && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(import_jsx_runtime2.Fragment, { children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("style", { children: composer_default }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
   ] });
@@ -1987,7 +2012,7 @@ function QuotaControl({ clock, data, quota, t }) {
       )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t.quotaHint }),
-    data.state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
+    (data.commandcode ?? data).state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
       quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "peak-balance-status", children: t.paused }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
     ] }),
@@ -2125,6 +2150,8 @@ function Panel({ context, clock }) {
   const t = translations[lang];
   const reading = useReading(clock);
   const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now());
+  const cc = reading?.data.commandcode;
+  const peakEnd = (cc ?? reading?.data)?.nextChange;
   const year = new Date((reading?.time ?? Date.now()) + 8 * 36e5).getUTCFullYear();
   const label = state === "peak" ? t.end : nextChange !== null && evaluatePeak(nextChange).state === "unknown" ? t.expiry : t.start;
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, className: "peak-settings", children: [
@@ -2151,6 +2178,7 @@ function Panel({ context, clock }) {
       /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-rate", "data-state": state, children: [
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-rate-main", children: [
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
+            "DeepSeek · ",
             !reading && t.checking + " · ",
             t[state]
           ] }),
@@ -2162,7 +2190,24 @@ function Panel({ context, clock }) {
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
       ] }),
-      state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-callout", "data-tone": "danger", role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-callout", "data-tone": "warn", role: "status", children: t.missing.replace("{year}", String(year + 1)) })
+      cc && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "Command Code · DeepSeek V4.1 Flash 1214" }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: t[cc.state] })
+        ] }),
+        cc.nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: cc.state === "peak" ? t.end : t.start }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { className: "peak-num", dateTime: new Date(cc.nextChange).toISOString(), children: formatLocal(cc.nextChange, lang) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.commandCodeSchedule })
+      ] }),
+      state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "peak-callout", "data-tone": "danger", role: "status", children: [
+        "DeepSeek · ",
+        t.expired
+      ] }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "peak-callout", "data-tone": "warn", role: "status", children: [
+        "DeepSeek · ",
+        t.missing.replace("{year}", String(year + 1))
+      ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Protection, { host: context, t }),
     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
@@ -2202,13 +2247,13 @@ function Panel({ context, clock }) {
         },
         reading.data.generation + ":" + reading.data.quota.next
       ),
-      reading.data.exceptions && reading.data.nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      reading.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
         ApprovalList,
         {
           clock,
           data: reading.data,
           extra: reading.data.exceptions,
-          peakEnd: reading.data.nextChange,
+          peakEnd,
           t,
           lang
         }

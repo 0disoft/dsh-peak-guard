@@ -666,3 +666,55 @@ test('profile revocation is owner-only, atomic across both kinds and never refun
   assert.equal(await call(confirmed), 409)
   assert.equal((await call()).exceptions.once.length, 1)
 })
+
+test('Command Code exact Flash 1214 target follows weekday pricing and shared approvals', async t => {
+  const { ctx, call, configure, setTime } = await approvalFixture(t, temporaryProfile(t))
+  const cc = { provider: 'commandcode', model: 'deepseek/deepseek-v4.1-flash' }
+  const adapter = new Counter()
+  ctx.llm.registerAdapter([cc.provider], adapter)
+  await ctx.agentLoop.create('CC', cc)
+  const stream = (target = cc) => Array.fromAsync(ctx.llm.stream({ sessionId: 'CC', ...target, messages: [] }))
+  const holiday = Date.parse('2027-02-05T01:00Z')
+  setTime(holiday - 1)
+  assert.equal(await configure(1), 204)
+  assert.equal((await call()).validUntil, holiday)
+  assert.equal((await stream())[0].reason.kind, 'stop')
+  setTime(holiday)
+  const data = await call()
+  assert.equal(data.reason, 'holiday')
+  assert.equal(data.actions[provider], 'allow')
+  assert.equal(data.actions.commandcode, 'deny')
+  assert.equal(data.commandcode.nextChange, holiday + 3 * 3600000)
+  assert.equal((await stream())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal(adapter.count, 1)
+  const other = { ...cc, model: cc.model + '-fast' }
+  assert.equal((await stream(other))[0].reason.kind, 'stop')
+  const change = { ...cc, sessionId: 'CC', minutes: 'once', generation: data.generation,
+    serial: data.exceptions.serial, revision: data.revision, peakEnd: data.commandcode.nextChange }
+  assert.equal(await call({ ...change, ...other }), 400)
+  assert.equal(await call({ ...change, peakEnd: data.nextChange }), 409)
+  assert.equal(await call(change), 204)
+  assert.equal((await stream())[0].reason.kind, 'stop')
+  assert.equal((await call()).quota.remaining, 0)
+  assert.equal((await stream())[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  for (const [hours, blocked] of [[3, false], [5, true], [9, false], [24, false], [48, false]]) {
+    setTime(holiday + hours * 3600000)
+    assert.equal((await stream())[0].reason.failure?.code, blocked ? 'PEAK_GUARD_BLOCKED' : undefined)
+  }
+})
+
+test('Command Code timed approval shares the official peak budget', async t => {
+  const { ctx, call, configure, input, setTime } = await approvalFixture(t, temporaryProfile(t))
+  const cc = { provider: 'commandcode', model: 'deepseek/deepseek-v4.1-flash' }
+  ctx.llm.registerAdapter([cc.provider], new Counter())
+  await ctx.agentLoop.create('CC', cc)
+  setTime(peak - 1)
+  assert.equal(await configure(1), 204)
+  setTime(peak)
+  assert.equal(await call({ ...await input(), ...cc, sessionId: 'CC' }), 204)
+  assert.equal(await call(await input('once')), 204)
+  const send = (target, sessionId) => Array.fromAsync(ctx.llm.stream({ ...target, sessionId, messages: [] }))
+  assert.equal((await send(cc, 'CC'))[0].reason.kind, 'stop')
+  assert.equal((await send({ provider, model }, 'A'))[0].reason.failure.code, 'PEAK_GUARD_BLOCKED')
+  assert.equal((await call()).quota.remaining, 0)
+})
