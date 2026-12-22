@@ -462,7 +462,7 @@ var en_default = {
 var ko_default = {
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  protectionScope: "이 프로필의 공식 DeepSeek 신규 호출을 막습니다. 같은 경로를 쓰는 하위 작업과 자동화에도 적용됩니다.\n입력창 경고와는 별개입니다. 진행 중인 요청은 계속되며 작업은 직접 재개해야 합니다.",
+  protectionScope: "이 프로필의 공식 DeepSeek 신규 호출(하위 작업·자동화 포함)을 막습니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -471,7 +471,7 @@ var ko_default = {
   expired: "올해 달력이 없어 경고와 입력 잠금을 적용하지 않습니다.",
   mode: "입력창 보호",
   block: "차단 시 입력 잠금",
-  scope: "호스트가 호출을 차단할 때만 입력도 잠급니다. 기존 입력 금지 설정만으로 모델 호출 차단이 켜지지 않습니다.",
+  scope: "호스트가 호출을 차단할 때만 입력을 잠급니다. 이 설정만으로 모델 호출 차단이 켜지지는 않습니다.",
   locked: "API 요금이 2배인 시간입니다. {time}부터 다시 입력할 수 있습니다.",
   lockBadge: "잠금 · 2×",
   unsupported: "이 환경에서는 경고만 표시됩니다.",
@@ -482,7 +482,7 @@ var ko_default = {
   soon: "피크 임박",
   advance: "{time}부터 API 요금이 2배가 됩니다.",
   advanceSchedule: "DeepSeek 피크 시간이 {time}에 시작됩니다. 현재 연결의 요금은 확인되지 않았습니다.",
-  local: "이 하네스 주소에서만 설정이 저장됩니다.",
+  local: "이 Harness 주소에만 저장됩니다.",
   temporary: "저장할 수 없어 현재 창에서만 적용됩니다.",
   meta: {
     title: "피크 가드",
@@ -520,7 +520,7 @@ var ko_default = {
   onceAllowed: "{time}까지 다음 모델 호출 1건만 허용됩니다. 요금은 2배입니다.",
   onceBadge: "1건 대기 · 2×",
   quota: "다음 피크부터 적용할 공동 호출 한도",
-  quotaHint: "0은 무제한입니다. 같은 프로필의 모든 세션이 베이징 기준 오전·오후 피크마다 한도를 나눠 씁니다.\n예외 호출만 셉니다. 토큰 수나 청구 금액은 제한하지 않습니다.",
+  quotaHint: "0은 무제한입니다. 베이징 오전·오후 피크마다 프로필 세션이 한도를 공유합니다.\n예외 호출 횟수만 세며 토큰·금액은 제한하지 않습니다.",
   unlimited: "이번 피크는 무제한",
   saveQuota: "공동 한도 저장",
   balance: "공동 {max}건 중 {n}건 남음",
@@ -531,7 +531,7 @@ var ko_default = {
   noApprovals: "현재 등록된 예외가 없습니다.",
   timed: "시간제 허용",
   expiresAt: "{time} 만료",
-  revokeHint: "철회하면 이 프로필의 모든 창에 적용됩니다.\n진행 중인 호출은 계속되며 이미 사용한 한도는 복구되지 않습니다.",
+  revokeHint: "이 프로필의 모든 창에 적용됩니다.\n진행 중 호출은 계속되며 사용한 한도는 복구되지 않습니다.",
   revokeAll: "전체 철회",
   confirmAll: "예외 {n}건을 모두 철회할까요?",
   language: "언어",
@@ -961,7 +961,450 @@ var preferences = () => current;
 var usePreferences = () => (0, import_react2.useSyncExternalStore)(subscribePreferences, preferences, preferences);
 
 // src/client/settings.css
-var settings_default = '.peak-settings {\n  --peak-wash: color-mix(in srgb, currentColor 6%, transparent);\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 1.65em;\n  max-width: 68ch;\n  padding-block: 12px;\n  line-height: 1.6;\n  text-align: start;\n  overflow-wrap: anywhere;\n  font-variant-numeric: tabular-nums;\n}\n.peak-settings :is(h3, p, ul) { margin: 0; }\n.peak-settings :is(h3, strong, label) { font-size: inherit; font-weight: 650; }\n.peak-settings .peak-languages {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0 1em;\n  margin-top: .35em;\n}\n.peak-settings :is(button, select, input[type="number"]) {\n  box-sizing: border-box;\n  max-width: 100%;\n  min-width: 0;\n  padding: .3em .65em;\n  border: 0;\n  box-shadow: none;\n  background: var(--peak-wash);\n  color: inherit;\n  font: inherit;\n  font-weight: 500;\n  justify-self: start;\n}\n.peak-settings :is(button, select, input[type="checkbox"]):enabled { cursor: pointer; }\n.peak-settings :disabled { opacity: .6; }\n.peak-settings input[type="number"] { width: 7em; }\n.peak-settings .peak-languages button {\n  background: transparent;\n  padding-inline: 0;\n  font-size: .94em;\n  opacity: .76;\n}\n.peak-settings .peak-languages [aria-pressed="true"],\n.peak-settings button:enabled:hover {\n  opacity: 1;\n  text-decoration: underline;\n  text-underline-offset: .3em;\n}\n.peak-settings .peak-languages [aria-pressed="true"] { font-weight: 700; }\n.peak-settings .peak-group, .peak-settings .peak-exceptions {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: .35em;\n}\n.peak-settings .peak-exceptions { gap: 1.5em; }\n.peak-settings .peak-rate {\n  background: color-mix(in srgb, currentColor 4%, transparent);\n  padding-block: .65em;\n  gap: .12em;\n}\n.peak-settings :is(label, li) {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: .4em 1em;\n  flex-wrap: wrap;\n}\n.peak-settings label:not(:first-child) { margin-top: .65em; }\n.peak-settings small {\n  display: block;\n  max-width: 68ch;\n  font-size: .94em;\n  line-height: 1.65;\n  white-space: pre-line;\n  color: color-mix(in srgb, currentColor 82%, transparent);\n}\n.peak-settings .peak-rate small, .peak-settings li small {\n  color: color-mix(in srgb, currentColor 72%, transparent);\n}\n.peak-settings [role="alert"], .peak-settings p[role="status"] {\n  color: inherit;\n  font-weight: 650;\n}\n.peak-settings ul { padding: 0; list-style: none; }\n.peak-settings li { padding-block: .6em; }\n.peak-settings li > div { flex: 1 1 20ch; min-width: 0; }\n.peak-settings code { white-space: normal; background: none; padding: 0; }\n';
+var settings_default = `.peak-settings {
+  --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --peak-text-base: 0.875rem;
+  --peak-text-title: 1rem;
+  --peak-text-status: 1.0625rem;
+  --peak-text-small: 0.8125rem;
+  --peak-text-code: 0.78125rem;
+  --peak-weight-regular: 400;
+  --peak-weight-medium: 500;
+  --peak-weight-semibold: 600;
+  --peak-weight-bold: 700;
+  --peak-leading-tight: 1.35;
+  --peak-leading-body: 1.55;
+  --peak-leading-note: 1.6;
+  --peak-measure: 68ch;
+
+  --peak-space-1: 0.25rem;
+  --peak-space-2: 0.5rem;
+  --peak-space-3: 0.75rem;
+  --peak-space-4: 1rem;
+  --peak-space-5: 1.25rem;
+  --peak-space-section: 1.75rem;
+  --peak-control-pad-y: 0.375rem;
+  --peak-control-pad-x: 0.75rem;
+  --peak-input-width: 6.5rem;
+  --peak-check-size: 1rem;
+  --peak-radius-control: 0.25rem;
+  --peak-bar-width: 3px;
+  --peak-underline-width: 2px;
+
+  --peak-fg: inherit;
+  --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);
+  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);
+  --peak-rule: color-mix(in srgb, currentColor 14%, transparent);
+  --peak-rule-subtle: color-mix(in srgb, currentColor 9%, transparent);
+  --peak-surface-rate: color-mix(in srgb, currentColor 4%, transparent);
+  --peak-surface-control: color-mix(in srgb, currentColor 6%, transparent);
+  --peak-surface-control-hover: color-mix(in srgb, currentColor 11%, transparent);
+  --peak-border-control: color-mix(in srgb, currentColor 18%, transparent);
+  --peak-focus-ring: color-mix(in srgb, currentColor 55%, transparent);
+
+  --peak-tone-danger: #c93b3f;
+  --peak-tone-warn: #b87914;
+  --peak-tone-calm: color-mix(in srgb, currentColor 38%, transparent);
+  --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);
+  --peak-surface-warn: color-mix(in srgb, var(--peak-tone-warn) 10%, transparent);
+  --peak-danger-bg: #b83236;
+  --peak-danger-bg-hover: #9f292d;
+  --peak-danger-fg: #ffffff;
+  --peak-accent: currentColor;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-section);
+  max-width: var(--peak-measure);
+  padding-block: var(--peak-space-3);
+  font-family: var(--peak-font);
+  font-size: var(--peak-text-base);
+  line-height: var(--peak-leading-body);
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.peak-settings :is(h3, p, ul) {
+  margin: 0;
+}
+
+.peak-settings .peak-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-1);
+}
+
+.peak-settings h3 {
+  font-size: var(--peak-text-title);
+  font-weight: var(--peak-weight-bold);
+  line-height: var(--peak-leading-tight);
+  letter-spacing: -0.01em;
+}
+
+.peak-settings .peak-subtitle {
+  font-size: var(--peak-text-small);
+  line-height: var(--peak-leading-note);
+  color: var(--peak-fg-muted);
+}
+
+.peak-settings .peak-languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--peak-space-1) var(--peak-space-4);
+  margin-top: var(--peak-space-3);
+  border-bottom: 1px solid var(--peak-rule);
+}
+
+.peak-settings :where(button, select, input[type="number"]) {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  padding: var(--peak-control-pad-y) var(--peak-control-pad-x);
+  border: 1px solid var(--peak-border-control);
+  border-radius: var(--peak-radius-control);
+  background: var(--peak-surface-control);
+  color: var(--peak-fg);
+  font: inherit;
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-medium);
+  line-height: var(--peak-leading-tight);
+  box-shadow: none;
+}
+
+.peak-settings button {
+  text-align: center;
+  justify-self: start;
+}
+
+.peak-settings button:enabled:hover,
+.peak-settings select:enabled:hover {
+  background: var(--peak-surface-control-hover);
+}
+
+.peak-settings :is(button, select, input):focus-visible {
+  outline: 2px solid var(--peak-focus-ring);
+  outline-offset: 2px;
+}
+
+.peak-settings :is(button, select, input[type="checkbox"]):enabled {
+  cursor: pointer;
+}
+
+.peak-settings :disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.peak-settings input[type="number"] {
+  width: var(--peak-input-width);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.peak-settings input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: var(--peak-check-size);
+  height: var(--peak-check-size);
+  margin: 0;
+  margin-top: 0.125rem;
+  accent-color: var(--peak-accent);
+}
+
+.peak-settings .peak-languages button {
+  padding: var(--peak-space-1) 0 var(--peak-space-2);
+  border: 0;
+  border-bottom: var(--peak-underline-width) solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--peak-fg-muted);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-medium);
+  text-align: center;
+}
+
+.peak-settings .peak-languages button:enabled:hover {
+  background: transparent;
+  color: var(--peak-fg);
+}
+
+.peak-settings .peak-languages [aria-pressed="true"] {
+  color: var(--peak-fg);
+  font-weight: var(--peak-weight-bold);
+  border-bottom-color: currentColor;
+}
+
+.peak-settings .peak-rate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-2);
+  padding: var(--peak-space-4) var(--peak-space-4);
+  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-calm);
+  background: var(--peak-surface-rate);
+}
+
+.peak-settings .peak-rate[data-state="peak"] {
+  border-inline-start-color: var(--peak-tone-danger);
+  background: var(--peak-surface-danger);
+}
+
+.peak-settings .peak-rate[data-state="unknown"] {
+  border-inline-start-color: var(--peak-tone-warn);
+  background: var(--peak-surface-warn);
+}
+
+.peak-settings .peak-rate-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--peak-space-1) var(--peak-space-2);
+}
+
+.peak-settings .peak-rate-main strong {
+  font-size: var(--peak-text-status);
+  font-weight: var(--peak-weight-bold);
+  line-height: var(--peak-leading-tight);
+}
+
+.peak-settings .peak-reason {
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-medium);
+  color: var(--peak-fg-secondary);
+}
+
+.peak-settings .peak-kv {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--peak-space-1) var(--peak-space-4);
+}
+
+.peak-settings .peak-kv > :first-child {
+  color: var(--peak-fg-secondary);
+  font-size: var(--peak-text-small);
+}
+
+.peak-settings .peak-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.peak-settings .peak-count {
+  white-space: nowrap;
+  color: var(--peak-fg-muted);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-rate .peak-kv .peak-num {
+  color: var(--peak-fg);
+  font-size: var(--peak-text-base);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-2);
+  padding-top: var(--peak-space-5);
+  border-top: 1px solid var(--peak-rule);
+}
+
+.peak-settings .peak-exceptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-section);
+}
+
+.peak-settings .peak-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--peak-space-2) var(--peak-space-4);
+  font-weight: var(--peak-weight-semibold);
+  line-height: var(--peak-leading-tight);
+}
+
+.peak-settings .peak-row-check {
+  align-items: flex-start;
+}
+
+.peak-settings .peak-row-spaced {
+  margin-top: var(--peak-space-4);
+}
+
+.peak-settings .peak-row > span {
+  flex: 1 1 18ch;
+  min-width: 0;
+  text-align: start;
+}
+
+.peak-settings small {
+  display: block;
+  max-width: var(--peak-measure);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-regular);
+  line-height: var(--peak-leading-note);
+  white-space: pre-line;
+  color: var(--peak-fg-secondary);
+}
+
+.peak-settings .peak-meta {
+  color: var(--peak-fg-muted);
+}
+
+.peak-settings .peak-callout {
+  margin-top: var(--peak-space-1);
+  padding: var(--peak-space-2) var(--peak-space-3);
+  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-warn);
+  background: var(--peak-surface-warn);
+  color: var(--peak-fg);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+  line-height: var(--peak-leading-note);
+  white-space: pre-line;
+}
+
+.peak-settings .peak-callout[data-tone="danger"] {
+  border-inline-start-color: var(--peak-tone-danger);
+  background: var(--peak-surface-danger);
+}
+
+.peak-settings .peak-inline-danger {
+  color: var(--peak-tone-danger);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-balance {
+  margin-top: var(--peak-space-1);
+}
+
+.peak-settings .peak-balance[data-tone="danger"] {
+  padding: var(--peak-space-2) var(--peak-space-3);
+  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);
+  background: var(--peak-surface-danger);
+}
+
+.peak-settings .peak-balance-status {
+  color: var(--peak-fg);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-balance strong {
+  color: var(--peak-fg);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.peak-settings .peak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--peak-space-2);
+  margin-top: var(--peak-space-1);
+}
+
+.peak-settings .peak-list-head strong {
+  color: var(--peak-fg);
+  font-size: var(--peak-text-base);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-rate-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--peak-space-2);
+}
+
+.peak-settings .peak-approval-list {
+  padding: 0;
+  list-style: none;
+  margin-top: var(--peak-space-1);
+}
+
+.peak-settings .peak-approval-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--peak-space-2) var(--peak-space-4);
+  padding-block: var(--peak-space-3);
+  border-top: 1px solid var(--peak-rule-subtle);
+}
+
+.peak-settings .peak-approval-list li:last-child {
+  border-bottom: 1px solid var(--peak-rule-subtle);
+}
+
+.peak-settings .peak-approval-info {
+  flex: 1 1 24ch;
+  min-width: 0;
+  display: grid;
+  gap: var(--peak-space-1);
+}
+
+.peak-settings .peak-approval-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 var(--peak-space-3);
+  font-weight: var(--peak-weight-semibold);
+  line-height: var(--peak-leading-tight);
+}
+
+.peak-settings .peak-approval-top .peak-num {
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-medium);
+  color: var(--peak-fg-secondary);
+}
+
+.peak-settings .peak-session-id {
+  display: block;
+  font-size: var(--peak-text-code);
+  color: var(--peak-fg-muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: none;
+  padding: 0;
+}
+
+.peak-settings .peak-confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--peak-space-2) var(--peak-space-3);
+  padding: var(--peak-space-3);
+  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);
+  background: var(--peak-surface-danger);
+  margin-top: var(--peak-space-1);
+}
+
+.peak-settings .peak-confirm-row span {
+  flex: 1 1 18ch;
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-settings .peak-btn-danger {
+  background: var(--peak-danger-bg);
+  border-color: var(--peak-danger-bg);
+  color: var(--peak-danger-fg);
+}
+
+.peak-settings .peak-btn-danger:enabled:hover {
+  background: var(--peak-danger-bg-hover);
+  border-color: var(--peak-danger-bg-hover);
+}
+`;
 
 // icon.svg
 var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">%0A  <rect width="64" height="64" rx="15" fill="%23211d29"/>%0A  <path d="M32 7 53 15v14c0 13-9 23-21 28C20 52 11 42 11 29V15Z" fill="%23fe766b"/>%0A  <circle cx="32" cy="30" r="15" fill="%23291f2e"/>%0A  <path d="M32 20v10l7 4" fill="none" stroke="%23fff4e6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>%0A</svg>%0A';
@@ -1128,31 +1571,36 @@ function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
     allowed && error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { role: "alert", children: t.changeError }),
     !allowed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: t.exception }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-        target.provider,
-        " · ",
-        target.model
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-dialog-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: t.exception }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-dialog-target", children: [
+          target.provider,
+          " · ",
+          target.model
+        ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-        "select",
-        {
-          "aria-label": t.duration,
-          disabled: busy,
-          value: minutes,
-          onChange: (e) => {
-            const duration = approvalDurations.find((value) => String(value) === e.target.value);
-            if (duration !== void 0) setMinutes(duration);
-          },
-          children: [
-            supportsOnce && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "once", children: t.onceOption }),
-            timedMinutes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: n, children: t.period.replace("{n}", String(n)) }, n)),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "peak", children: t.untilEnd.replace("{time}", time) })
-          ]
-        }
-      ),
-      error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { role: "alert", children: t.changeError }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "peak-dialog-consent", children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-dialog-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t.duration }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+          "select",
+          {
+            "aria-label": t.duration,
+            disabled: busy,
+            value: minutes,
+            onChange: (e) => {
+              const duration = approvalDurations.find((value) => String(value) === e.target.value);
+              if (duration !== void 0) setMinutes(duration);
+            },
+            children: [
+              supportsOnce && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "once", children: t.onceOption }),
+              timedMinutes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: n, children: t.period.replace("{n}", String(n)) }, n)),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: "peak", children: t.untilEnd.replace("{time}", time) })
+            ]
+          }
+        )
+      ] }),
+      error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "peak-dialog-error", role: "alert", children: t.changeError }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
@@ -1162,7 +1610,216 @@ function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
 }
 
 // src/client/composer.css
-var composer_default = '[data-composer-card]:has([data-peak-guard="locked"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 82%, #df4343);\n}\n[data-composer-card]:has([data-peak-guard="advance"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 89%, #eca32c);\n}\n[data-composer-card]:has([data-peak-guard="official"]) {\n  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #ee5555);\n}\n[data-peak-guard] {\n  display: inline-flex;\n  align-items: center;\n  gap: 0 .4em;\n  white-space: normal;\n  flex-wrap: wrap;\n  min-width: 0;\n  overflow-wrap: anywhere;\n  font-size: 12px;\n  line-height: 1.6;\n  font-variant-numeric: tabular-nums;\n  font-weight: 600;\n}\n[data-peak-guard] span { font-weight: 400; }\n.peak-exception button, .peak-exception select {\n  cursor: pointer;\n  font-size: 12px;\n  padding: .25em .65em;\n  border: 0;\n  color: inherit;\n  background: color-mix(in srgb, currentColor 8%, transparent);\n  line-height: 1.6;\n  white-space: normal;\n}\n.peak-exception dialog {\n  margin: auto;\n  padding: 22px;\n  box-sizing: border-box;\n  width: min(62ch, 92vw);\n  border: 0;\n  box-shadow: none;\n  line-height: 1.65;\n  text-align: start;\n  background: var(--dsw-specific-input-major, Canvas);\n  color: inherit;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  font-size: 14px;\n}\n.peak-exception dialog::backdrop { background: #0007; }\n.peak-exception p { margin: .4em 0 1em; white-space: pre-line; }\n.peak-exception footer { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 20px; }\n.peak-exception footer button:last-child { background: #b83236; color: white; }\n.peak-exception dialog :is(button, select) { max-width: 100%; white-space: normal; }\n';
+var composer_default = `:is([data-peak-guard], .peak-exception) {
+  --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --peak-text-badge: 0.75rem;
+  --peak-text-dialog: 0.875rem;
+  --peak-text-small: 0.8125rem;
+  --peak-text-title: 1rem;
+  --peak-weight-regular: 400;
+  --peak-weight-medium: 500;
+  --peak-weight-semibold: 600;
+  --peak-weight-bold: 700;
+  --peak-leading-tight: 1.4;
+  --peak-leading-body: 1.6;
+  --peak-space-1: 0.25rem;
+  --peak-space-2: 0.5rem;
+  --peak-space-3: 0.75rem;
+  --peak-space-4: 1rem;
+  --peak-space-5: 1.25rem;
+  --peak-space-6: 1.5rem;
+  --peak-control-pad-y: 0.375rem;
+  --peak-control-pad-x: 0.75rem;
+  --peak-radius: 0.25rem;
+  --peak-dialog-radius: 0.375rem;
+  --peak-dialog-width: min(56ch, 92vw);
+  --peak-bar-width: 3px;
+  --peak-tone-danger: #c93b3f;
+  --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);
+  --peak-control-bg: color-mix(in srgb, currentColor 7%, transparent);
+  --peak-control-bg-hover: color-mix(in srgb, currentColor 13%, transparent);
+  --peak-rule: color-mix(in srgb, currentColor 16%, transparent);
+  --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);
+  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);
+  --peak-backdrop: rgba(0, 0, 0, 0.45);
+  --peak-danger-bg: #b83236;
+  --peak-danger-bg-hover: #9f292d;
+  --peak-danger-fg: #ffffff;
+  --peak-focus-ring: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+[data-composer-card]:has([data-peak-guard="locked"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 87%, #df4343);
+}
+
+[data-composer-card]:has([data-peak-guard="advance"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #eca32c);
+}
+
+[data-composer-card]:has([data-peak-guard="official"]) {
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #ee5555);
+}
+
+[data-peak-guard] {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0 var(--peak-space-1);
+  white-space: normal;
+  flex-wrap: wrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--peak-font);
+  font-size: var(--peak-text-badge);
+  line-height: var(--peak-leading-tight);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--peak-weight-semibold);
+}
+
+[data-peak-guard] span {
+  font-weight: var(--peak-weight-regular);
+  color: var(--peak-fg-secondary);
+}
+
+.peak-exception {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--peak-space-2);
+  font-family: var(--peak-font);
+}
+
+.peak-exception button,
+.peak-exception select {
+  box-sizing: border-box;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--peak-text-badge);
+  font-weight: var(--peak-weight-medium);
+  padding: var(--peak-space-1) var(--peak-space-2);
+  border: 1px solid var(--peak-rule);
+  border-radius: var(--peak-radius);
+  color: inherit;
+  background: var(--peak-control-bg);
+  line-height: var(--peak-leading-tight);
+  text-align: center;
+  max-width: 100%;
+}
+
+.peak-exception button {
+  white-space: normal;
+}
+
+.peak-exception button:enabled:hover,
+.peak-exception select:enabled:hover {
+  background: var(--peak-control-bg-hover);
+}
+
+.peak-exception :is(button, select):focus-visible {
+  outline: 2px solid var(--peak-focus-ring);
+  outline-offset: 2px;
+}
+
+.peak-exception :disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.peak-exception dialog {
+  margin: auto;
+  padding: var(--peak-space-6);
+  box-sizing: border-box;
+  width: var(--peak-dialog-width);
+  border: 1px solid var(--peak-rule);
+  border-radius: var(--peak-dialog-radius);
+  box-shadow: none;
+  line-height: var(--peak-leading-body);
+  text-align: start;
+  background: var(--dsw-specific-input-major, Canvas);
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--peak-text-dialog);
+  font-variant-numeric: tabular-nums;
+}
+
+.peak-exception dialog::backdrop {
+  background: var(--peak-backdrop);
+}
+
+.peak-exception .peak-dialog-head {
+  display: grid;
+  gap: var(--peak-space-1);
+  padding-bottom: var(--peak-space-3);
+  border-bottom: 1px solid var(--peak-rule);
+}
+
+.peak-exception .peak-dialog-head strong {
+  font-size: var(--peak-text-title);
+  font-weight: var(--peak-weight-bold);
+  line-height: var(--peak-leading-tight);
+}
+
+.peak-exception .peak-dialog-target {
+  font-size: var(--peak-text-small);
+  color: var(--peak-fg-muted);
+}
+
+.peak-exception .peak-dialog-consent {
+  margin: var(--peak-space-4) 0;
+  white-space: pre-line;
+  color: var(--peak-fg-secondary);
+  line-height: var(--peak-leading-body);
+}
+
+.peak-exception .peak-dialog-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--peak-space-2) var(--peak-space-4);
+  padding-top: var(--peak-space-3);
+  border-top: 1px solid var(--peak-rule);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-exception .peak-dialog-row select {
+  font-size: var(--peak-text-small);
+  padding: var(--peak-control-pad-y) var(--peak-control-pad-x);
+  text-align: start;
+}
+
+.peak-exception .peak-dialog-error {
+  margin: var(--peak-space-3) 0 0;
+  padding: var(--peak-space-2) var(--peak-space-3);
+  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);
+  background: var(--peak-surface-danger);
+  font-size: var(--peak-text-small);
+  font-weight: var(--peak-weight-semibold);
+}
+
+.peak-exception footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--peak-space-2);
+  margin-top: var(--peak-space-5);
+}
+
+.peak-exception dialog footer button {
+  font-size: var(--peak-text-small);
+  padding: var(--peak-space-2) var(--peak-space-3);
+}
+
+.peak-exception footer button:last-child {
+  background: var(--peak-danger-bg);
+  border-color: var(--peak-danger-bg);
+  color: var(--peak-danger-fg);
+}
+
+.peak-exception footer button:last-child:enabled:hover {
+  background: var(--peak-danger-bg-hover);
+  border-color: var(--peak-danger-bg-hover);
+}
+`;
 
 // src/client/harness.ts
 var import_react6 = require("react");
@@ -1313,10 +1970,10 @@ function QuotaControl({ clock, data, quota, t }) {
     }));
     setBusy(false);
   }
-  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { role: "alert", children: t.quotaError });
+  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
   return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { children: [
-      t.quota,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "peak-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.quota }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
         "input",
         {
@@ -1330,9 +1987,12 @@ function QuotaControl({ clock, data, quota, t }) {
       )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t.quotaHint }),
-    data.state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { role: "alert", children: t.saveError })
+    data.state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
+      quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "peak-balance-status", children: t.paused }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
   ] });
 }
 
@@ -1361,29 +2021,30 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
     setBusy(false);
   }
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("strong", { children: [
-      t.approvals,
-      " · ",
-      rows.length
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-kv peak-list-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: t.approvals }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "peak-num peak-count", children: rows.length })
     ] }),
-    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
-        data.quota?.remaining === 0 ? t.paused + " · " : "",
+        data.quota?.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { className: "peak-inline-danger", children: t.paused }),
+          " · "
+        ] }),
         t.revokeHint
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { children: [
-            kind,
-            " · ",
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { className: "peak-approval-list", children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-approval-info", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-approval-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: kind }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("time", { className: "peak-num", dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { className: "peak-meta", children: [
             grant.provider,
             " · ",
             grant.model
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { children: grant.sessionId }) })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("code", { className: "peak-session-id", children: grant.sessionId })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           "button",
@@ -1396,13 +2057,13 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
           }
         )
       ] }, grant.sessionId)) }),
-      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { style: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }, children: [
+      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-confirm-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }))
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "peak-btn-danger", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
     ] }),
-    failure && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { role: "alert", children: t.changeError })
+    failure && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.changeError })
   ] });
 }
 
@@ -1436,8 +2097,8 @@ function Control({ form, t }) {
     return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.unavailable });
   }
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { children: [
-      t.protect,
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "peak-row peak-row-check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t.protect }),
       /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "input",
         {
@@ -1449,8 +2110,8 @@ function Control({ form, t }) {
       )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.protectionScope }),
-    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.readOnly }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { role: "alert", children: t.saveError })
+    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { className: "peak-meta", children: t.readOnly }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
   ] });
 }
 
@@ -1468,8 +2129,9 @@ function Panel({ context, clock }) {
   const label = state === "peak" ? t.end : nextChange !== null && evaluatePeak(nextChange).state === "unknown" ? t.expiry : t.start;
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, className: "peak-settings", children: [
     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: settings_default }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("header", { className: "peak-header", children: [
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("h3", { children: t.meta.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-subtitle", children: t.meta.description }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
         const selected2 = (prefs.language ?? "auto") === id;
         return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
@@ -1485,25 +2147,27 @@ function Panel({ context, clock }) {
         );
       }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group peak-rate", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
-        !reading && t.checking + " · ",
-        t[state],
-        reason === "holiday" || reason === "weekend" ? " · " + t[reason] : ""
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-rate-wrap", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-rate", "data-state": state, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-rate-main", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("strong", { "aria-live": "polite", children: [
+            !reading && t.checking + " · ",
+            t[state]
+          ] }),
+          (reason === "holiday" || reason === "weekend") && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "peak-reason", children: t[reason] })
+        ] }),
+        nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: label }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { className: "peak-num", dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
       ] }),
-      nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { children: [
-        label,
-        " · ",
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.meta.description }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.coverage.replace("{years}", calendarYears.join(", ")) }),
-      state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { role: "status", children: t.missing.replace("{year}", String(year + 1)) })
+      state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-callout", "data-tone": "danger", role: "status", children: t.expired }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-callout", "data-tone": "warn", role: "status", children: t.missing.replace("{year}", String(year + 1)) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(Protection, { host: context, t }),
     /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { children: [
-        t.mode,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t.mode }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
           "select",
           {
@@ -1518,14 +2182,14 @@ function Panel({ context, clock }) {
         )
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.scope }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { children: [
-        t.lead,
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "peak-row peak-row-spaced", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t.lead }),
         /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
           const lead = leads.find((n) => String(n) === e.target.value);
           if (lead !== void 0) setPreference({ lead });
         }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", children: prefs.temporary ? t.temporary : t.local })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
     ] }),
     (reading?.data.quota || reading?.data.exceptions) && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-exceptions", children: [
       reading.data.quota && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(

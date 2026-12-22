@@ -37,19 +37,24 @@ export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t
     </button>
     {allowed && error && <span role="alert">{t.changeError}</span>}
     {!allowed && <dialog ref={dialog} aria-label={t.exception}>
-      <strong>{t.exception}</strong>
-      <p>{target.provider} · {target.model}</p>
-      <p>{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
-      <select aria-label={t.duration} disabled={busy} value={minutes}
-        onChange={e => {
-          const duration = approvalDurations.find(value => String(value) === e.target.value)
-          if (duration !== undefined) setMinutes(duration)
-        }}>
-        {supportsOnce && <option value="once">{t.onceOption}</option>}
-        {timedMinutes.map(n => <option key={n} value={n}>{t.period.replace('{n}', String(n))}</option>)}
-        <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
-      </select>
-      {error && <p role="alert">{t.changeError}</p>}
+      <div className="peak-dialog-head">
+        <strong>{t.exception}</strong>
+        <div className="peak-dialog-target">{target.provider} · {target.model}</div>
+      </div>
+      <p className="peak-dialog-consent">{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
+      <label className="peak-dialog-row">
+        <span>{t.duration}</span>
+        <select aria-label={t.duration} disabled={busy} value={minutes}
+          onChange={e => {
+            const duration = approvalDurations.find(value => String(value) === e.target.value)
+            if (duration !== undefined) setMinutes(duration)
+          }}>
+          {supportsOnce && <option value="once">{t.onceOption}</option>}
+          {timedMinutes.map(n => <option key={n} value={n}>{t.period.replace('{n}', String(n))}</option>)}
+          <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
+        </select>
+      </label>
+      {error && <p className="peak-dialog-error" role="alert">{t.changeError}</p>}
       <footer>
         <button type="button" onClick={() => dialog.current?.close()} disabled={busy}>{t.cancel}</button>
         <button type="button" disabled={busy} onClick={submit}>{minutes === 'once' ? t.onceConfirm : t.confirm}</button>

@@ -30,28 +30,39 @@ export function ApprovalList({ clock, data, extra, peakEnd, t, lang }: {
   }
 
   return <section className="peak-group" aria-label={t.approvals}>
-    <strong>{t.approvals} · {rows.length}</strong>
-    {rows.length === 0 ? <small>{t.noApprovals}</small> : <>
-      <small>{data.quota?.remaining === 0 ? t.paused + ' · ' : ''}{t.revokeHint}</small>
-      <ul>
+    <div className="peak-kv peak-list-head">
+      <strong>{t.approvals}</strong>
+      <span className="peak-num peak-count">{rows.length}</span>
+    </div>
+    {rows.length === 0 ? <small className="peak-meta">{t.noApprovals}</small> : <>
+      <small>
+        {data.quota?.remaining === 0 && <><strong className="peak-inline-danger">{t.paused}</strong>{' · '}</>}
+        {t.revokeHint}
+      </small>
+      <ul className="peak-approval-list">
         {rows.map(({ grant, kind }) => <li key={grant.sessionId}>
-          <div>
-            <div>{kind} · <time dateTime={new Date(grant.until).toISOString()}>{t.expiresAt.replace('{time}', time.format(grant.until))}</time></div>
-            <small>{grant.provider} · {grant.model}</small>
-            <div><code>{grant.sessionId}</code></div>
+          <div className="peak-approval-info">
+            <div className="peak-approval-top">
+              <span>{kind}</span>
+              <time className="peak-num" dateTime={new Date(grant.until).toISOString()}>{t.expiresAt.replace('{time}', time.format(grant.until))}</time>
+            </div>
+            <small className="peak-meta">{grant.provider} · {grant.model}</small>
+            <code className="peak-session-id">{grant.sessionId}</code>
           </div>
           <button type="button" disabled={busy} aria-label={t.revoke + ' · ' + grant.sessionId}
             onClick={() => revoke(grant)}>{t.revoke}</button>
         </li>)}
       </ul>
       {data.revokeAll === true && rows.length > 1 && (confirm === key
-        ? <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+        ? <div className="peak-confirm-row">
             <span role="status">{t.confirmAll.replace('{n}', String(rows.length))}</span>
             <button type="button" onClick={() => setConfirm(undefined)}>{t.cancel}</button>
-            <button type="button" disabled={busy} onClick={() => revoke()}>{t.revokeAll}</button>
+            <button type="button" className="peak-btn-danger" disabled={busy} onClick={() => revoke()}>{t.revokeAll}</button>
           </div>
-        : <button type="button" disabled={busy} onClick={() => setConfirm(key)}>{t.revokeAll}</button>)}
+        : <div className="peak-actions">
+            <button type="button" disabled={busy} onClick={() => setConfirm(key)}>{t.revokeAll}</button>
+          </div>)}
     </>}
-    {failure && <small role="alert">{t.changeError}</small>}
+    {failure && <small className="peak-callout" data-tone="danger" role="alert">{t.changeError}</small>}
   </section>
 }

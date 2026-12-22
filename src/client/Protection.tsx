@@ -26,13 +26,13 @@ function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
     return state.status === 'loading' ? null : <small>{t.unavailable}</small>
   }
   return <div className="peak-group">
-    <label>
-      {t.protect}
+    <label className="peak-row peak-row-check">
+      <span>{t.protect}</span>
       <input type="checkbox" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}
         onChange={event => void save(event.target.checked)} />
     </label>
     <small>{t.protectionScope}</small>
-    {!state.writable && <small>{t.readOnly}</small>}
-    {error && <small role="alert">{t.saveError}</small>}
+    {!state.writable && <small className="peak-meta">{t.readOnly}</small>}
+    {error && <small className="peak-callout" data-tone="danger" role="alert">{t.saveError}</small>}
   </div>
 }

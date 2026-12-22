@@ -26,8 +26,9 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start
   return <section lang={lang} className="peak-settings">
     <style>{settingsCss}</style>
-    <header>
+    <header className="peak-header">
       <h3>{t.meta.title}</h3>
+      <p className="peak-subtitle">{t.meta.description}</p>
       <div role="group" aria-label={t.language} className="peak-languages">
         {(['auto', ...Object.keys(languages)] as (Language | 'auto')[]).map(id => {
           const selected = (prefs.language ?? 'auto') === id
@@ -38,26 +39,33 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
         })}
       </div>
     </header>
-    <div className="peak-group peak-rate">
-      <strong aria-live="polite">{!reading && t.checking + " · "}{t[state]}{reason === 'holiday' || reason === 'weekend' ? ' · ' + t[reason] : ''}</strong>
-      {nextChange !== null && <div>{label} · <time dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time></div>}
-      <small>{t.meta.description}</small>
-      <small>{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
-      {state === 'unknown' ? <p role="status">{t.expired}</p>
-        : !calendarYears.includes(year + 1) && <p role="status">{t.missing.replace('{year}', String(year + 1))}</p>}
+    <div className="peak-rate-wrap">
+      <div className="peak-rate" data-state={state}>
+        <div className="peak-rate-main">
+          <strong aria-live="polite">{!reading && t.checking + ' · '}{t[state]}</strong>
+          {(reason === 'holiday' || reason === 'weekend') && <span className="peak-reason">{t[reason]}</span>}
+        </div>
+        {nextChange !== null && <div className="peak-kv">
+          <span>{label}</span>
+          <time className="peak-num" dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang)}</time>
+        </div>}
+        <small className="peak-meta">{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
+      </div>
+      {state === 'unknown' ? <p className="peak-callout" data-tone="danger" role="status">{t.expired}</p>
+        : !calendarYears.includes(year + 1) && <p className="peak-callout" data-tone="warn" role="status">{t.missing.replace('{year}', String(year + 1))}</p>}
     </div>
     <Protection host={context} t={t} />
     <div className="peak-group">
-      <label>
-        {t.mode}
+      <label className="peak-row">
+        <span>{t.mode}</span>
         <select value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
           onChange={e => setPreference({ enabled: e.target.value !== 'off', block: e.target.value === 'block' })}>
           <option value="warn">{t.warn}</option><option value="block">{t.block}</option><option value="off">{t.off}</option>
         </select>
       </label>
       <small>{t.scope}</small>
-      <label>
-        {t.lead}
+      <label className="peak-row peak-row-spaced">
+        <span>{t.lead}</span>
         <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
           const lead = leads.find(n => String(n) === e.target.value)
           if (lead !== undefined) setPreference({ lead })
@@ -65,7 +73,9 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
           {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.noLead}</option>)}
         </select>
       </label>
-      <small role="status">{prefs.temporary ? t.temporary : t.local}</small>
+      <small role="status" className={prefs.temporary ? 'peak-callout' : 'peak-meta'} data-tone={prefs.temporary ? 'warn' : undefined}>
+        {prefs.temporary ? t.temporary : t.local}
+      </small>
     </div>
     {(reading?.data.quota || reading?.data.exceptions) && <div className="peak-exceptions">
       {reading.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
