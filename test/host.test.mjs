@@ -400,6 +400,32 @@ test('single approval cannot be refunded or retried after adapter failure', { ti
   assert.equal(adapter.count, 1)
 })
 
+test('a single-use failure suppresses exactly one retry on its own signal', async t => {
+  const { ctx, call, input } = await approvalFixture(t)
+  assert.equal(await call(await input('once')), 204)
+  const signal = new AbortController().signal
+  const other = new AbortController().signal
+  const failure = { code: 'SERVER', message: 'offline' }
+  const request = { sessionId: 'A', provider, model, messages: [], signal }
+  async function* failedStream() {
+    yield { type: 'finish', reason: { kind: 'error', failure } }
+  }
+  const events = await Array.fromAsync(ctx.waterfall(ctx, 'llm/stream', request, failedStream))
+  assert.deepEqual(events, [{ type: 'finish', reason: { kind: 'error', failure } }])
+  assert.deepEqual((await call()).exceptions.once, [])
+  const forwarded = []
+  const report = current => ctx.waterfall(ctx, 'agent/request-error', { signal: current, failure }, async () => {
+    forwarded.push(current)
+    return 'retry'
+  })
+  assert.equal(await report(other), 'retry')
+  assert.equal(await report(signal), undefined)
+  assert.equal(await report(signal), 'retry')
+  assert.equal(forwarded.length, 2)
+  assert.equal(forwarded[0], other)
+  assert.equal(forwarded[1], signal)
+})
+
 test('expiry, revocation and revision take precedence over streams created earlier', async t => {
   const { ctx, state, call, input, adapter, setTime } = await approvalFixture(t)
   for (const action of ['revoke', 'revision', 'expire']) {
