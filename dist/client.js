@@ -2183,6 +2183,15 @@ function Planner({ t, lang }) {
   const [start, setStart] = (0, import_react4.useState)(() => localInput(new Date(Date.now())));
   const [duration, setDuration] = (0, import_react4.useState)("90");
   const [requested, setRequested] = (0, import_react4.useState)(false);
+  const [, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
+  (0, import_react4.useEffect)(() => {
+    window.addEventListener("focus", refreshLocalTime);
+    window.addEventListener("pageshow", refreshLocalTime);
+    return () => {
+      window.removeEventListener("focus", refreshLocalTime);
+      window.removeEventListener("pageshow", refreshLocalTime);
+    };
+  }, []);
   const date = new Date(start);
   const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start && /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes;
   const startMs = date.getTime();
@@ -2223,7 +2232,8 @@ function Planner({ t, lang }) {
     ] }),
     !valid && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { role: "alert", children: p.invalid.replace("{max}", String(maxMinutes)) }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "peak-primary", type: "button", disabled: !valid, onClick: () => {
-      if (valid) setRequested(true);
+      if (requested) refreshLocalTime();
+      else if (valid) setRequested(true);
     }, children: p.preview }),
     result && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-result", "aria-live": "polite", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p[result.timing] }),

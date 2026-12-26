@@ -1650,6 +1650,16 @@ test('an open preview follows the same wall-clock input after a device time-zone
     assert.match(panel.result()[0], /11:30 .*Off-peak/)
     assert.equal(panel.result()[3], '0')
     assert.ok(panel.result()[0].startsWith(panel.result()[4]))
+
+    await f.online(false)
+    process.env.TZ = 'Asia/Seoul'
+    await f.focus('2026-12-21T03:18:32Z')
+    assert.match(panel.result()[0], /11:30 .*Peak/)
+    assert.equal(panel.result()[3], '90')
+    process.env.TZ = 'UTC'
+    await clickChange(panel, 'Check schedule')
+    assert.match(panel.result()[0], /11:30 .*Off-peak/)
+    assert.equal(panel.result()[3], '0')
     assert.equal(writes(f), 0)
   } finally { panel.close(); f.dispose() }
 })

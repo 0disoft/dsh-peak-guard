@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { references, type DisplayRoute } from '../shared/billing.ts'
 import { formatLocal, type Schedule } from '../shared/pricing.ts'
 import { planWork, maxMinutes, horizonDays } from '../shared/planner.ts'
@@ -21,6 +21,16 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
   const [start, setStart] = useState(() => localInput(new Date(Date.now())))
   const [duration, setDuration] = useState('90')
   const [requested, setRequested] = useState(false)
+  // Offline, the host clock can stay null across focus changes.
+  const [, refreshLocalTime] = useReducer((tick: number) => tick + 1, 0)
+  useEffect(() => {
+    window.addEventListener('focus', refreshLocalTime)
+    window.addEventListener('pageshow', refreshLocalTime)
+    return () => {
+      window.removeEventListener('focus', refreshLocalTime)
+      window.removeEventListener('pageshow', refreshLocalTime)
+    }
+  }, [])
   const date = new Date(start)
   // Reject nonexistent local times normalized forward by Date during a DST gap.
   const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start &&
@@ -60,7 +70,8 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
     </div>
     {!valid && <small role="alert">{p.invalid.replace('{max}', String(maxMinutes))}</small>}
     <button className="peak-primary" type="button" disabled={!valid} onClick={() => {
-      if (valid) setRequested(true)
+      if (requested) refreshLocalTime()
+      else if (valid) setRequested(true)
     }}>{p.preview}</button>
     {result && <div className="peak-plan-result" aria-live="polite">
       <small>{p[result.timing]}</small>
