@@ -22,7 +22,7 @@ function store(value) {
 
 async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false, intl = Intl) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
-  let override = {}
+  let override = {}, intercept
   const cursors = []
   let queued
   let held
@@ -80,6 +80,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       if (init.method === 'POST') {
         const { minutes, sessionId, provider, model, serial, revokeAll } = JSON.parse(init.body)
         assert.equal(init.headers['X-Peak-Guard'], '1')
+        if (intercept) return intercept(JSON.parse(init.body), override, init.signal)
         const extra = override.exceptions
         if (serial !== extra.serial) return { status: 409 }
         extra.serial++
@@ -163,6 +164,8 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
   })
   return {
     calls: () => calls, cursors, traffic,
+    interceptPost(fn) { intercept = fn },
+    notices: () => root.root.findAllByProps({ className: 'peak-change-notice' }).map(n => n.children[0]),
     diagnose(index) {
       const trigger = root.root.findAllByProps({ 'aria-haspopup': 'dialog' })[index]
       act(() => trigger.props.onClick())
@@ -204,6 +207,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        limit(value) { act(() => view.root.findByProps({ type: 'number' }).props.onChange({ target: { value } })) },
         times: () => view.root.findAllByType('time').map(t => t.props.dateTime),
         buttons: () => view.root.findAllByType('button'),
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
@@ -1259,4 +1263,116 @@ test('settings group identical times but split on holidays and show missing cale
     assert.deepEqual(panel.times(), ['2028-01-03T04:00:00.000Z'])
     assert.ok(panel.content().includes(t.alibabaSchedule))
   } finally { panel.close(); f.dispose() }
+})
+
+const clickChange = (view, label) => act(async () => {
+  const button = view.buttons().find(b => b.children[0] === label)
+  assert.ok(button && !button.props.disabled, label)
+  await button.props.onClick()
+})
+const writes = f => f.traffic.filter(([, method]) => method === 'POST').length
+
+test('owner guidance is localized from allowed reasons only, including empty legacy responses', async () => {
+  const f = await fixture('en')
+  try {
+    await f.policy('enforce')
+    await f.response({ exceptions: { version: 1, serial: 1, grants: [], once: [] } })
+    for (const [status, reason, expected] of [
+      [403, 'permission', /owner/], [409, 'window', /window/], [409, 'session', /active session/],
+      [409, 'limit', /remaining calls/], [409, 'conflict', /latest state/], [503, 'storage', /quota record/],
+      [409, null, /Change unconfirmed/], [400, 'private-path', /Change unconfirmed/],
+    ]) {
+      f.interceptPost(() => ({ status, headers: { get: name => name === 'X-Peak-Guard-Reason' ? reason : null } }))
+      await clickChange(f, 'Allow this session')
+      await clickChange(f, 'Allow one call')
+      assert.match(f.notices()[0], expected)
+    }
+    assert.equal(writes(f), 8)
+  } finally { f.dispose() }
+})
+
+test('lost replies require a fresh full read and never replay an approval', async t => {
+  for (const scenario of ['active', 'consumed', 'other window revoked', 'restart', 'peak ended', 'not applied']) {
+    await t.test(scenario, async () => {
+      const f = await fixture('en')
+      try {
+        await f.policy('enforce')
+        const exceptions = { version: 1, serial: 1, grants: [], once: [] }
+        await f.response({ exceptions, sequence: 1 })
+        f.interceptPost((input, snapshot) => {
+          snapshot.sequence++
+          if (scenario !== 'not applied') exceptions.serial++
+          if (scenario === 'active') exceptions.once = [{ ...approval, until: input.peakEnd }]
+          if (scenario === 'consumed' || scenario === 'other window revoked') exceptions.serial++
+          if (scenario === 'restart') snapshot.generation = 'new'
+          if (scenario === 'peak ended') f.elapse(input.peakEnd - issuedAt)
+          throw Error('reply lost')
+        })
+        const finish = f.hold()
+        await clickChange(f, 'Allow one call')
+        assert.match(f.notices()[0], /Checking/)
+        assert.equal(f.cursors.at(-1), undefined)
+        const confirm = f.buttons().find(b => b.children[0] === 'Allow one call')
+        if (scenario === 'peak ended') assert.equal(confirm, undefined)
+        else assert.equal(confirm.props.disabled, true)
+        await act(async () => finish()())
+        assert.match(f.notices()[0], scenario === 'active' ? /matched/ : scenario === 'peak ended' ? /window changed/ : /Outcome unknown/)
+        await f.online(true)
+        assert.equal(writes(f), 1)
+        if (scenario === 'consumed') {
+          await clickChange(f, 'Allow this session')
+          assert.equal(writes(f), 1)
+          await clickChange(f, 'Allow one call')
+          assert.equal(writes(f), 2)
+        }
+      } finally { f.dispose() }
+    })
+  }
+})
+
+test('lost quota and revocation responses survive control remount and match the latest state', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const quota = { serial: 1, limit: 2, next: 2, remaining: 2 }
+    const exceptions = { version: 1, serial: 1, grants: [approval], once: [] }
+    await f.response({ quota, exceptions })
+    f.interceptPost(input => {
+      if ('nextLimit' in input) { quota.next = input.nextLimit; quota.serial++ }
+      else { exceptions.grants = []; exceptions.serial++ }
+      throw Error('reply lost')
+    })
+    panel.limit('5')
+    await clickChange(panel, 'Save shared limit')
+    assert.equal(quota.next, 5)
+    assert.match(panel.content(), /matched the requested state/)
+    await clickChange(panel, 'Revoke')
+    assert.equal(panel.content().match(/matched the requested state/g).length, 2)
+    assert.match(panel.content(), /No current approvals/)
+    assert.equal(writes(f), 2)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('POST timeout and failed reconciliation leave no replay on reconnect', async () => {
+  const f = await fixture('en')
+  try {
+    await f.policy('enforce')
+    await f.response({ sequence: 1, exceptions: { version: 1, serial: 1, grants: [], once: [] } })
+    let aborted = false
+    f.interceptPost((input, snapshot, signal) => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => { aborted = true; reject(Error('timeout')) })
+    }))
+    const submit = f.buttons().find(b => b.children[0] === 'Allow one call').props.onClick
+    act(() => { void submit(); void submit() })
+    assert.equal(writes(f), 1)
+    const timeout = [...f.timers].find(([, delay]) => delay === 5000)[0]
+    await f.online(false)
+    await act(async () => timeout())
+    assert.equal(aborted, true)
+    assert.match(f.notices()[0], /Outcome unknown/)
+    await f.online(true)
+    assert.match(f.hint('a'), /blocks/)
+    assert.equal(writes(f), 1)
+  } finally { f.dispose() }
 })

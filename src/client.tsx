@@ -9,6 +9,8 @@ import iconUrl from '../icon.svg'
 
 import { Rates } from './client/Rates.tsx'
 import { Warning } from './client/Warning.tsx'
+import { useChange } from './client/changes.ts'
+import { ChangeNotice } from './client/ChangeNotice.tsx'
 import { QuotaControl } from './client/QuotaControl.tsx'
 import { ApprovalList } from './client/ApprovalList.tsx'
 import { Protection } from './client/Protection.tsx'
@@ -22,6 +24,8 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const prefs = usePreferences()
   const t = translations[lang]
   const reading = useReading(clock)
+  const quotaChange = useChange(clock.changes, 'quota')
+  const approvalChange = useChange(clock.changes, 'approvals')
   const peakEnd = reading && quotaWindow(reading.time)?.end
   return <section lang={lang} className="peak-settings">
     <style>{settingsCss}</style>
@@ -75,12 +79,14 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
         {prefs.temporary ? t.temporary : t.local}
       </small>
     </div>
-    {(reading?.data.quota || reading?.data.exceptions) && <div className="peak-exceptions">
-      {reading.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
-        clock={clock} data={reading.data} quota={reading.data.quota} t={t} />}
-      {reading.data.exceptions && peakEnd != null &&
-        <ApprovalList clock={clock} data={reading.data} extra={reading.data.exceptions}
+    {(reading?.data.quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice) && <div className="peak-exceptions">
+      {reading?.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
+        change={quotaChange} data={reading.data} quota={reading.data.quota} t={t} />}
+      <ChangeNotice change={quotaChange} t={t} />
+      {reading?.data.exceptions && peakEnd != null &&
+        <ApprovalList change={approvalChange} data={reading.data} extra={reading.data.exceptions}
           peakEnd={peakEnd} t={t} lang={lang} />}
+      <ChangeNotice change={approvalChange} t={t} />
     </div>}
   </section>
 }

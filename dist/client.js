@@ -200,7 +200,107 @@ function scheduleFor(data, id) {
 }
 
 // src/client.tsx
-var import_react12 = require("react");
+var import_react13 = require("react");
+
+// src/client/changes.ts
+var import_react = require("react");
+var reasons = {
+  conflict: "changeConflict",
+  permission: "changePermission",
+  session: "changeSession",
+  window: "changeWindow",
+  limit: "changeLimit",
+  storage: "quotaError"
+};
+function rejection(response) {
+  const code = response.headers?.get("X-Peak-Guard-Reason");
+  return code && Object.hasOwn(reasons, code) ? reasons[code] : "changeError";
+}
+function reconcile(input, data) {
+  if (input.generation !== data.generation || input.revision !== data.revision) return "changeUnknown";
+  if ("nextLimit" in input) {
+    const q = data.quota;
+    return q && !q.unavailable && q.serial === input.quotaSerial + 1 && q.next === input.nextLimit ? "changeMatched" : "changeUnknown";
+  }
+  if (quotaWindow(data.issuedAt)?.end !== input.peakEnd) return "changeWindow";
+  const extra = data.exceptions;
+  if (!extra || extra.serial !== input.serial + 1) return "changeUnknown";
+  const all = [...extra.grants, ...extra.once ?? []];
+  if ("revokeAll" in input) return all.length ? "changeUnknown" : "changeMatched";
+  if (!input.minutes) return all.some((g) => g.sessionId === input.sessionId) ? "changeUnknown" : "changeMatched";
+  const grants2 = input.minutes === "once" ? extra.once : extra.grants;
+  const grant = grants2?.find((g) => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model);
+  if (!grant) return "changeUnknown";
+  const latest = typeof input.minutes === "number" ? Math.min(input.peakEnd, data.issuedAt + input.minutes * 6e4) : input.peakEnd;
+  return grant.until <= latest && (typeof input.minutes === "number" || grant.until === input.peakEnd) ? "changeMatched" : "changeUnknown";
+}
+function createChanges(refresh) {
+  const states = /* @__PURE__ */ new Map();
+  const listeners2 = /* @__PURE__ */ new Map();
+  function update(key2, state) {
+    if (state && (state.busy || listeners2.has(key2))) states.set(key2, state);
+    else states.delete(key2);
+    for (const fn of listeners2.get(key2) ?? []) fn();
+  }
+  async function submit(key2, input) {
+    if (states.get(key2)?.busy) return;
+    update(key2, { busy: true });
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5e3);
+    try {
+      const response = await fetch("./peak-guard/decision", {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", "X-Peak-Guard": "1" },
+        body: JSON.stringify(input)
+      });
+      if (controller.signal.aborted) throw Error("Timed out");
+      if (response.status === 204) update(key2);
+      else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
+      else throw Error("Unexpected response");
+    } catch {
+      update(key2, { busy: true, notice: "changeChecking", pending: input });
+    } finally {
+      window.clearTimeout(timeout);
+      refresh();
+    }
+  }
+  return {
+    submit,
+    subscribe(key2, fn) {
+      const group = listeners2.get(key2) ?? /* @__PURE__ */ new Set();
+      listeners2.set(key2, group);
+      group.add(fn);
+      return () => {
+        group.delete(fn);
+        if (group.size) return;
+        listeners2.delete(key2);
+        if (!states.get(key2)?.busy) states.delete(key2);
+      };
+    },
+    get: (key2) => states.get(key2),
+    dismiss(key2) {
+      if (!states.get(key2)?.busy) update(key2);
+    },
+    needsFull: () => [...states.values()].some((s) => s.pending),
+    settle(data) {
+      for (const [key2, state] of states) {
+        if (state.pending) update(key2, { busy: false, notice: data ? reconcile(state.pending, data) : "changeUnknown" });
+      }
+    }
+  };
+}
+function useChange(changes, key2) {
+  const subscribe = (0, import_react.useCallback)((fn) => changes.subscribe(key2, fn), [changes, key2]);
+  const state = (0, import_react.useSyncExternalStore)(subscribe, () => changes.get(key2), () => void 0);
+  return {
+    busy: !!state?.busy,
+    notice: state?.notice,
+    submit: (input) => changes.submit(key2, input),
+    dismiss: () => changes.dismiss(key2)
+  };
+}
 
 // src/shared/updates.ts
 function cursor(data) {
@@ -285,7 +385,7 @@ function validateOptionalFields(data, previous, partial) {
 }
 
 // src/client/clock.ts
-var import_react = require("react");
+var import_react2 = require("react");
 var empty = () => null;
 var inactive = () => () => {
 };
@@ -309,26 +409,10 @@ function createClock(host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let expires = 0;
   let channel;
-  async function change(input) {
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 5e3);
-    try {
-      const response = await fetch("./peak-guard/decision", {
-        method: "POST",
-        redirect: "error",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json", "X-Peak-Guard": "1" },
-        body: JSON.stringify(input)
-      });
-      return response.status === 204;
-    } catch {
-      return false;
-    } finally {
-      window.clearTimeout(timeout);
-      channel?.postMessage("refresh");
-      refresh(void 0, true);
-    }
-  }
+  const changes = createChanges(() => {
+    refresh(void 0, true);
+    channel?.postMessage("refresh");
+  });
   const listeners2 = /* @__PURE__ */ new Set();
   function publish2(next) {
     if (next === reading) return;
@@ -351,7 +435,7 @@ function createClock(host) {
   }
   async function load(forceFull = false, recovering = false) {
     const base = previous;
-    const token = !fullOnly && !forceFull && reading ? cursor(base) : void 0;
+    const token = !fullOnly && !forceFull && reading && !changes.needsFull() ? cursor(base) : void 0;
     const controller = new AbortController();
     request = controller;
     const start = Date.now();
@@ -388,6 +472,7 @@ function createClock(host) {
       expires = start + data.validUntil - data.issuedAt;
       window.clearTimeout(timer);
       publish2({ data, time });
+      if (!partial) changes.settle(data);
       const spending = data.quota?.limit && data.exceptions?.grants.length;
       const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length) ? Date.now() + 2e3 : Infinity;
       const advance = () => {
@@ -412,6 +497,7 @@ function createClock(host) {
         return void load(true, true);
       }
       publish2(null);
+      changes.settle();
       timer = window.setTimeout(refresh, 15e3);
     }
   }
@@ -446,10 +532,10 @@ function createClock(host) {
       if (!listeners2.size) remove?.();
     };
   }
-  return { change, subscribe, get: () => reading };
+  return { changes, subscribe, get: () => reading };
 }
 function useReading(clock, active = true) {
-  return (0, import_react.useSyncExternalStore)(active ? clock.subscribe : inactive, active ? clock.get : empty, empty);
+  return (0, import_react2.useSyncExternalStore)(active ? clock.subscribe : inactive, active ? clock.get : empty, empty);
 }
 function warningAt(reading, route, enabled, lead) {
   if (!reading || !route) return null;
@@ -464,7 +550,7 @@ function warningAt(reading, route, enabled, lead) {
 }
 
 // src/client/settings.ts
-var import_react2 = require("react");
+var import_react3 = require("react");
 
 // locale/en.json
 var en_default = {
@@ -542,6 +628,14 @@ var en_default = {
   untilEnd: "Until peak ends ({time})",
   cancel: "Cancel",
   confirm: "Allow multiple calls",
+  changeConflict: "Settings or approvals changed. Review the latest state.",
+  changePermission: "Check profile owner and write permissions.",
+  changeSession: "Check the active session and selected model.",
+  changeWindow: "Peak window changed. Check the schedule.",
+  changeLimit: "Limit reached. Check the remaining calls.",
+  changeChecking: "Checking the host…",
+  changeUnknown: "Outcome unknown. Review the current state before trying again.",
+  changeMatched: "Last check matched the requested state.",
   changeError: "Change unconfirmed. Check status again.",
   allowed: "Calls allowed in this session until {time} at 2× rates.",
   allowedBadge: "Allowed · 2×",
@@ -646,6 +740,14 @@ var ko_default = {
   untilEnd: "피크 종료까지 ({time})",
   cancel: "취소",
   confirm: "여러 호출 허용",
+  changeConflict: "설정이나 승인이 변경됐습니다. 최신 상태를 확인하세요.",
+  changePermission: "프로필 소유자와 쓰기 권한을 확인하세요.",
+  changeSession: "활성 세션과 선택한 모델을 확인하세요.",
+  changeWindow: "피크 구간이 바뀌었습니다. 시간표를 확인하세요.",
+  changeLimit: "한도를 소진했습니다. 남은 호출 수를 확인하세요.",
+  changeChecking: "호스트에서 적용 여부 확인 중…",
+  changeUnknown: "결과를 확인할 수 없습니다. 다시 시도하기 전에 현재 상태를 확인하세요.",
+  changeMatched: "조회 시점에 요청한 상태와 일치했습니다.",
   changeError: "변경을 확인하지 못했습니다. 상태를 다시 확인하세요.",
   allowed: "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
   allowedBadge: "허용 중 · 2×",
@@ -750,6 +852,14 @@ var zh_default = {
   untilEnd: "至高峰结束（{time}）",
   cancel: "取消",
   confirm: "允许多次调用",
+  changeConflict: "设置或授权已更改，请查看最新状态。",
+  changePermission: "请检查配置所有者及写入权限。",
+  changeSession: "请检查当前会话和所选模型。",
+  changeWindow: "高峰时段已变化，请查看时间表。",
+  changeLimit: "额度已用完，请检查剩余调用次数。",
+  changeChecking: "正在向主机核实…",
+  changeUnknown: "结果未知，请先检查当前状态再重试。",
+  changeMatched: "上次查询的状态与请求一致。",
   changeError: "无法确认更改，请重新检查状态。",
   allowed: "此会话允许调用至 {time}，费率为双倍。",
   allowedBadge: "已允许 · 2×",
@@ -854,6 +964,14 @@ var hi_default = {
   untilEnd: "पीक समय समाप्त होने तक ({time})",
   cancel: "रद्द करें",
   confirm: "कई कॉल की अनुमति दें",
+  changeConflict: "सेटिंग या अनुमति बदली है। नई स्थिति जाँचें।",
+  changePermission: "प्रोफ़ाइल का स्वामित्व और लिखने की अनुमति जाँचें।",
+  changeSession: "सक्रिय सत्र और चुना गया मॉडल जाँचें।",
+  changeWindow: "पीक अवधि बदल गई है। समय सारणी देखें।",
+  changeLimit: "सीमा पूरी हुई। बची हुई कॉल देखें।",
+  changeChecking: "होस्ट से पुष्टि हो रही है…",
+  changeUnknown: "परिणाम अज्ञात है। फिर कोशिश करने से पहले स्थिति जाँचें।",
+  changeMatched: "पिछली जाँच में स्थिति अनुरोध से मेल खाती थी।",
   changeError: "बदलाव की पुष्टि नहीं हुई। स्थिति फिर से जाँचें।",
   allowed: "इस सत्र में {time} बजे तक दोगुनी दर पर कॉल की अनुमति है।",
   allowedBadge: "अनुमति है · 2×",
@@ -958,6 +1076,14 @@ var es_default = {
   untilEnd: "Hasta el fin de la hora punta ({time})",
   cancel: "Cancelar",
   confirm: "Permitir varias llamadas",
+  changeConflict: "Los ajustes o permisos cambiaron. Revisa el estado actual.",
+  changePermission: "Comprueba quién es el propietario del perfil y los permisos de escritura.",
+  changeSession: "Comprueba la sesión activa y el modelo seleccionado.",
+  changeWindow: "Cambió la franja punta. Consulta el horario.",
+  changeLimit: "Límite alcanzado. Revisa las llamadas restantes.",
+  changeChecking: "Consultando al servidor…",
+  changeUnknown: "Resultado desconocido. Comprueba el estado antes de reintentar.",
+  changeMatched: "La última consulta coincidió con el estado solicitado.",
   changeError: "No se pudo confirmar el cambio. Comprueba el estado.",
   allowed: "Se permiten llamadas en esta sesión al doble de la tarifa hasta las {time}.",
   allowedBadge: "Permitido · 2×",
@@ -1062,6 +1188,14 @@ var fr_default = {
   untilEnd: "Jusqu’à la fin des heures pleines ({time})",
   cancel: "Annuler",
   confirm: "Autoriser plusieurs appels",
+  changeConflict: "Les réglages ou autorisations ont changé. Vérifiez leur état.",
+  changePermission: "Vérifiez le propriétaire du profil et les droits en écriture.",
+  changeSession: "Vérifiez la session active et le modèle choisi.",
+  changeWindow: "La période de pointe a changé. Consultez les horaires.",
+  changeLimit: "Limite atteinte. Vérifiez les appels restants.",
+  changeChecking: "Vérification auprès de l’hôte…",
+  changeUnknown: "Résultat inconnu. Vérifiez l’état avant de réessayer.",
+  changeMatched: "Lors de la dernière vérification, l’état correspondait à la demande.",
   changeError: "Modification non confirmée. Vérifiez à nouveau l’état.",
   allowed: "Appels autorisés dans cette session au double du tarif jusqu’à {time}.",
   allowedBadge: "Autorisé · 2×",
@@ -1192,7 +1326,7 @@ function setPreference(change) {
   publish(prefs, false);
 }
 var preferences = () => current;
-var usePreferences = () => (0, import_react2.useSyncExternalStore)(subscribePreferences, preferences, preferences);
+var usePreferences = () => (0, import_react3.useSyncExternalStore)(subscribePreferences, preferences, preferences);
 
 // src/client/settings.css
 var settings_default = `.peak-settings {
@@ -1650,6 +1784,22 @@ body[data-ds-dark-theme] .peak-settings select {
   background: var(--peak-danger-bg-hover);
   border-color: var(--peak-danger-bg-hover);
 }
+\r
+.peak-change-notice {\r
+  display: inline-flex;\r
+  align-items: center;\r
+  gap: 0.5rem;\r
+  max-width: min(46ch, 100%);\r
+  line-height: 1.55;\r
+  overflow-wrap: anywhere;\r
+}\r
+.peak-change-notice button {\r
+  background: transparent;\r
+  border: none;\r
+  color: inherit;\r
+  text-decoration: underline;\r
+  cursor: pointer;\r
+}\r
 `;
 
 // icon.svg
@@ -1715,10 +1865,10 @@ function Rates({ reading, t, lang }) {
 }
 
 // src/client/Warning.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 
 // src/client/session.ts
-var import_react3 = require("react");
+var import_react4 = require("react");
 var grants = /* @__PURE__ */ new WeakMap();
 function lookup(data, sessionId) {
   let index = grants.get(data);
@@ -1734,7 +1884,7 @@ var inactive2 = () => () => {
 };
 var empty2 = () => null;
 function useSession(clock, sessionId, route, model) {
-  const select = (0, import_react3.useMemo)(() => {
+  const select = (0, import_react4.useMemo)(() => {
     let last = null;
     let key2;
     let view = null;
@@ -1781,11 +1931,11 @@ function useSession(clock, sessionId, route, model) {
       return view;
     };
   }, [clock, sessionId, route, model]);
-  return (0, import_react3.useSyncExternalStore)(route ? clock.subscribe : inactive2, select, empty2);
+  return (0, import_react4.useSyncExternalStore)(route ? clock.subscribe : inactive2, select, empty2);
 }
 
 // src/client/lock.ts
-var import_react4 = require("react");
+var import_react5 = require("react");
 var supported2 = /* @__PURE__ */ new WeakMap();
 var owned = /* @__PURE__ */ new WeakSet();
 function preservesIdentity(blocks) {
@@ -1810,8 +1960,8 @@ function preservesIdentity(blocks) {
   return ok;
 }
 function useComposerLock(blocks, id, reason) {
-  const [status, setStatus] = (0, import_react4.useState)("inactive");
-  (0, import_react4.useLayoutEffect)(() => {
+  const [status, setStatus] = (0, import_react5.useState)("inactive");
+  (0, import_react5.useLayoutEffect)(() => {
     if (!reason) {
       setStatus("inactive");
       return;
@@ -1851,7 +2001,7 @@ function useComposerLock(blocks, id, reason) {
 }
 
 // src/client/ExceptionControl.tsx
-var import_react5 = require("react");
+var import_react6 = require("react");
 
 // src/shared/target.ts
 var timedMinutes = [5, 15, 30];
@@ -1869,29 +2019,24 @@ function selected(selection, reminders2) {
 
 // src/client/ExceptionControl.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
-function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
-  const pinned = (0, import_react5.useRef)();
+function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t }) {
+  const pinned = (0, import_react6.useRef)();
   const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial;
   function open() {
+    change.dismiss();
     pinned.current = latest();
     dialog.current?.showModal();
   }
-  const dialog = (0, import_react5.useRef)(null);
-  const [minutes, setMinutes] = (0, import_react5.useState)(supportsOnce ? "once" : timedMinutes[0]);
-  const [busy, setBusy] = (0, import_react5.useState)(false);
-  const [error, setError] = (0, import_react5.useState)(false);
+  const dialog = (0, import_react6.useRef)(null);
+  const [minutes, setMinutes] = (0, import_react6.useState)(supportsOnce ? "once" : timedMinutes[0]);
+  const { busy } = change;
   async function submit() {
     if (busy) return;
-    setBusy(true);
-    setError(false);
-    const ok = await clock.change({ ...target, serial: pinned.current ?? latest(), minutes: allowed ? 0 : minutes });
-    setError(!ok);
-    setBusy(false);
-    if (ok) dialog.current?.close();
+    await change.submit({ ...target, serial: allowed ? latest() : pinned.current ?? latest(), minutes: allowed ? 0 : minutes });
+    dialog.current?.close();
   }
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-exception", onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
-    allowed && error && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { role: "alert", children: t.changeError }),
     !allowed && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-dialog-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t.exception }),
@@ -1922,7 +2067,6 @@ function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
           }
         )
       ] }),
-      error && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("p", { className: "peak-dialog-error", role: "alert", children: t.changeError }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("footer", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
@@ -1931,9 +2075,21 @@ function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }) {
   ] });
 }
 
-// src/client/Diagnosis.tsx
-var import_react6 = require("react");
+// src/client/ChangeNotice.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
+function ChangeNotice({ change, t }) {
+  const { notice, busy, dismiss } = change;
+  if (!notice) return null;
+  const alert = !busy && notice !== "changeMatched";
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { className: "peak-change-notice", role: alert ? "alert" : "status", children: [
+    t[notice],
+    !busy && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: dismiss, children: t.diagnosis.close })
+  ] });
+}
+
+// src/client/Diagnosis.tsx
+var import_react7 = require("react");
+var import_jsx_runtime4 = require("react/jsx-runtime");
 function explain({ selection, route, reading, t, lang, grant, once }) {
   const d = t.diagnosis;
   if (selection.pending || !selection.current?.model) return d.pending;
@@ -1958,18 +2114,18 @@ function explain({ selection, route, reading, t, lang, grant, once }) {
   return schedule2.state === "peak" ? d.observe : d.offPeak;
 }
 function Diagnosis(props) {
-  const [open, setOpen] = (0, import_react6.useState)(false);
-  const dialog = (0, import_react6.useRef)(null);
+  const [open, setOpen] = (0, import_react7.useState)(false);
+  const dialog = (0, import_react7.useRef)(null);
   const { selection, t, lang, locked, external, unsupported } = props;
   const d = t.diagnosis;
   const current2 = selection.current;
   const prefs = preferences();
   const ref = referenceFor(current2);
   const local = !prefs.enabled ? t.off : prefs.block ? t.block : t.warn;
-  (0, import_react6.useLayoutEffect)(() => {
+  (0, import_react7.useLayoutEffect)(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     "div",
     {
       className: "peak-exception peak-diagnosis",
@@ -1977,7 +2133,7 @@ function Diagnosis(props) {
       onKeyDown: (event) => event.stopPropagation(),
       onClick: (event) => event.stopPropagation(),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
           "input",
           {
             type: "button",
@@ -1988,31 +2144,31 @@ function Diagnosis(props) {
             onClick: () => setOpen(true)
           }
         ),
-        open && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dialog", { className: "peak-session-report", ref: dialog, "aria-label": d.title, onClose: () => setOpen(false), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: d.title }),
-          current2 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-dialog-target", children: [
+        open && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dialog", { className: "peak-session-report", ref: dialog, "aria-label": d.title, onClose: () => setOpen(false), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: d.title }),
+          current2 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-dialog-target", children: [
             current2.provider,
             " · ",
             current2.model
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { "aria-live": "polite", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: explain(props) }),
-            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: t.alibabaSchedule }),
-            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { "aria-live": "polite", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: explain(props) }),
+            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: t.alibabaSchedule }),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
               t.mode,
               " · ",
               local
             ] }),
-            ref && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { children: [
+            ref && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("p", { children: [
               ref.name,
               " · ",
               prefs.enabled && prefs[ref.id] ? d.referenceOn : t.off
             ] }),
-            locked && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: t.lockBadge }),
-            external && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: d.external }),
-            unsupported && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { children: t.unsupported })
+            locked && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: t.lockBadge }),
+            external && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: d.external }),
+            unsupported && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: t.unsupported })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("input", { type: "button", value: d.close, onClick: () => dialog.current?.close() })
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("input", { type: "button", value: d.close, onClick: () => dialog.current?.close() })
         ] })
       ]
     }
@@ -2266,12 +2422,28 @@ body[data-ds-dark-theme] .peak-exception select {
   background: var(--peak-control-bg);
   padding: .45em 1em;
 }
+\r
+.peak-change-notice {\r
+  display: inline-flex;\r
+  align-items: center;\r
+  gap: 0.5rem;\r
+  max-width: min(46ch, 100%);\r
+  line-height: 1.55;\r
+  overflow-wrap: anywhere;\r
+}\r
+.peak-change-notice button {\r
+  background: transparent;\r
+  border: none;\r
+  color: inherit;\r
+  text-decoration: underline;\r
+  cursor: pointer;\r
+}\r
 `;
 
 // src/client/harness.ts
-var import_react7 = require("react");
+var import_react8 = require("react");
 function useStore(store) {
-  return (0, import_react7.useSyncExternalStore)((0, import_react7.useCallback)((cb) => store.subscribe(cb), [store]), () => store.getSnapshot());
+  return (0, import_react8.useSyncExternalStore)((0, import_react8.useCallback)((cb) => store.subscribe(cb), [store]), () => store.getSnapshot());
 }
 function language(host) {
   const manual = preferences().language;
@@ -2316,7 +2488,7 @@ function placeholder(host, sessionId, text) {
 }
 
 // src/client/Warning.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_jsx_runtime5 = require("react/jsx-runtime");
 var cached;
 function formatEnd(end, lang, zone) {
   if (!cached || cached.lang !== lang || cached.zone !== zone) {
@@ -2345,7 +2517,7 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   const once = !stopped && single;
   const grant = stopped ? void 0 : held;
   const denied = warning?.action === "deny" && !grant;
-  const lang = (0, import_react8.useSyncExternalStore)((0, import_react8.useCallback)((cb) => host.locale.subscribe(cb), [host]), language2);
+  const lang = (0, import_react9.useSyncExternalStore)((0, import_react9.useCallback)((cb) => host.locale.subscribe(cb), [host]), language2);
   const t = translations[lang];
   const end = grant?.until ?? warning?.end ?? null;
   const time = end === null ? "" : formatEnd(end, lang, reading?.zone);
@@ -2356,50 +2528,55 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   const locked = status === "locked";
   const prompt = once ? t.onceAllowed : grant ? t.allowed : denied ? t.denied : template;
   const text = locked ? reason : warning ? [prompt.replace("{time}", time), balance].filter(Boolean).join(" · ") + (status === "unsupported" ? " " + t.unsupported : "") : "";
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     if (!text || locked || status === "external") return;
     return placeholder(host, sessionId, text);
   }, [host, sessionId, text, locked, status]);
   const schedule2 = reading && route ? scheduleFor(reading.data, route) : void 0;
-  const diagnosis = /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
-    Diagnosis,
-    {
-      selection,
-      route,
-      reading,
-      t,
-      lang,
-      grant,
-      once: !!once,
-      locked,
-      external: status === "external",
-      unsupported: status === "unsupported"
-    }
-  );
-  if (route && route !== "reference" && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: composer_default }),
-    diagnosis,
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
+  const change = useChange(clock.changes, "session:" + sessionId);
+  const diagnosis = /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(ChangeNotice, { change, t }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      Diagnosis,
+      {
+        selection,
+        route,
+        reading,
+        t,
+        lang,
+        grant,
+        once: !!once,
+        locked,
+        external: status === "external",
+        unsupported: status === "unsupported"
+      }
+    )
   ] });
-  if (!warning) return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: composer_default }),
+  if (route && route !== "reference" && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: composer_default }),
+    diagnosis,
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
+  ] });
+  if (!warning) return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: composer_default }),
     diagnosis
   ] });
   const remaining = t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes));
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("style", { children: composer_default }),
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("style", { children: composer_default }),
     diagnosis,
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { lang, "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target, title: text, "aria-label": text + " · " + remaining, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { lang, "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target, title: text, "aria-label": text + " · " + remaining, children: [
       stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === "reference" ? t.referenceBadge : warning.upcoming ? t.soon : target === "official" ? "2×" : t.short,
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { children: [
         "· ",
         balance && !stopped ? balance : remaining
       ] })
     ] }),
-    data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       ExceptionControl,
       {
         clock,
+        change,
         supportsOnce: !!extra.once,
         t,
         allowed: !!held,
@@ -2420,29 +2597,27 @@ function Warning({ clock, host, sessionId, language: language2 }) {
 }
 
 // src/client/QuotaControl.tsx
-var import_react9 = require("react");
-var import_jsx_runtime5 = require("react/jsx-runtime");
-function QuotaControl({ clock, data, quota, t }) {
-  const [value, setValue] = (0, import_react9.useState)(String(quota.next));
-  const [busy, setBusy] = (0, import_react9.useState)(false);
-  const [error, setError] = (0, import_react9.useState)(false);
+var import_react10 = require("react");
+var import_jsx_runtime6 = require("react/jsx-runtime");
+function QuotaControl({ change, data, quota, t }) {
+  const [value, setValue] = (0, import_react10.useState)(String(quota.next));
+  const { busy } = change;
   const nextLimit = Number(value);
   const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit);
   async function save() {
-    setBusy(true);
-    setError(!await clock.change({
+    if (busy || !valid || nextLimit === quota.next) return;
+    await change.submit({
       generation: data.generation,
       revision: data.revision,
       quotaSerial: quota.serial,
       nextLimit
-    }));
-    setBusy(false);
+    });
   }
-  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: "peak-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { children: t.quota }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "peak-row", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: t.quota }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
         "input",
         {
           type: "number",
@@ -2454,23 +2629,21 @@ function QuotaControl({ clock, data, quota, t }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { children: t.quotaHint }),
-    quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
-      quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "peak-balance-status", children: t.paused }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { children: t.quotaHint }),
+    quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
+      quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "peak-balance-status", children: t.paused }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) })
   ] });
 }
 
 // src/client/ApprovalList.tsx
-var import_react10 = require("react");
-var import_jsx_runtime6 = require("react/jsx-runtime");
-function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
-  const [confirm, setConfirm] = (0, import_react10.useState)();
-  const [busy, setBusy] = (0, import_react10.useState)(false);
-  const [failure, setFailure] = (0, import_react10.useState)(false);
+var import_react11 = require("react");
+var import_jsx_runtime7 = require("react/jsx-runtime");
+function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
+  const [confirm, setConfirm] = (0, import_react11.useState)();
+  const { busy } = change;
   const { generation, revision } = data;
   const version = { generation, revision, peakEnd, serial: extra.serial };
   const key2 = JSON.stringify(version);
@@ -2481,40 +2654,36 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
   const time = new Intl.DateTimeFormat(lang, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   async function revoke(grant) {
     if (busy || !grant && confirm !== key2) return;
-    setBusy(true);
-    setFailure(false);
     setConfirm(void 0);
-    const ok = await clock.change(grant ? { ...version, sessionId: grant.sessionId, provider: grant.provider, model: grant.model, minutes: 0 } : { ...version, revokeAll: true });
-    setFailure(!ok);
-    setBusy(false);
+    await change.submit(grant ? { ...version, sessionId: grant.sessionId, provider: grant.provider, model: grant.model, minutes: 0 } : { ...version, revokeAll: true });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-kv peak-list-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: t.approvals }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "peak-num peak-count", children: rows.length })
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-kv peak-list-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: t.approvals }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "peak-num peak-count", children: rows.length })
     ] }),
-    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { children: [
-        data.quota?.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { className: "peak-inline-danger", children: t.paused }),
+    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { children: [
+        data.quota?.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { className: "peak-inline-danger", children: t.paused }),
           " · "
         ] }),
         t.revokeHint
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("ul", { className: "peak-approval-list", children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-approval-info", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-approval-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: kind }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("time", { className: "peak-num", dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("ul", { className: "peak-approval-list", children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-approval-info", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-approval-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: kind }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("time", { className: "peak-num", dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("small", { className: "peak-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("small", { className: "peak-meta", children: [
             grant.provider,
             " · ",
             grant.model
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("code", { className: "peak-session-id", children: grant.sessionId })
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("code", { className: "peak-session-id", children: grant.sessionId })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "button",
           {
             type: "button",
@@ -2525,27 +2694,26 @@ function ApprovalList({ clock, data, extra, peakEnd, t, lang }) {
           }
         )
       ] }, grant.sessionId)) }),
-      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-confirm-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "peak-btn-danger", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
-    ] }),
-    failure && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.changeError })
+      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-confirm-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "peak-btn-danger", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
+    ] })
   ] });
 }
 
 // src/client/Protection.tsx
-var import_react11 = require("react");
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_react12 = require("react");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 function Protection({ host, t }) {
   const form = host.configForms?.get?.("peak-guard");
-  return form ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: t.unavailable });
+  return form ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.unavailable });
 }
 function Control({ form, t }) {
-  const state = (0, import_react11.useSyncExternalStore)((0, import_react11.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
-  const [pending2, setPending] = (0, import_react11.useState)(false);
-  const [error, setError] = (0, import_react11.useState)(false);
+  const state = (0, import_react12.useSyncExternalStore)((0, import_react12.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
+  const [pending2, setPending] = (0, import_react12.useState)(false);
+  const [error, setError] = (0, import_react12.useState)(false);
   async function save(value) {
     setPending(true);
     setError(false);
@@ -2562,12 +2730,12 @@ function Control({ form, t }) {
     }
   }
   if (state.status !== "ready" || state.value?.policy?.schema !== 1 || state.revision === void 0) {
-    return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: t.unavailable });
+    return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.unavailable });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "peak-row peak-row-check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.protect }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "peak-row peak-row-check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t.protect }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         "input",
         {
           type: "checkbox",
@@ -2578,30 +2746,32 @@ function Control({ form, t }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: t.protectionScope }),
-    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "peak-meta", children: t.readOnly }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.protectionScope }),
+    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "peak-meta", children: t.readOnly }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
   ] });
 }
 
 // src/client.tsx
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 var inject = ["slots", "locale", "configForms"];
 function Panel({ context, clock }) {
   const host = context.locale;
-  const lang = (0, import_react12.useSyncExternalStore)((0, import_react12.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
+  const lang = (0, import_react13.useSyncExternalStore)((0, import_react13.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
   const prefs = usePreferences();
   const t = translations[lang];
   const reading = useReading(clock);
+  const quotaChange = useChange(clock.changes, "quota");
+  const approvalChange = useChange(clock.changes, "approvals");
   const peakEnd = reading && quotaWindow(reading.time)?.end;
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { lang, className: "peak-settings", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("style", { children: settings_default }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("header", { className: "peak-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("h3", { children: t.meta.title }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("p", { className: "peak-subtitle", children: t.meta.description }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { lang, className: "peak-settings", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("style", { children: settings_default }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("header", { className: "peak-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("h3", { children: t.meta.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("p", { className: "peak-subtitle", children: t.meta.description }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
         const selected2 = (prefs.language ?? "auto") === id;
-        return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           "button",
           {
             type: "button",
@@ -2614,43 +2784,43 @@ function Panel({ context, clock }) {
         );
       }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Rates, { reading, lang, t }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-group", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t.diagnosis.profile }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Protection, { host: context, t })
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Rates, { reading, lang, t }),
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-group", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t.diagnosis.profile }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Protection, { host: context, t })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-group", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t.diagnosis.address }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t.mode }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-group", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t.diagnosis.address }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t.mode }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
           "select",
           {
             value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
             onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "warn", children: t.warn }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "block", children: t.block }),
-              /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "off", children: t.off })
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "warn", children: t.warn }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "block", children: t.block }),
+              /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: "off", children: t.off })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.scope }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "peak-row peak-row-spaced", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t.lead }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.scope }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "peak-row peak-row-spaced", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t.lead }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
           const lead = leads.find((n) => String(n) === e.target.value);
           if (lead !== void 0) setPreference({ lead });
-        }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+        }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t.referenceTitle }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.referenceHint }),
-      references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "peak-row peak-row-check", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: name }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t.referenceTitle }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.referenceHint }),
+      references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "peak-row peak-row-check", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: name }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           "input",
           {
             type: "checkbox",
@@ -2661,43 +2831,45 @@ function Panel({ context, clock }) {
           }
         )
       ] }, id)),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
     ] }),
-    (reading?.data.quota || reading?.data.exceptions) && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-exceptions", children: [
-      reading.data.quota && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+    (reading?.data.quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice) && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-exceptions", children: [
+      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         QuotaControl,
         {
-          clock,
+          change: quotaChange,
           data: reading.data,
           quota: reading.data.quota,
           t
         },
         reading.data.generation + ":" + reading.data.quota.next
       ),
-      reading.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChangeNotice, { change: quotaChange, t }),
+      reading?.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         ApprovalList,
         {
-          clock,
+          change: approvalChange,
           data: reading.data,
           extra: reading.data.exceptions,
           peakEnd,
           t,
           lang
         }
-      )
+      ),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(ChangeNotice, { change: approvalChange, t })
     ] })
   ] });
 }
 function apply(host) {
   const { slots, locale } = host;
   const clock = createClock(host);
-  mountComposer(host, (scope, sessionId) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Warning, { clock, host: scope, sessionId, language: () => language(locale) }));
-  optionalSlot(host, "settings.section.icon", ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("img", { src: icon_default, alt: "", width: size, height: size }));
+  mountComposer(host, (scope, sessionId) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Warning, { clock, host: scope, sessionId, language: () => language(locale) }));
+  optionalSlot(host, "settings.section.icon", ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("img", { src: icon_default, alt: "", width: size, height: size }));
   slots.inject("settings.section", () => slots.register({
     name: "settings.section",
     id: "peak-guard",
     order: 40,
     label: () => translations[language(locale)].meta.title
-  }, () => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(Panel, { context: host, clock })));
+  }, () => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Panel, { context: host, clock })));
 }
 ;return module.exports}});

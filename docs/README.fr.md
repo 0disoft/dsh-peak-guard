@@ -77,6 +77,8 @@ Disponibles en mode `enforce` pendant les heures pleines pour le propriétaire a
 - **Autorisations par session** — Liste les autorisations actives sur toutes les fenêtres et permet la révocation individuelle ou **Tout révoquer**.
 - **Plafond partagé dès la prochaine période de pointe** — Limite à l’échelle du profil le nombre de transmissions de flux dérogatoires par période de pointe (matin ou après-midi, heure de Pékin ; `0` = illimité, défaut). Compte les appels, pas les jetons ni le coût. Les changements prennent effet à la période suivante. Une fois configuré, l’état est enregistré avec une somme de contrôle dans `<profile>/peak-guard/quota.json` (sans ID de session ni prompt) ; en cas d’erreur de stockage ou de recul de l’horloge, les dérogations sont suspendues tout en maintenant le blocage de base.
 
+Si la réponse est perdue, le module vérifie l’état auprès de l’hôte sans renvoyer la demande. Une autorisation à usage unique absente de la liste peut déjà avoir servi. Vérifiez la session avant de renouveler l’autorisation.
+
 ## Configuration
 
 Surchargez la politique de l’hôte dans le `cordis.patch.yml` du profil :

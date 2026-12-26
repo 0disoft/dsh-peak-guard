@@ -77,6 +77,8 @@ Available in `enforce` mode during peak hours for an authenticated profile owner
 - **Session approvals** — Lists active grants across windows and supports individual revocation or **Revoke all**.
 - **Shared call limit from next peak** — Sets a profile-wide cap on exception stream handoffs per Beijing morning or afternoon peak (`0` = unlimited, default). Counts calls, not tokens or cost. Changes apply starting at the next peak. Once configured, state is stored in `<profile>/peak-guard/quota.json` with a checksum (no session IDs or prompts); storage errors or clock regressions pause exceptions while base blocking remains active.
 
+If a reply is lost, Peak Guard checks the host without repeating the request. A missing one-call approval may already have been used. Check the session before approving again.
+
 ## Configuration
 
 Override the host policy in a profile's `cordis.patch.yml`:

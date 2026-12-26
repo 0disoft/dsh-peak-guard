@@ -6,6 +6,8 @@ import { warningAt, type Clock } from './clock.ts'
 import { usePreferences } from './settings.ts'
 import { useComposerLock } from './lock.ts'
 import { ExceptionControl } from './ExceptionControl.tsx'
+import { useChange } from './changes.ts'
+import { ChangeNotice } from './ChangeNotice.tsx'
 import { Diagnosis } from './Diagnosis.tsx'
 import css from './composer.css'
 import { placeholder, useTarget, type Host } from './harness.ts'
@@ -68,8 +70,9 @@ export function Warning({ clock, host, sessionId, language }: {
   }, [host, sessionId, text, locked, status])
 
   const schedule = reading && route ? scheduleFor(reading.data, route) : undefined
-  const diagnosis = <Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
-    grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} />
+  const change = useChange(clock.changes, "session:" + sessionId)
+  const diagnosis = <><ChangeNotice change={change} t={t} /><Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
+    grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} /></>
   if (route && route !== 'reference' && (!reading || schedule?.state === 'unknown')) return <>
     <style>{css}</style>{diagnosis}<span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
   </>
@@ -82,7 +85,7 @@ export function Warning({ clock, host, sessionId, language }: {
     </span>
     {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
       key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
-      clock={clock} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
+      clock={clock} change={change} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
         serial: extra.serial, peakEnd: warning.end }} />}
   </>

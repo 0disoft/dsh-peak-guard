@@ -989,6 +989,14 @@ var en_default = {
   untilEnd: "Until peak ends ({time})",
   cancel: "Cancel",
   confirm: "Allow multiple calls",
+  changeConflict: "Settings or approvals changed. Review the latest state.",
+  changePermission: "Check profile owner and write permissions.",
+  changeSession: "Check the active session and selected model.",
+  changeWindow: "Peak window changed. Check the schedule.",
+  changeLimit: "Limit reached. Check the remaining calls.",
+  changeChecking: "Checking the host…",
+  changeUnknown: "Outcome unknown. Review the current state before trying again.",
+  changeMatched: "Last check matched the requested state.",
   changeError: "Change unconfirmed. Check status again.",
   allowed: "Calls allowed in this session until {time} at 2× rates.",
   allowedBadge: "Allowed · 2×",
@@ -1093,6 +1101,14 @@ var ko_default = {
   untilEnd: "피크 종료까지 ({time})",
   cancel: "취소",
   confirm: "여러 호출 허용",
+  changeConflict: "설정이나 승인이 변경됐습니다. 최신 상태를 확인하세요.",
+  changePermission: "프로필 소유자와 쓰기 권한을 확인하세요.",
+  changeSession: "활성 세션과 선택한 모델을 확인하세요.",
+  changeWindow: "피크 구간이 바뀌었습니다. 시간표를 확인하세요.",
+  changeLimit: "한도를 소진했습니다. 남은 호출 수를 확인하세요.",
+  changeChecking: "호스트에서 적용 여부 확인 중…",
+  changeUnknown: "결과를 확인할 수 없습니다. 다시 시도하기 전에 현재 상태를 확인하세요.",
+  changeMatched: "조회 시점에 요청한 상태와 일치했습니다.",
   changeError: "변경을 확인하지 못했습니다. 상태를 다시 확인하세요.",
   allowed: "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
   allowedBadge: "허용 중 · 2×",
@@ -1197,6 +1213,14 @@ var zh_default = {
   untilEnd: "至高峰结束（{time}）",
   cancel: "取消",
   confirm: "允许多次调用",
+  changeConflict: "设置或授权已更改，请查看最新状态。",
+  changePermission: "请检查配置所有者及写入权限。",
+  changeSession: "请检查当前会话和所选模型。",
+  changeWindow: "高峰时段已变化，请查看时间表。",
+  changeLimit: "额度已用完，请检查剩余调用次数。",
+  changeChecking: "正在向主机核实…",
+  changeUnknown: "结果未知，请先检查当前状态再重试。",
+  changeMatched: "上次查询的状态与请求一致。",
   changeError: "无法确认更改，请重新检查状态。",
   allowed: "此会话允许调用至 {time}，费率为双倍。",
   allowedBadge: "已允许 · 2×",
@@ -1301,6 +1325,14 @@ var hi_default = {
   untilEnd: "पीक समय समाप्त होने तक ({time})",
   cancel: "रद्द करें",
   confirm: "कई कॉल की अनुमति दें",
+  changeConflict: "सेटिंग या अनुमति बदली है। नई स्थिति जाँचें।",
+  changePermission: "प्रोफ़ाइल का स्वामित्व और लिखने की अनुमति जाँचें।",
+  changeSession: "सक्रिय सत्र और चुना गया मॉडल जाँचें।",
+  changeWindow: "पीक अवधि बदल गई है। समय सारणी देखें।",
+  changeLimit: "सीमा पूरी हुई। बची हुई कॉल देखें।",
+  changeChecking: "होस्ट से पुष्टि हो रही है…",
+  changeUnknown: "परिणाम अज्ञात है। फिर कोशिश करने से पहले स्थिति जाँचें।",
+  changeMatched: "पिछली जाँच में स्थिति अनुरोध से मेल खाती थी।",
   changeError: "बदलाव की पुष्टि नहीं हुई। स्थिति फिर से जाँचें।",
   allowed: "इस सत्र में {time} बजे तक दोगुनी दर पर कॉल की अनुमति है।",
   allowedBadge: "अनुमति है · 2×",
@@ -1405,6 +1437,14 @@ var es_default = {
   untilEnd: "Hasta el fin de la hora punta ({time})",
   cancel: "Cancelar",
   confirm: "Permitir varias llamadas",
+  changeConflict: "Los ajustes o permisos cambiaron. Revisa el estado actual.",
+  changePermission: "Comprueba quién es el propietario del perfil y los permisos de escritura.",
+  changeSession: "Comprueba la sesión activa y el modelo seleccionado.",
+  changeWindow: "Cambió la franja punta. Consulta el horario.",
+  changeLimit: "Límite alcanzado. Revisa las llamadas restantes.",
+  changeChecking: "Consultando al servidor…",
+  changeUnknown: "Resultado desconocido. Comprueba el estado antes de reintentar.",
+  changeMatched: "La última consulta coincidió con el estado solicitado.",
   changeError: "No se pudo confirmar el cambio. Comprueba el estado.",
   allowed: "Se permiten llamadas en esta sesión al doble de la tarifa hasta las {time}.",
   allowedBadge: "Permitido · 2×",
@@ -1509,6 +1549,14 @@ var fr_default = {
   untilEnd: "Jusqu’à la fin des heures pleines ({time})",
   cancel: "Annuler",
   confirm: "Autoriser plusieurs appels",
+  changeConflict: "Les réglages ou autorisations ont changé. Vérifiez leur état.",
+  changePermission: "Vérifiez le propriétaire du profil et les droits en écriture.",
+  changeSession: "Vérifiez la session active et le modèle choisi.",
+  changeWindow: "La période de pointe a changé. Consultez les horaires.",
+  changeLimit: "Limite atteinte. Vérifiez les appels restants.",
+  changeChecking: "Vérification auprès de l’hôte…",
+  changeUnknown: "Résultat inconnu. Vérifiez l’état avant de réessayer.",
+  changeMatched: "Lors de la dernière vérification, l’état correspondait à la demande.",
   changeError: "Modification non confirmée. Vérifiez à nouveau l’état.",
   allowed: "Appels autorisés dans cette session au double du tarif jusqu’à {time}.",
   allowedBadge: "Autorisé · 2×",
@@ -1838,7 +1886,8 @@ function createExceptions() {
       invalidate(sessionId);
     } else {
       const session = match(agents, input);
-      if (!session || existing || serial !== input.serial) return 409;
+      if (!session) return "session";
+      if (existing || serial !== input.serial) return 409;
       const once = minutes === "once";
       const until = once || minutes === "peak" ? end : Math.min(end, now + minutes * 6e4);
       const timer = setTimeout(() => invalidate(sessionId), until - now);
@@ -2147,6 +2196,10 @@ function registerPolicy(ctx, read, bind) {
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("Content-Type", "application/json");
       const owner = () => active && peer?.principal.kind === "owner" && !peer.signal?.aborted;
+      function finish(status, reason) {
+        if (owner() && reason) res.setHeader("X-Peak-Guard-Reason", reason);
+        res.writeHead(status).end();
+      }
       let change;
       if (req.method === "POST") {
         const site = req.headers["sec-fetch-site"];
@@ -2191,31 +2244,32 @@ function registerPolicy(ctx, read, bind) {
         validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions
       };
-      if (change && "revokeAll" in change) {
-        if (!live) {
-          res.writeHead(403).end();
-          return;
+      if (change) {
+        if (!live) return finish(403, "permission");
+        const stale = change.generation !== generation || change.revision !== revision;
+        if ("nextLimit" in change) {
+          if (!quota) return finish(403, "permission");
+          if (stale) return finish(409, "conflict");
+          const status2 = quota.configure(issuedAt, change.quotaSerial, change.nextLimit);
+          return finish(status2, status2 === 503 ? "storage" : status2 === 409 ? "conflict" : void 0);
         }
-        const current = exceptions.project(live, revision, issuedAt);
-        if (mode !== "enforce" || !slot || change.peakEnd !== slot.end || change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
-          res.writeHead(409).end();
-          return;
+        if (stale || mode !== "enforce") return finish(409, "conflict");
+        if (!slot || change.peakEnd !== slot.end) return finish(409, "window");
+        if ("revokeAll" in change) {
+          if (exceptions.project(live, revision, issuedAt).serial !== change.serial) return finish(409, "conflict");
+          exceptions.invalidate();
+          return finish(204);
         }
-        exceptions.invalidate();
-        res.writeHead(204).end();
-        return;
-      }
-      if (change && "nextLimit" in change) {
-        const status = !live || !quota ? 403 : change.generation !== generation || change.revision !== revision ? 409 : quota.configure(issuedAt, change.quotaSerial, change.nextLimit);
-        res.writeHead(status).end();
-        return;
+        const balance = quota?.inspect(issuedAt);
+        if (change.minutes !== 0) {
+          if (data.actions[change.provider] !== "deny") return finish(409, "conflict");
+          if (balance?.remaining === 0) return finish(409, balance.unavailable ? "storage" : "limit");
+        }
+        const status = exceptions.change(change, live, generation, revision, issuedAt, slot.end);
+        if (status === "session") return finish(409, "session");
+        return finish(status, status === 409 ? "conflict" : void 0);
       }
       if (live && quota) data.quota = quota.inspect(issuedAt);
-      if (change) {
-        const status = !live ? 403 : mode !== "enforce" || !slot ? 409 : change.minutes !== 0 && data.actions[change.provider] !== "deny" ? 409 : change.minutes !== 0 && data.quota?.remaining === 0 ? 409 : exceptions.change(change, live, generation, revision, issuedAt, slot.end);
-        res.writeHead(status).end();
-        return;
-      }
       if (live && mode === "enforce" && slot) {
         data.revokeAll = true;
         data.exceptions = exceptions.project(live, revision, issuedAt);

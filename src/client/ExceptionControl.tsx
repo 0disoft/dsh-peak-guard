@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
 import { approvalDurations, timedMinutes, type Change } from '../shared/target.ts'
+import type { useChange } from './changes.ts'
 import type { Clock } from './clock.ts'
 
-export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t }: {
+export function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t }: {
   clock: Clock
+  change: ReturnType<typeof useChange>
   target: Omit<Change, 'minutes'>
   supportsOnce: boolean
   allowed: boolean
@@ -15,27 +17,22 @@ export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t
   const pinned = useRef<number>()
   const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial
   function open() {
+    change.dismiss()
     pinned.current = latest()
     dialog.current?.showModal()
   }
   const dialog = useRef<HTMLDialogElement>(null)
   const [minutes, setMinutes] = useState<typeof approvalDurations[number]>(supportsOnce ? 'once' : timedMinutes[0])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const { busy } = change
   async function submit() {
     if (busy) return
-    setBusy(true)
-    setError(false)
-    const ok = await clock.change({ ...target, serial: pinned.current ?? latest(), minutes: allowed ? 0 : minutes })
-    setError(!ok)
-    setBusy(false)
-    if (ok) dialog.current?.close()
+    await change.submit({ ...target, serial: allowed ? latest() : pinned.current ?? latest(), minutes: allowed ? 0 : minutes })
+    dialog.current?.close()
   }
   return <div className="peak-exception" onKeyDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
     <button type="button" disabled={busy} onClick={() => allowed ? void submit() : open()}>
       {allowed ? t.revoke : t.exception}
     </button>
-    {allowed && error && <span role="alert">{t.changeError}</span>}
     {!allowed && <dialog ref={dialog} aria-label={t.exception}>
       <div className="peak-dialog-head">
         <strong>{t.exception}</strong>
@@ -54,7 +51,6 @@ export function ExceptionControl({ clock, target, supportsOnce, allowed, time, t
           <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
         </select>
       </label>
-      {error && <p className="peak-dialog-error" role="alert">{t.changeError}</p>}
       <footer>
         <button type="button" onClick={() => dialog.current?.close()} disabled={busy}>{t.cancel}</button>
         <button type="button" disabled={busy} onClick={submit}>{minutes === 'once' ? t.onceConfirm : t.confirm}</button>

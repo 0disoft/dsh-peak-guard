@@ -1,9 +1,10 @@
+import { createChanges } from './changes.ts'
 import { cursor, type Delta } from '../shared/updates.ts'
 import { decodeDecision, validateDecision } from './decision.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
 import { evaluateFor, meteredIds, scheduleFor, type DisplayRoute } from '../shared/billing.ts'
-import type { Mutation, Snapshot } from '../shared/target.ts'
+import type { Snapshot } from '../shared/target.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
 // session selection at render time; only explicit owner changes submit a target.
@@ -34,23 +35,10 @@ export function createClock(host: Host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
   let channel: BroadcastChannel | undefined
-  async function change(input: Mutation) {
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    try {
-      const response = await fetch('./peak-guard/decision', {
-        method: 'POST', redirect: 'error', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'X-Peak-Guard': '1' },
-        body: JSON.stringify(input),
-      })
-      return response.status === 204
-    } catch { return false }
-    finally {
-      window.clearTimeout(timeout)
-      channel?.postMessage('refresh')
-      refresh(undefined, true)
-    }
-  }
+  const changes = createChanges(() => {
+    refresh(undefined, true)
+    channel?.postMessage('refresh')
+  })
   const listeners = new Set<() => void>()
   function publish(next: Reading | null) {
     if (next === reading) return
@@ -82,7 +70,7 @@ export function createClock(host: Host) {
   }
   async function load(forceFull = false, recovering = false) {
     const base = previous
-    const token = !fullOnly && !forceFull && reading ? cursor(base) : undefined
+    const token = !fullOnly && !forceFull && reading && !changes.needsFull() ? cursor(base) : undefined
     const controller = new AbortController()
     request = controller
     const start = Date.now()
@@ -120,6 +108,7 @@ export function createClock(host: Host) {
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
       publish({ data, time })
+      if (!partial) changes.settle(data)
       // One timer per window, even when several sessions share the balance.
       const spending = data.quota?.limit && data.exceptions?.grants.length
       const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length)
@@ -148,6 +137,7 @@ export function createClock(host: Host) {
         return void load(true, true)
       }
       publish(null)
+      changes.settle()
       timer = window.setTimeout(refresh, 15000)
     }
   }
@@ -182,7 +172,7 @@ export function createClock(host: Host) {
       if (!listeners.size) remove?.()
     }
   }
-  return { change, subscribe, get: () => reading }
+  return { changes, subscribe, get: () => reading }
 }
 export type Clock = ReturnType<typeof createClock>
 export function useReading(clock: Clock, active = true) {

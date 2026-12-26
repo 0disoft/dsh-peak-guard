@@ -1,0 +1,101 @@
+import { useCallback, useSyncExternalStore } from 'react'
+import { quotaWindow } from '../shared/pricing.ts'
+import type { Mutation, Snapshot } from '../shared/target.ts'
+
+const reasons = {
+  conflict: 'changeConflict', permission: 'changePermission', session: 'changeSession',
+  window: 'changeWindow', limit: 'changeLimit', storage: 'quotaError',
+} as const
+type Notice = typeof reasons[keyof typeof reasons] | 'changeError' | 'changeChecking' | 'changeUnknown' | 'changeMatched'
+type State = { notice?: Notice; busy: boolean; pending?: Mutation }
+
+function rejection(response: Response): Notice {
+  const code = response.headers?.get('X-Peak-Guard-Reason')
+  return code && Object.hasOwn(reasons, code) ? reasons[code as keyof typeof reasons] : 'changeError'
+}
+
+// A matching projection confirms current state only, never who changed it.
+function reconcile(input: Mutation, data: Snapshot): Notice {
+  if (input.generation !== data.generation || input.revision !== data.revision) return 'changeUnknown'
+  if ('nextLimit' in input) {
+    const q = data.quota
+    return q && !q.unavailable && q.serial === input.quotaSerial + 1 && q.next === input.nextLimit
+      ? 'changeMatched' : 'changeUnknown'
+  }
+  if (quotaWindow(data.issuedAt)?.end !== input.peakEnd) return 'changeWindow'
+  const extra = data.exceptions
+  if (!extra || extra.serial !== input.serial + 1) return 'changeUnknown'
+  const all = [...extra.grants, ...extra.once ?? []]
+  if ('revokeAll' in input) return all.length ? 'changeUnknown' : 'changeMatched'
+  if (!input.minutes) return all.some(g => g.sessionId === input.sessionId) ? 'changeUnknown' : 'changeMatched'
+  const grants = input.minutes === 'once' ? extra.once : extra.grants
+  const grant = grants?.find(g => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model)
+  if (!grant) return 'changeUnknown'
+  const latest = typeof input.minutes === 'number' ? Math.min(input.peakEnd, data.issuedAt + input.minutes * 60000) : input.peakEnd
+  return grant.until <= latest && (typeof input.minutes === 'number' || grant.until === input.peakEnd)
+    ? 'changeMatched' : 'changeUnknown'
+}
+
+export function createChanges(refresh: () => void) {
+  const states = new Map<string, State>()
+  const listeners = new Map<string, Set<() => void>>()
+  function update(key: string, state?: State) {
+    if (state && (state.busy || listeners.has(key))) states.set(key, state)
+    else states.delete(key)
+    for (const fn of listeners.get(key) ?? []) fn()
+  }
+  async function submit(key: string, input: Mutation) {
+    if (states.get(key)?.busy) return
+    update(key, { busy: true })
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 5000)
+    try {
+      const response = await fetch('./peak-guard/decision', {
+        method: 'POST', redirect: 'error', signal: controller.signal,
+        headers: { 'Content-Type': 'application/json', 'X-Peak-Guard': '1' },
+        body: JSON.stringify(input),
+      })
+      if (controller.signal.aborted) throw Error('Timed out')
+      if (response.status === 204) update(key)
+      else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
+      else throw Error('Unexpected response')
+    } catch {
+      update(key, { busy: true, notice: 'changeChecking', pending: input })
+    } finally {
+      window.clearTimeout(timeout)
+      refresh()
+    }
+  }
+  return {
+    submit,
+    subscribe(key: string, fn: () => void) {
+      const group = listeners.get(key) ?? new Set()
+      listeners.set(key, group)
+      group.add(fn)
+      return () => {
+        group.delete(fn)
+        if (group.size) return
+        listeners.delete(key)
+        if (!states.get(key)?.busy) states.delete(key)
+      }
+    },
+    get: (key: string) => states.get(key),
+    dismiss(key: string) { if (!states.get(key)?.busy) update(key) },
+    needsFull: () => [...states.values()].some(s => s.pending),
+    settle(data?: Snapshot) {
+      for (const [key, state] of states) {
+        if (state.pending) update(key, { busy: false, notice: data ? reconcile(state.pending, data) : 'changeUnknown' })
+      }
+    },
+  }
+}
+
+export function useChange(changes: ReturnType<typeof createChanges>, key: string) {
+  const subscribe = useCallback((fn: () => void) => changes.subscribe(key, fn), [changes, key])
+  const state = useSyncExternalStore(subscribe, () => changes.get(key), () => undefined)
+  return {
+    busy: !!state?.busy, notice: state?.notice,
+    submit: (input: Mutation) => changes.submit(key, input),
+    dismiss: () => changes.dismiss(key),
+  }
+}

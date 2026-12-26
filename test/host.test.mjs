@@ -194,12 +194,13 @@ function mount(ctx, options) {
   }, { policy: { get: () => ({ schema: 1, mode: 'enforce' }) } })
   return async (body, kind = 'owner', site = 'same-origin', since) => {
     let status = 200, data
+    options.reason = undefined
     await handler({
       method: body ? 'POST' : 'GET',
       headers: { 'x-peak-guard-since': since, 'sec-fetch-site': site, 'content-type': 'application/json', 'x-peak-guard': '1' },
       async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) },
     }, {
-      setHeader() {}, writeHead(code) { status = code; return this },
+      setHeader(name, value) { if (name === 'X-Peak-Guard-Reason') options.reason = value }, writeHead(code) { status = code; return this },
       end(raw) { if (raw) data = JSON.parse(raw) },
     }, { principal: { kind } })
     return body ? status : data
@@ -803,5 +804,43 @@ test('v1.8.1 dispatch matrix separates identity, origin and holidays', async t =
       const result = await Array.fromAsync(ctx.waterfall(ctx, 'llm/stream', { provider: id, model: name, messages: [] }, next))
       assert.equal(result[0].reason.failure?.code, states[index] ? 'PEAK_GUARD_BLOCKED' : undefined, id)
     }
+  }
+})
+
+test('only eligible owner requests get bounded mutation reasons without changing status codes', async t => {
+  const { state, call, input, setTime, configure, send, a } = await approvalFixture(t, temporaryProfile(t))
+  const initial = await input()
+  for (const [body, kind, site, status, reason] of [
+    [initial, 'guest', 'same-origin', 403, undefined],
+    [initial, 'owner', 'cross-site', 403, undefined],
+    [{ ...initial, sessionId: 'gone' }, 'owner', 'same-origin', 409, 'session'],
+    [{ ...initial, revision: 0 }, 'owner', 'same-origin', 409, 'conflict'],
+  ]) {
+    assert.equal(await call(body, kind, site), status)
+    assert.equal(state.reason, reason)
+  }
+  state.writable = false
+  assert.equal(await call(initial), 403)
+  assert.equal(state.reason, 'permission')
+  state.writable = true
+  assert.equal(await configure(1), 204)
+  assert.equal(state.reason, undefined)
+  setTime(afternoon)
+  assert.equal(await call(initial), 409)
+  assert.equal(state.reason, 'window')
+  assert.equal(await call(await input('once')), 204)
+  await send(a)
+  assert.equal(await call(await input()), 409)
+  assert.equal(state.reason, 'limit')
+  const rename = t.mock.method(fs, 'renameSync', () => { throw Error('disk failure') })
+  syncBuiltinESMExports()
+  try {
+    assert.equal(await configure(2), 503)
+    assert.equal(state.reason, 'storage')
+    assert.equal(await call(initial, 'guest'), 403)
+    assert.equal(state.reason, undefined)
+  } finally {
+    rename.mock.restore()
+    syncBuiltinESMExports()
   }
 })

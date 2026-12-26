@@ -1,22 +1,20 @@
 import { quotaWindow } from '../shared/pricing.ts'
 import { useState } from 'react'
 import type { Quota, Snapshot } from '../shared/target.ts'
-import type { Clock } from './clock.ts'
+import type { useChange } from './changes.ts'
 
-export function QuotaControl({ clock, data, quota, t }: {
-  clock: Clock; data: Snapshot; quota: Quota; t: typeof import('../../locale/en.json')
+export function QuotaControl({ change, data, quota, t }: {
+  change: ReturnType<typeof useChange>; data: Snapshot; quota: Quota; t: typeof import('../../locale/en.json')
 }) {
   const [value, setValue] = useState(String(quota.next))
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const { busy } = change
   const nextLimit = Number(value)
   const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit)
   async function save() {
-    setBusy(true)
-    setError(!await clock.change({
+    if (busy || !valid || nextLimit === quota.next) return
+    await change.submit({
       generation: data.generation, revision: data.revision, quotaSerial: quota.serial, nextLimit,
-    }))
-    setBusy(false)
+    })
   }
   if (quota.unavailable) return <div className="peak-group"><small className="peak-callout" data-tone="danger" role="alert">{t.quotaError}</small></div>
   return <div className="peak-group">
@@ -34,6 +32,5 @@ export function QuotaControl({ clock, data, quota, t }: {
     <div className="peak-actions">
       <button type="button" disabled={busy || !valid || nextLimit === quota.next} onClick={save}>{t.saveQuota}</button>
     </div>
-    {error && <small className="peak-callout" data-tone="danger" role="alert">{t.saveError}</small>}
   </div>
 }

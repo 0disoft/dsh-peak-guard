@@ -76,7 +76,8 @@ export function createExceptions() {
       invalidate(sessionId)
     } else {
       const session = match(agents, input)
-      if (!session || existing || serial !== input.serial) return 409
+      if (!session) return 'session'
+      if (existing || serial !== input.serial) return 409
       const once = minutes === 'once'
       const until = once || minutes === 'peak' ? end : Math.min(end, now + minutes * 60000)
       const timer = setTimeout(() => invalidate(sessionId), until - now)

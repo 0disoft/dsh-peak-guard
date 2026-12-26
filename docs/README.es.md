@@ -77,6 +77,8 @@ Disponibles en modo `enforce` durante horas punta para el propietario autenticad
 - **Permisos por sesión** — Muestra los permisos activos entre ventanas y permite revocarlos de forma individual o mediante **Revocar todos**.
 - **Límite compartido desde la próxima hora punta** — Define un tope global del perfil para entregas de flujo excepcionales por cada periodo punta de mañana o tarde en Pekín (`0` = sin límite, predeterminado). Cuenta llamadas, no tokens ni gasto. Los cambios se aplican en la siguiente franja. Una vez configurado, el estado se guarda con suma de verificación en `<profile>/peak-guard/quota.json` (sin IDs de sesión ni prompts); ante errores de almacenamiento o retroceso del reloj, las excepciones se pausan manteniendo el bloqueo base.
 
+Si se pierde la respuesta, el complemento consulta el estado sin repetir la solicitud. Una autorización de una llamada que ya no aparece podría haberse usado. Revisa la sesión antes de volver a autorizar.
+
 ## Configuración
 
 Sobrescribe la política del servidor en el `cordis.patch.yml` del perfil:

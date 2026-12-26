@@ -94,6 +94,10 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Type', 'application/json')
       const owner = () => active && peer?.principal.kind === 'owner' && !peer.signal?.aborted
+      function finish(status: number, reason?: 'session' | 'window' | 'limit' | 'storage' | 'conflict' | 'permission') {
+        if (owner() && reason) res.setHeader('X-Peak-Guard-Reason', reason)
+        res.writeHead(status).end()
+      }
       let change: Mutation | undefined
       if (req.method === 'POST') {
         const site = req.headers['sec-fetch-site']
@@ -121,35 +125,33 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
         validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
         actions,
       }
-      if (change && 'revokeAll' in change) {
-        if (!live) { res.writeHead(403).end(); return }
-        // Prune stale entries before comparing the exact list the owner confirmed.
-        const current = exceptions.project(live, revision, issuedAt)
-        if (mode !== 'enforce' || !slot || change.peakEnd !== slot.end ||
-          change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
-          res.writeHead(409).end()
-          return
+      if (change) {
+        if (!live) return finish(403, 'permission')
+        const stale = change.generation !== generation || change.revision !== revision
+        if ('nextLimit' in change) {
+          if (!quota) return finish(403, 'permission')
+          if (stale) return finish(409, 'conflict')
+          const status = quota.configure(issuedAt, change.quotaSerial, change.nextLimit)
+          return finish(status, status === 503 ? 'storage' : status === 409 ? 'conflict' : undefined)
         }
-        exceptions.invalidate()
-        res.writeHead(204).end()
-        return
-      }
-      if (change && 'nextLimit' in change) {
-        const status = !live || !quota ? 403 :
-          change.generation !== generation || change.revision !== revision ? 409 :
-          quota.configure(issuedAt, change.quotaSerial, change.nextLimit)
-        res.writeHead(status).end()
-        return
+        if (stale || mode !== 'enforce') return finish(409, 'conflict')
+        if (!slot || change.peakEnd !== slot.end) return finish(409, 'window')
+        if ('revokeAll' in change) {
+          // Prune expired entries before comparing the list the owner confirmed.
+          if (exceptions.project(live, revision, issuedAt).serial !== change.serial) return finish(409, 'conflict')
+          exceptions.invalidate()
+          return finish(204)
+        }
+        const balance = quota?.inspect(issuedAt)
+        if (change.minutes !== 0) {
+          if (data.actions[change.provider] !== 'deny') return finish(409, 'conflict')
+          if (balance?.remaining === 0) return finish(409, balance.unavailable ? 'storage' : 'limit')
+        }
+        const status = exceptions.change(change, live, generation, revision, issuedAt, slot.end)
+        if (status === 'session') return finish(409, 'session')
+        return finish(status, status === 409 ? 'conflict' : undefined)
       }
       if (live && quota) data.quota = quota.inspect(issuedAt)
-      if (change) {
-        const status = !live ? 403 : mode !== 'enforce' || !slot ? 409 :
-          change.minutes !== 0 && data.actions[change.provider] !== 'deny' ? 409 :
-          change.minutes !== 0 && data.quota?.remaining === 0 ? 409 :
-          exceptions.change(change, live, generation, revision, issuedAt, slot.end)
-        res.writeHead(status).end()
-        return
-      }
       if (live && mode === 'enforce' && slot) {
         data.revokeAll = true
         data.exceptions = exceptions.project(live, revision, issuedAt)

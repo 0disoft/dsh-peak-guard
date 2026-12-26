@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import type { Exceptions, Grant, Snapshot } from '../shared/target.ts'
-import type { Clock } from './clock.ts'
+import type { useChange } from './changes.ts'
 
-export function ApprovalList({ clock, data, extra, peakEnd, t, lang }: {
-  clock: Clock; data: Snapshot; extra: Exceptions; peakEnd: number
+export function ApprovalList({ change, data, extra, peakEnd, t, lang }: {
+  change: ReturnType<typeof useChange>; data: Snapshot; extra: Exceptions; peakEnd: number
   t: typeof import('../../locale/en.json'); lang: string
 }) {
   const [confirm, setConfirm] = useState<string>()
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState(false)
+  const { busy } = change
   const { generation, revision } = data
   const version = { generation, revision, peakEnd, serial: extra.serial }
   const key = JSON.stringify(version)
@@ -19,14 +18,10 @@ export function ApprovalList({ clock, data, extra, peakEnd, t, lang }: {
   const time = new Intl.DateTimeFormat(lang, { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' })
   async function revoke(grant?: Grant) {
     if (busy || (!grant && confirm !== key)) return
-    setBusy(true)
-    setFailure(false)
     setConfirm(undefined)
-    const ok = await clock.change(grant
+    await change.submit(grant
       ? { ...version, sessionId: grant.sessionId, provider: grant.provider, model: grant.model, minutes: 0 }
       : { ...version, revokeAll: true })
-    setFailure(!ok)
-    setBusy(false)
   }
 
   return <section className="peak-group" aria-label={t.approvals}>
@@ -63,6 +58,5 @@ export function ApprovalList({ clock, data, extra, peakEnd, t, lang }: {
             <button type="button" disabled={busy} onClick={() => setConfirm(key)}>{t.revokeAll}</button>
           </div>)}
     </>}
-    {failure && <small className="peak-callout" data-tone="danger" role="alert">{t.changeError}</small>}
   </section>
 }
