@@ -2313,7 +2313,7 @@ function Rates({ reading, t, lang }) {
   const now = reading?.time ?? Date.now();
   const official2 = reading?.data ?? evaluatePeak(now);
   const cc = reading?.data.commandcode ?? weekdayPeak(now);
-  const [, tick] = (0, import_react5.useReducer)((n) => n + 1, 0);
+  const [refresh, tick] = (0, import_react5.useReducer)((n) => n + 1, 0);
   const boundary = Math.min(official2.nextChange ?? Infinity, cc.nextChange ?? Infinity, new Date(now).setHours(24, 0, 0, 0));
   (0, import_react5.useEffect)(() => {
     if (reading) return;
@@ -2330,7 +2330,7 @@ function Rates({ reading, t, lang }) {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", sync2);
     };
-  }, [reading, boundary]);
+  }, [reading, boundary, refresh]);
   const start = new Date(now).setHours(0, 0, 0, 0);
   const end = new Date(start).setHours(24);
   const [china, weekday] = (0, import_react5.useMemo)(() => [

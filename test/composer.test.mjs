@@ -1538,6 +1538,10 @@ test('local schedule continues across a holiday boundary offline without confirm
     assert.match(panel.content(), /Host decision unconfirmed/)
     assert.ok(panel.times().includes('2027-02-05T01:00:00.000Z'))
     assert.deepEqual([...f.timers.values()], [60000])
+    // A wall-clock correction can leave time on the clock when the timer fires.
+    await f.fire('2027-02-05T00:59:50Z')
+    assert.ok(panel.times().includes('2027-02-05T01:00:00.000Z'))
+    assert.deepEqual([...f.timers.values()], [10000])
     await f.fire('2027-02-05T01:00:00Z')
     assert.ok(panel.times().includes('2027-02-05T04:00:00.000Z'))
     assert.match(panel.content(), /Chinese public holiday/)

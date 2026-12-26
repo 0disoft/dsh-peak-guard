@@ -64,7 +64,7 @@ export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels
   const now = reading?.time ?? Date.now()
   const official = reading?.data ?? evaluatePeak(now)
   const cc = reading?.data.commandcode ?? weekdayPeak(now)
-  const [, tick] = useReducer((n: number) => n + 1, 0)
+  const [refresh, tick] = useReducer((n: number) => n + 1, 0)
   const boundary = Math.min(official.nextChange ?? Infinity, cc.nextChange ?? Infinity, new Date(now).setHours(24, 0, 0, 0))
   useEffect(() => {
     if (reading) return
@@ -81,7 +81,7 @@ export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [reading, boundary])
+  }, [reading, boundary, refresh])
   const start = new Date(now).setHours(0, 0, 0, 0)
   const end = new Date(start).setHours(24)
   const [china, weekday] = useMemo(() => [
