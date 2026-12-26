@@ -51,6 +51,8 @@ The shared call limit resets separately for each Beijing weekday window. It only
 
 Open **Settings → Peak Guard**.
 
+Select **Peak Guard** beside the composer to check this session’s provider, model, host decision and local preferences. This view sends no message and grants no access. Settings group identical rates and transition times. A local preview cannot confirm host protection.
+
 | Setting | Options | Default | Scope |
 | --- | --- | --- | --- |
 | **Language** | `Auto`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Auto` | Browser origin |

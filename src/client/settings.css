@@ -191,18 +191,15 @@ body[data-ds-dark-theme] .peak-settings select {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--peak-space-2);
-  padding: var(--peak-space-4) var(--peak-space-4);
-  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-calm);
+  padding-block: var(--peak-space-3);
   background: var(--peak-surface-rate);
 }
 
 .peak-settings .peak-rate[data-state="peak"] {
-  border-inline-start-color: var(--peak-tone-danger);
   background: var(--peak-surface-danger);
 }
 
 .peak-settings .peak-rate[data-state="unknown"] {
-  border-inline-start-color: var(--peak-tone-warn);
   background: var(--peak-surface-warn);
 }
 
@@ -212,6 +209,8 @@ body[data-ds-dark-theme] .peak-settings select {
   align-items: baseline;
   gap: var(--peak-space-1) var(--peak-space-2);
 }
+
+.peak-settings .peak-rate-main strong:first-child { flex: 1 1 22ch; }
 
 .peak-settings .peak-rate-main strong {
   font-size: var(--peak-text-status);
@@ -321,7 +320,6 @@ body[data-ds-dark-theme] .peak-settings select {
 }
 
 .peak-settings .peak-callout[data-tone="danger"] {
-  border-inline-start-color: var(--peak-tone-danger);
   background: var(--peak-surface-danger);
 }
 

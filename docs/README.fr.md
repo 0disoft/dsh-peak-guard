@@ -51,6 +51,8 @@ Le plafond commun est renouvelé à chaque plage du matin et de l’après-midi 
 
 Ouvrez **Paramètres → Peak Guard**.
 
+Sélectionnez **Peak Guard** près de la zone de saisie pour consulter le fournisseur, le modèle, la décision de l’hôte et vos réglages. Cette consultation n’envoie aucun message et n’autorise aucun appel. Les routes de même tarif et de même horaire sont regroupées. L’aperçu local ne confirme pas la protection.
+
 | Paramètre | Options | Défaut | Portée |
 | --- | --- | --- | --- |
 | **Langue** | `Auto`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Auto` | Origine du navigateur |

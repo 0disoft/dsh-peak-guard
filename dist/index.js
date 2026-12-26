@@ -915,6 +915,24 @@ defineMethod("transform", [
 
 // locale/en.json
 var en_default = {
+  diagnosis: {
+    title: "Session protection",
+    close: "Close",
+    profile: "Host profile",
+    address: "This Harness address",
+    pending: "Selecting a model…",
+    unroutable: "Model route unavailable.",
+    reference: "Schedule reference only. Peak Guard will not block calls.",
+    unmatched: "This provider and model are outside Peak Guard coverage.",
+    unconfirmed: "Host decision unconfirmed.",
+    unreported: "The host did not report a decision for this route.",
+    bypass: "The host bypasses protection on this route.",
+    observe: "Peak · 2×. The host is in observe mode and allows calls.",
+    offPeak: "Off-peak · 1×. The host allows calls.",
+    referenceOn: "Reference reminders on",
+    external: "Another control is locking the composer.",
+    preview: "Local schedule preview"
+  },
   noLead: "Off",
   protect: "Block peak model calls",
   commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
@@ -946,7 +964,7 @@ var en_default = {
   temporary: "Storage unavailable. Changes apply to this window only.",
   meta: {
     title: "Peak Guard",
-    description: "Check the official DeepSeek API schedule and next rate change in local time."
+    description: "Compare current rates and the next change in local time."
   },
   peak: "Peak · 2×",
   offPeak: "Off-peak · 1×",
@@ -1001,6 +1019,24 @@ var en_default = {
 
 // locale/ko.json
 var ko_default = {
+  diagnosis: {
+    title: "세션 보호 상태",
+    close: "닫기",
+    profile: "호스트 프로필 전체",
+    address: "현재 하네스 주소",
+    pending: "모델 선택 중입니다.",
+    unroutable: "모델 연결 경로를 사용할 수 없습니다.",
+    reference: "일정 참고용입니다. 피크 가드는 호출을 차단하지 않습니다.",
+    unmatched: "이 공급자와 모델 조합은 보호 대상이 아닙니다.",
+    unconfirmed: "호스트 판정을 확인하지 못했습니다.",
+    unreported: "호스트가 이 경로의 판정을 제공하지 않았습니다.",
+    bypass: "호스트가 이 경로를 차단 대상에서 제외했습니다.",
+    observe: "피크 시간 · 2배 요금입니다. 호스트가 관찰 모드라 호출을 허용합니다.",
+    offPeak: "비피크 시간 · 기본 요금입니다. 호스트가 호출을 허용합니다.",
+    referenceOn: "참고 알림 켜짐",
+    external: "다른 기능이 입력창을 잠그고 있습니다.",
+    preview: "로컬 시간표 미리보기"
+  },
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
   commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
@@ -1032,7 +1068,7 @@ var ko_default = {
   temporary: "저장할 수 없어 현재 창에서만 적용됩니다.",
   meta: {
     title: "피크 가드",
-    description: "DeepSeek 공식 API 요금 시간대와 다음 전환 시각을 표시합니다."
+    description: "현재 요금과 다음 전환 시각을 현지 시간으로 비교합니다."
   },
   peak: "피크 시간 · 2배",
   offPeak: "일반 시간 · 1배",
@@ -1087,6 +1123,24 @@ var ko_default = {
 
 // locale/zh.json
 var zh_default = {
+  diagnosis: {
+    title: "会话保护状态",
+    close: "关闭",
+    profile: "整个主机配置",
+    address: "当前 Harness 地址",
+    pending: "正在选择模型…",
+    unroutable: "模型路由不可用。",
+    reference: "仅供参考，插件不会拦截调用。",
+    unmatched: "该服务商和模型组合不在保护范围内。",
+    unconfirmed: "无法确认主机判定。",
+    unreported: "主机未提供此路由的判定。",
+    bypass: "主机对此路由不执行拦截。",
+    observe: "高峰时段 · 双倍费率。主机处于观察模式，允许调用。",
+    offPeak: "非高峰时段 · 正常费率。主机允许调用。",
+    referenceOn: "参考提醒已开启",
+    external: "其他功能锁定了输入框。",
+    preview: "本地时间表预览"
+  },
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
   commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
@@ -1118,7 +1172,7 @@ var zh_default = {
   temporary: "无法保存，更改仅在当前窗口生效。",
   meta: {
     title: "高峰守卫",
-    description: "按本地时间查看 DeepSeek 官方 API 计费时段与下一次切换时间。"
+    description: "按本地时间比较当前费率和下次切换时间。"
   },
   peak: "高峰时段 · 2 倍",
   offPeak: "空闲时段 · 1 倍",
@@ -1173,6 +1227,24 @@ var zh_default = {
 
 // locale/hi.json
 var hi_default = {
+  diagnosis: {
+    title: "सत्र की सुरक्षा",
+    close: "बंद करें",
+    profile: "पूरी होस्ट प्रोफ़ाइल",
+    address: "इस Harness पते पर",
+    pending: "मॉडल चुना जा रहा है…",
+    unroutable: "मॉडल का रूट उपलब्ध नहीं है।",
+    reference: "समय केवल संदर्भ के लिए है। पीक गार्ड कॉल नहीं रोकेगा।",
+    unmatched: "यह प्रदाता और मॉडल सुरक्षा के दायरे से बाहर हैं।",
+    unconfirmed: "होस्ट के निर्णय की पुष्टि नहीं हुई।",
+    unreported: "होस्ट ने इस रूट का निर्णय नहीं दिया।",
+    bypass: "होस्ट इस रूट पर रोक नहीं लगाता।",
+    observe: "पीक समय · दोगुनी दर। होस्ट निगरानी मोड में कॉल की अनुमति देता है।",
+    offPeak: "गैर-पीक समय · सामान्य दर। होस्ट कॉल की अनुमति देता है।",
+    referenceOn: "संदर्भ सूचनाएँ चालू हैं",
+    external: "किसी अन्य सुविधा ने इनपुट लॉक किया है।",
+    preview: "स्थानीय समय-सारिणी का पूर्वावलोकन"
+  },
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
   commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
@@ -1204,7 +1276,7 @@ var hi_default = {
   temporary: "स्टोरेज उपलब्ध नहीं है। बदलाव सिर्फ़ इस विंडो में लागू होंगे।",
   meta: {
     title: "पीक गार्ड",
-    description: "DeepSeek की आधिकारिक API की दरों का समय और अगला बदलाव स्थानीय समय में देखें।"
+    description: "स्थानीय समय में मौजूदा दर और अगले बदलाव की तुलना करें।"
   },
   peak: "पीक समय · 2×",
   offPeak: "सामान्य समय · 1×",
@@ -1259,6 +1331,24 @@ var hi_default = {
 
 // locale/es.json
 var es_default = {
+  diagnosis: {
+    title: "Protección de la sesión",
+    close: "Cerrar",
+    profile: "Todo el perfil del servidor",
+    address: "Esta dirección de Harness",
+    pending: "Seleccionando modelo…",
+    unroutable: "Ruta del modelo no disponible.",
+    reference: "Horario orientativo. Peak Guard no bloquea llamadas.",
+    unmatched: "Este proveedor y modelo quedan fuera de la protección.",
+    unconfirmed: "No se pudo confirmar la decisión del servidor.",
+    unreported: "El servidor no informó de la decisión para esta ruta.",
+    bypass: "El servidor excluye esta ruta de la protección.",
+    observe: "Hora punta · 2×. El servidor está en modo de observación y permite las llamadas.",
+    offPeak: "Hora valle · 1×. El servidor permite las llamadas.",
+    referenceOn: "Avisos orientativos activados",
+    external: "Otra función bloquea la escritura.",
+    preview: "Vista previa del horario local"
+  },
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
   commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
@@ -1290,7 +1380,7 @@ var es_default = {
   temporary: "Almacenamiento no disponible. Los cambios solo se aplican a esta ventana.",
   meta: {
     title: "Peak Guard",
-    description: "Consulta el horario oficial de la API de DeepSeek y el próximo cambio de tarifa en hora local."
+    description: "Compara las tarifas actuales y el próximo cambio en hora local."
   },
   peak: "Hora punta · 2×",
   offPeak: "Hora valle · 1×",
@@ -1345,6 +1435,24 @@ var es_default = {
 
 // locale/fr.json
 var fr_default = {
+  diagnosis: {
+    title: "Protection de la session",
+    close: "Fermer",
+    profile: "Tout le profil de l’hôte",
+    address: "Cette adresse Harness",
+    pending: "Sélection du modèle…",
+    unroutable: "Route du modèle indisponible.",
+    reference: "Horaires indicatifs. Peak Guard ne bloque pas les appels.",
+    unmatched: "Cette combinaison de fournisseur et de modèle est hors du périmètre de protection.",
+    unconfirmed: "Impossible de confirmer la décision de l’hôte.",
+    unreported: "L’hôte ne fournit aucune décision pour cette route.",
+    bypass: "L’hôte exclut cette route de la protection.",
+    observe: "Heures pleines · 2×. En mode observation, l’hôte autorise les appels.",
+    offPeak: "Heures creuses · 1×. L’hôte autorise les appels.",
+    referenceOn: "Rappels indicatifs activés",
+    external: "Une autre fonction verrouille la saisie.",
+    preview: "Aperçu des horaires locaux"
+  },
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
   commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
@@ -1376,7 +1484,7 @@ var fr_default = {
   temporary: "Stockage indisponible. Les modifications ne s’appliquent qu’à cette fenêtre.",
   meta: {
     title: "Peak Guard",
-    description: "Consultez les horaires de l’API officielle de DeepSeek et le prochain changement de tarif en heure locale."
+    description: "Comparez les tarifs actuels et le prochain changement en heure locale."
   },
   peak: "Heures pleines · 2×",
   offPeak: "Heures creuses · 1×",

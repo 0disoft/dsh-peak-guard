@@ -72,9 +72,11 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     setTimeout: (fn, delay) => { timers.set(fn, delay); return fn },
     clearTimeout: fn => timers.delete(fn),
   })
+  const traffic = []
   runInNewContext(bundle, {
     AbortController, Event, Intl: intl,
-    fetch: async (_, init) => {
+    fetch: async (url, init) => {
+      traffic.push([url, init.method ?? 'GET', init.body])
       if (init.method === 'POST') {
         const { minutes, sessionId, provider, model, serial, revokeAll } = JSON.parse(init.body)
         assert.equal(init.headers['X-Peak-Guard'], '1')
@@ -160,7 +162,13 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       }, createElement(Component, { sessionId }))) : null))
   })
   return {
-    calls: () => calls, cursors,
+    calls: () => calls, cursors, traffic,
+    diagnose(index) {
+      const trigger = root.root.findAllByProps({ 'aria-haspopup': 'dialog' })[index]
+      act(() => trigger.props.onClick())
+      return () => trigger.parent.findByProps({ className: 'peak-session-report' }).findAllByType('p')
+        .map(p => p.children.join('')).join(' ')
+    },
     elapse(ms) { now += ms },
     async patch(value, fallback) {
       queued = value
@@ -196,6 +204,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        times: () => view.root.findAllByType('time').map(t => t.props.dateTime),
         buttons: () => view.root.findAllByType('button'),
         change(i, value) { act(() => fields()[i].props.onChange({ target: { value } })) },
         message: () => view.root.findAllByType('small').find(n => n.props.role === 'status').children.join(''),
@@ -1180,4 +1189,74 @@ test('v1.8.1 composer locks the five protected IDs only on matching selections',
       assert.equal(!!input.getSnapshot(), locked, provider)
     }
   } finally { f.dispose() }
+})
+
+test('session reports track selection and connectivity without requests, locks or leaked identifiers', async () => {
+  const f = await fixture('en')
+  const d = require('../locale/en.json').diagnosis
+  try {
+    const before = f.traffic.length
+    const a = f.diagnose(0)
+    const b = f.diagnose(1)
+    assert.ok(a().includes(d.observe))
+    assert.ok(b().includes(d.unmatched))
+    assert.equal(f.traffic.length, before)
+    assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+    await act(async () => f.models.b.set({ ...f.selection(), pending: f.selection().current }))
+    assert.ok(b().includes(d.pending))
+    await act(async () => f.models.b.set({ current: { provider: 'openrouter', model: 'deepseek/deepseek-v4.1-flash' }, routable: true, pending: null }))
+    assert.ok(b().includes(d.reference))
+    assert.match(b(), /OpenRouter/)
+    await act(async () => f.models.b.set({ current: { provider: 'commandcode', model: 'deepseek/deepseek-v4.1-flash' }, routable: true, pending: null }))
+    assert.ok(b().includes(d.unreported))
+    await f.focus('2026-12-21T04:00:00Z')
+    assert.ok(a().includes(d.offPeak))
+    await act(async () => f.config.set(f.ns('https://relay.invalid')))
+    assert.ok(a().includes(d.bypass))
+    await act(async () => f.config.set(f.ns(undefined)))
+    assert.ok(a().includes(d.unconfirmed))
+    assert.doesNotMatch(a(), /2×/)
+    await f.online(false)
+    assert.ok(a().includes(d.unconfirmed))
+    assert.ok(f.traffic.every(([url, method, body]) => url === './peak-guard/decision' && method === 'GET' && body === undefined))
+  } finally { f.dispose() }
+})
+
+test('diagnosis distinguishes muted reminders, denial and a remaining single call without consuming it', async () => {
+  const f = await fixture('en', 0, '{"display":"quiet","lockWhenDenied":false}')
+  try {
+    await f.policy('enforce')
+    const a = f.diagnose(0)
+    assert.match(a(), /blocks model calls/)
+    assert.match(a(), /Mute reminders/)
+    await f.response({ exceptions: { version: 1, serial: 1, grants: [], once: [approval] } })
+    assert.match(a(), /Next model call only/)
+    assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+    assert.ok(f.traffic.every(([, method]) => method === 'GET'))
+  } finally { f.dispose() }
+})
+
+test('settings group identical times but split on holidays and show missing calendar coverage', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  const t = require('../locale/en.json')
+  const cc = async nextChange => f.response({
+    commandcode: { state: 'peak', reason: 'window', nextChange: Date.parse(nextChange) },
+    actions: { 'deepseek-official': 'allow', 'deepseek-account': 'bypass', commandcode: 'allow' },
+  })
+  try {
+    assert.ok(panel.content().includes(t.diagnosis.unreported))
+    await cc('2026-12-21T04:00Z')
+    assert.deepEqual(panel.times(), ['2026-12-21T04:00:00.000Z'])
+    assert.ok(panel.content().includes(t.alibabaSchedule))
+    await f.focus('2027-02-05T01:00Z')
+    await cc('2027-02-05T04:00Z')
+    assert.deepEqual(panel.times(), [new Date(evaluatePeak(Date.parse('2027-02-05T01:00Z')).nextChange).toISOString(), '2027-02-05T04:00:00.000Z'])
+    assert.ok(panel.content().includes(t.holiday))
+    await f.focus('2028-01-03T01:00Z')
+    await cc('2028-01-03T04:00Z')
+    assert.ok(panel.content().includes(t.expired))
+    assert.deepEqual(panel.times(), ['2028-01-03T04:00:00.000Z'])
+    assert.ok(panel.content().includes(t.alibabaSchedule))
+  } finally { panel.close(); f.dispose() }
 })

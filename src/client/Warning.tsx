@@ -6,6 +6,7 @@ import { warningAt, type Clock } from './clock.ts'
 import { usePreferences } from './settings.ts'
 import { useComposerLock } from './lock.ts'
 import { ExceptionControl } from './ExceptionControl.tsx'
+import { Diagnosis } from './Diagnosis.tsx'
 import css from './composer.css'
 import { placeholder, useTarget, type Host } from './harness.ts'
 
@@ -28,7 +29,7 @@ export function Warning({ clock, host, sessionId, language }: {
   language: () => Language
 }) {
   const { enabled, block, lead } = usePreferences()
-  const { route, model } = useTarget(host, sessionId)
+  const { selection, route, model } = useTarget(host, sessionId)
   const session = useSession(clock, sessionId, route, model)
   const reading = session?.reading ?? null
   const warning = warningAt(reading, route, enabled, lead)
@@ -67,13 +68,15 @@ export function Warning({ clock, host, sessionId, language }: {
   }, [host, sessionId, text, locked, status])
 
   const schedule = reading && route ? scheduleFor(reading.data, route) : undefined
+  const diagnosis = <Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
+    grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} />
   if (route && route !== 'reference' && (!reading || schedule?.state === 'unknown')) return <>
-    <style>{css}</style><span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
+    <style>{css}</style>{diagnosis}<span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
   </>
-  if (!warning) return null
+  if (!warning) return <><style>{css}</style>{diagnosis}</>
   const remaining = t.minutes.replace('{n}', String(grant && reading ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes))
   return <>
-    <style>{css}</style>
+    <style>{css}</style>{diagnosis}
     <span lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
       {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === 'reference' ? t.referenceBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
     </span>

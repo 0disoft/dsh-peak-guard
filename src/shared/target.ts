@@ -43,9 +43,14 @@ export type Snapshot = Schedule & {
   commandcode?: Schedule
 }
 
+export function referenceFor(route: Selection['current']) {
+  return route && references.find(r => r.id === route.provider && r.models.some(id => id === route.model))
+}
+
 export function selected(selection: Selection, reminders: Partial<Record<Reference, boolean>>): DisplayRoute | undefined {
   const route = selection.current
   if (!selection.routable || selection.pending || !route) return
   if (supported(route.provider, route.model)) return route.provider
-  if (references.some(r => r.id === route.provider && reminders[r.id] && r.models.some(id => id === route.model))) return 'reference'
+  const ref = referenceFor(route)
+  if (ref && reminders[ref.id]) return 'reference'
 }

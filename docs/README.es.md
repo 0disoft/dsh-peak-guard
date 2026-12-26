@@ -51,6 +51,8 @@ El límite compartido se renueva en cada franja de mañana y tarde de lunes a vi
 
 Abre **Ajustes → Peak Guard**.
 
+Elige **Peak Guard** junto al cuadro de texto para consultar el proveedor, el modelo, la decisión del servidor y tus preferencias. La consulta no envía mensajes ni autoriza llamadas. Los ajustes agrupan rutas con la misma tarifa y hora de cambio. La vista previa local no confirma la protección.
+
 | Ajuste | Opciones | Predeterminado | Alcance |
 | --- | --- | --- | --- |
 | **Idioma** | `Automático`, `한국어`, `EN`, `简体中文`, `हिन्दी`, `Español`, `Français` | `Automático` | Origen del navegador |

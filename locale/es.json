@@ -1,4 +1,22 @@
 {
+  "diagnosis": {
+    "title": "Protección de la sesión",
+    "close": "Cerrar",
+    "profile": "Todo el perfil del servidor",
+    "address": "Esta dirección de Harness",
+    "pending": "Seleccionando modelo…",
+    "unroutable": "Ruta del modelo no disponible.",
+    "reference": "Horario orientativo. Peak Guard no bloquea llamadas.",
+    "unmatched": "Este proveedor y modelo quedan fuera de la protección.",
+    "unconfirmed": "No se pudo confirmar la decisión del servidor.",
+    "unreported": "El servidor no informó de la decisión para esta ruta.",
+    "bypass": "El servidor excluye esta ruta de la protección.",
+    "observe": "Hora punta · 2×. El servidor está en modo de observación y permite las llamadas.",
+    "offPeak": "Hora valle · 1×. El servidor permite las llamadas.",
+    "referenceOn": "Avisos orientativos activados",
+    "external": "Otra función bloquea la escritura.",
+    "preview": "Vista previa del horario local"
+  },
   "noLead": "Desactivado",
   "protect": "Bloquear llamadas al modelo en horas punta",
   "commandCodeSchedule": "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
@@ -30,7 +48,7 @@
   "temporary": "Almacenamiento no disponible. Los cambios solo se aplican a esta ventana.",
   "meta": {
     "title": "Peak Guard",
-    "description": "Consulta el horario oficial de la API de DeepSeek y el próximo cambio de tarifa en hora local."
+    "description": "Compara las tarifas actuales y el próximo cambio en hora local."
   },
   "peak": "Hora punta · 2×",
   "offPeak": "Hora valle · 1×",

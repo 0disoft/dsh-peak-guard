@@ -1,4 +1,22 @@
 {
+  "diagnosis": {
+    "title": "Session protection",
+    "close": "Close",
+    "profile": "Host profile",
+    "address": "This Harness address",
+    "pending": "Selecting a model…",
+    "unroutable": "Model route unavailable.",
+    "reference": "Schedule reference only. Peak Guard will not block calls.",
+    "unmatched": "This provider and model are outside Peak Guard coverage.",
+    "unconfirmed": "Host decision unconfirmed.",
+    "unreported": "The host did not report a decision for this route.",
+    "bypass": "The host bypasses protection on this route.",
+    "observe": "Peak · 2×. The host is in observe mode and allows calls.",
+    "offPeak": "Off-peak · 1×. The host allows calls.",
+    "referenceOn": "Reference reminders on",
+    "external": "Another control is locking the composer.",
+    "preview": "Local schedule preview"
+  },
   "noLead": "Off",
   "protect": "Block peak model calls",
   "commandCodeSchedule": "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
@@ -30,7 +48,7 @@
   "temporary": "Storage unavailable. Changes apply to this window only.",
   "meta": {
     "title": "Peak Guard",
-    "description": "Check the official DeepSeek API schedule and next rate change in local time."
+    "description": "Compare current rates and the next change in local time."
   },
   "peak": "Peak · 2×",
   "offPeak": "Off-peak · 1×",

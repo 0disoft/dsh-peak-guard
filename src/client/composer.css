@@ -221,3 +221,26 @@ body[data-ds-dark-theme] .peak-exception select {
   background: var(--peak-danger-bg-hover);
   border-color: var(--peak-danger-bg-hover);
 }
+
+.peak-diagnosis input[type="button"] {
+  appearance: none;
+  border: 0;
+  padding: .3em .4em;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--peak-text-small);
+}
+.peak-diagnosis input[type="button"]:hover { text-decoration: underline; }
+.peak-diagnosis input[type="button"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.peak-diagnosis dialog { text-align: start; }
+.peak-diagnosis dialog p { margin: .65em 0; }
+.peak-diagnosis dialog input[type="button"] {
+  margin-top: .75em;
+  background: var(--peak-control-bg);
+  padding: .45em 1em;
+}

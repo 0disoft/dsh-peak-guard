@@ -1,4 +1,22 @@
 {
+  "diagnosis": {
+    "title": "会话保护状态",
+    "close": "关闭",
+    "profile": "整个主机配置",
+    "address": "当前 Harness 地址",
+    "pending": "正在选择模型…",
+    "unroutable": "模型路由不可用。",
+    "reference": "仅供参考，插件不会拦截调用。",
+    "unmatched": "该服务商和模型组合不在保护范围内。",
+    "unconfirmed": "无法确认主机判定。",
+    "unreported": "主机未提供此路由的判定。",
+    "bypass": "主机对此路由不执行拦截。",
+    "observe": "高峰时段 · 双倍费率。主机处于观察模式，允许调用。",
+    "offPeak": "非高峰时段 · 正常费率。主机允许调用。",
+    "referenceOn": "参考提醒已开启",
+    "external": "其他功能锁定了输入框。",
+    "preview": "本地时间表预览"
+  },
   "noLead": "关闭",
   "protect": "高峰时段阻止模型调用",
   "commandCodeSchedule": "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
@@ -30,7 +48,7 @@
   "temporary": "无法保存，更改仅在当前窗口生效。",
   "meta": {
     "title": "高峰守卫",
-    "description": "按本地时间查看 DeepSeek 官方 API 计费时段与下一次切换时间。"
+    "description": "按本地时间比较当前费率和下次切换时间。"
   },
   "peak": "高峰时段 · 2 倍",
   "offPeak": "空闲时段 · 1 倍",

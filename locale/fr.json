@@ -1,4 +1,22 @@
 {
+  "diagnosis": {
+    "title": "Protection de la session",
+    "close": "Fermer",
+    "profile": "Tout le profil de l’hôte",
+    "address": "Cette adresse Harness",
+    "pending": "Sélection du modèle…",
+    "unroutable": "Route du modèle indisponible.",
+    "reference": "Horaires indicatifs. Peak Guard ne bloque pas les appels.",
+    "unmatched": "Cette combinaison de fournisseur et de modèle est hors du périmètre de protection.",
+    "unconfirmed": "Impossible de confirmer la décision de l’hôte.",
+    "unreported": "L’hôte ne fournit aucune décision pour cette route.",
+    "bypass": "L’hôte exclut cette route de la protection.",
+    "observe": "Heures pleines · 2×. En mode observation, l’hôte autorise les appels.",
+    "offPeak": "Heures creuses · 1×. L’hôte autorise les appels.",
+    "referenceOn": "Rappels indicatifs activés",
+    "external": "Une autre fonction verrouille la saisie.",
+    "preview": "Aperçu des horaires locaux"
+  },
   "noLead": "Désactivé",
   "protect": "Bloquer les appels au modèle en heures pleines",
   "commandCodeSchedule": "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
@@ -30,7 +48,7 @@
   "temporary": "Stockage indisponible. Les modifications ne s’appliquent qu’à cette fenêtre.",
   "meta": {
     "title": "Peak Guard",
-    "description": "Consultez les horaires de l’API officielle de DeepSeek et le prochain changement de tarif en heure locale."
+    "description": "Comparez les tarifs actuels et le prochain changement en heure locale."
   },
   "peak": "Heures pleines · 2×",
   "offPeak": "Heures creuses · 1×",
