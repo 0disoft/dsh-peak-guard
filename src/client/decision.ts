@@ -1,6 +1,6 @@
 import type { ProtectionForm } from './harness.ts'
 import { supported, scheduledAction, builtins, meteredIds, scheduleFor } from '../shared/billing.ts'
-import type { Snapshot } from '../shared/target.ts'
+import type { Exceptions, Snapshot } from '../shared/target.ts'
 import { merge, type Delta } from '../shared/updates.ts'
 import { weekdayPeak, evaluatePeak } from '../shared/pricing.ts'
 
@@ -65,10 +65,22 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
   if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
     (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
     !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
-    [...extra.grants, ...extra.once ?? []].some(g => !g.sessionId || !g.model ||
-      !supported(g.provider, g.model) || !Number.isSafeInteger(g.until) ||
-      g.until < data.validUntil || g.until > (scheduleFor(data, g.provider)?.nextChange ?? 0)))) {
+    !validGrants(extra, data))) {
     if (partial) throw Error('Invalid exception')
     delete data.exceptions
   }
+}
+
+function validGrants(extra: Exceptions, data: Snapshot) {
+  const sessions = new Set<string>()
+  for (const list of [extra.grants, extra.once ?? []]) {
+    for (const grant of list) {
+      if (!grant || typeof grant.sessionId !== 'string' || !grant.sessionId.trim() ||
+        sessions.has(grant.sessionId) || typeof grant.provider !== 'string' ||
+        !supported(grant.provider, grant.model) || !Number.isSafeInteger(grant.until) ||
+        grant.until < data.validUntil || grant.until > (scheduleFor(data, grant.provider)?.nextChange ?? 0)) return false
+      sessions.add(grant.sessionId)
+    }
+  }
+  return true
 }

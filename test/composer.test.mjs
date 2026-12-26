@@ -1582,3 +1582,28 @@ test('local timeline positions the host clock inside a peak and hides the marker
     assert.equal(writes(f), 0)
   } finally { panel.close(); f.dispose() }
 })
+
+test('invalid grants keep the base denial and never reach the approval list', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const lock = () => f.blocks.storeFor('a').getSnapshot()
+    assert.ok(lock())
+    for (const invalid of [
+      { once: [null] },
+      { grants: [{ ...approval, sessionId: {} }] },
+      { grants: [approval], once: [approval] },
+      { grants: [approval, approval] },
+    ]) {
+      await f.response({ exceptions: { version: 1, serial: 1, grants: [], once: [], ...invalid } })
+      assert.ok(lock())
+      assert.doesNotMatch(panel.content(), /Session approvals/)
+      assert.equal(f.buttons().length, 0)
+    }
+    await f.response(active)
+    assert.equal(lock(), undefined)
+    assert.match(panel.content(), /Session approvals/)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
