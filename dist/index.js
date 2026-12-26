@@ -1942,6 +1942,9 @@ var approvalDurations = ["once", ...timedMinutes, "peak"];
 function isChangeMinutes(value) {
   return value === 0 || approvalDurations.some((duration) => duration === value);
 }
+function grantExpiry(minutes, now, peakEnd) {
+  return typeof minutes === "number" ? Math.min(peakEnd, now + minutes * 6e4) : peakEnd;
+}
 
 // src/host/exceptions.ts
 function match(agents, target) {
@@ -2009,7 +2012,7 @@ function createExceptions() {
       if (!session) return "session";
       if (existing || serial !== input.serial) return 409;
       const once = minutes === "once";
-      const until = once || minutes === "peak" ? end : Math.min(end, now + minutes * 6e4);
+      const until = grantExpiry(minutes, now, end);
       const timer = setTimeout(() => invalidate(sessionId), until - now);
       timer.unref();
       entries.set(sessionId, { session, timer, once, start: now, revision, grant: Object.freeze({ sessionId, provider, model, until }) });

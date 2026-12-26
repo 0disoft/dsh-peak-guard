@@ -204,6 +204,25 @@ var import_react15 = require("react");
 
 // src/client/changes.ts
 var import_react = require("react");
+
+// src/shared/target.ts
+var timedMinutes = [5, 15, 30];
+var approvalDurations = ["once", ...timedMinutes, "peak"];
+function grantExpiry(minutes, now, peakEnd) {
+  return typeof minutes === "number" ? Math.min(peakEnd, now + minutes * 6e4) : peakEnd;
+}
+function referenceFor(route) {
+  return route && references.find((r) => r.id === route.provider && r.models.some((id) => id === route.model));
+}
+function selected(selection, reminders2) {
+  const route = selection.current;
+  if (!selection.routable || selection.pending || !route) return;
+  if (supported(route.provider, route.model)) return route.provider;
+  const ref = referenceFor(route);
+  if (ref && reminders2[ref.id]) return "reference";
+}
+
+// src/client/changes.ts
 var reasons = {
   conflict: "changeConflict",
   permission: "changePermission",
@@ -231,11 +250,11 @@ function reconcile({ input, hostTime }, data) {
   const grants2 = input.minutes === "once" ? extra.once : extra.grants;
   const grant = grants2?.find((g) => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model);
   if (!grant) return "changeUnknown";
-  if (typeof input.minutes !== "number") return grant.until === input.peakEnd ? "changeMatched" : "changeUnknown";
+  const latest = grantExpiry(input.minutes, data.issuedAt, input.peakEnd);
+  if (typeof input.minutes !== "number") return grant.until === latest ? "changeMatched" : "changeUnknown";
   if (hostTime === void 0 || hostTime > data.issuedAt) return "changeUnknown";
-  const duration = input.minutes * 6e4;
-  const expiry = (at) => Math.min(input.peakEnd, at + duration);
-  return grant.until >= expiry(hostTime) && grant.until <= expiry(data.issuedAt) ? "changeMatched" : "changeUnknown";
+  const earliest = grantExpiry(input.minutes, hostTime, input.peakEnd);
+  return grant.until >= earliest && grant.until <= latest ? "changeMatched" : "changeUnknown";
 }
 function createChanges(hostTime, refresh) {
   const states = /* @__PURE__ */ new Map();
@@ -2536,22 +2555,6 @@ function useComposerLock(blocks, id, reason) {
 
 // src/client/ExceptionControl.tsx
 var import_react8 = require("react");
-
-// src/shared/target.ts
-var timedMinutes = [5, 15, 30];
-var approvalDurations = ["once", ...timedMinutes, "peak"];
-function referenceFor(route) {
-  return route && references.find((r) => r.id === route.provider && r.models.some((id) => id === route.model));
-}
-function selected(selection, reminders2) {
-  const route = selection.current;
-  if (!selection.routable || selection.pending || !route) return;
-  if (supported(route.provider, route.model)) return route.provider;
-  const ref = referenceFor(route);
-  if (ref && reminders2[ref.id]) return "reference";
-}
-
-// src/client/ExceptionControl.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
 function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t, lang }) {
   const pinned = (0, import_react8.useRef)();

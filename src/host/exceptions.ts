@@ -1,6 +1,6 @@
 import { supported } from '../shared/billing.ts'
 import type { Change, Grant, Target, Exceptions } from '../shared/target.ts'
-import { isChangeMinutes } from '../shared/target.ts'
+import { grantExpiry, isChangeMinutes } from '../shared/target.ts'
 import type { Request } from './guard.ts'
 
 interface Agent {
@@ -79,7 +79,7 @@ export function createExceptions() {
       if (!session) return 'session'
       if (existing || serial !== input.serial) return 409
       const once = minutes === 'once'
-      const until = once || minutes === 'peak' ? end : Math.min(end, now + minutes * 60000)
+      const until = grantExpiry(minutes, now, end)
       const timer = setTimeout(() => invalidate(sessionId), until - now)
       timer.unref()
       entries.set(sessionId, { session, timer, once, start: now, revision, grant: Object.freeze({ sessionId, provider, model, until }) })

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { quotaWindow } from '../shared/pricing.ts'
-import type { Mutation, Snapshot } from '../shared/target.ts'
+import { grantExpiry, type Mutation, type Snapshot } from '../shared/target.ts'
 
 const reasons = {
   conflict: 'changeConflict', permission: 'changePermission', session: 'changeSession',
@@ -32,13 +32,13 @@ function reconcile({ input, hostTime }: Pending, data: Snapshot): Notice {
   const grants = input.minutes === 'once' ? extra.once : extra.grants
   const grant = grants?.find(g => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model)
   if (!grant) return 'changeUnknown'
-  if (typeof input.minutes !== 'number') return grant.until === input.peakEnd ? 'changeMatched' : 'changeUnknown'
+  const latest = grantExpiry(input.minutes, data.issuedAt, input.peakEnd)
+  if (typeof input.minutes !== 'number') return grant.until === latest ? 'changeMatched' : 'changeUnknown'
   // A different window may have won the same serial with a shorter duration.
   // Bound the effective expiry by the two host samples, never the device clock.
   if (hostTime === undefined || hostTime > data.issuedAt) return 'changeUnknown'
-  const duration = input.minutes * 60000
-  const expiry = (at: number) => Math.min(input.peakEnd, at + duration)
-  return grant.until >= expiry(hostTime) && grant.until <= expiry(data.issuedAt) ? 'changeMatched' : 'changeUnknown'
+  const earliest = grantExpiry(input.minutes, hostTime, input.peakEnd)
+  return grant.until >= earliest && grant.until <= latest ? 'changeMatched' : 'changeUnknown'
 }
 
 export function createChanges(hostTime: () => number | undefined, refresh: () => void) {

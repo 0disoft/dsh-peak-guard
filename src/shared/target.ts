@@ -22,6 +22,10 @@ export type Change = Target & ApprovalVersion & {
 export function isChangeMinutes(value: unknown): value is Change['minutes'] {
   return value === 0 || approvalDurations.some(duration => duration === value)
 }
+export function grantExpiry(minutes: typeof approvalDurations[number], now: number, peakEnd: number) {
+  return typeof minutes === 'number' ? Math.min(peakEnd, now + minutes * 60_000) : peakEnd
+}
+
 export type Quota = {
   serial: number; next: number; limit: number; remaining: number | null; unavailable?: boolean
 }
