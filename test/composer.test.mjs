@@ -21,7 +21,7 @@ function store(value) {
   }
 }
 
-async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false, intl = Intl) {
+async function fixture(active = 'ko', count = 0, saved = null, failSave = false, cloneBlocks = false, missing = [], form, browser = active, locales = [], failRead = false, intl = Intl, BroadcastChannel) {
   let mode = 'observe', hostOffset = 0, reachable = true, calls = 0
   let override = {}, intercept
   const cursors = []
@@ -75,7 +75,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
   })
   const traffic = []
   runInNewContext(bundle, {
-    AbortController, Event, Intl: intl,
+    AbortController, Event, Intl: intl, BroadcastChannel,
     fetch: async (url, init) => {
       traffic.push([url, init.method ?? 'GET', init.body])
       if (init.method === 'POST') {
@@ -1389,6 +1389,37 @@ test('POST timeout and failed reconciliation leave no replay on reconnect', asyn
     assert.match(f.hint('a'), /blocks/)
     assert.equal(writes(f), 1)
   } finally { f.dispose() }
+})
+
+test('channel failures do not interrupt local approval, refresh or disposal', async t => {
+  for (const failure of ['open', 'post', 'close']) {
+    await t.test(failure, async () => {
+      const events = []
+      function attempt(step) {
+        events.push(step)
+        if (step === failure) throw Error('Channel unavailable')
+      }
+      class Channel {
+        constructor() { attempt('open') }
+        postMessage() { attempt('post') }
+        close() { attempt('close') }
+      }
+      const f = await fixture('en', 0, null, false, false, [], undefined, 'en', [], false, Intl, Channel)
+      try {
+        assert.equal(f.calls(), 1)
+        await f.policy('enforce')
+        await f.response({ exceptions: { version: 1, serial: 0, grants: [], once: [] } })
+        await clickChange(f, 'Allow one call')
+        assert.match(f.hint('a'), /Next model call only/)
+        await f.focus('2026-12-21T04:00:00Z')
+        assert.equal(f.hint('a'), undefined)
+        assert.equal(writes(f), 1)
+      } finally { f.dispose() }
+      assert.deepEqual(events, failure === 'open' ? ['open'] : ['open', 'post', 'close'])
+      assert.equal(f.timers.size, 0)
+      assert.equal(f.config.listeners.size, 0)
+    })
+  }
 })
 
 test('overlapping focus reads share one GET but a completed mutation supersedes it', async () => {

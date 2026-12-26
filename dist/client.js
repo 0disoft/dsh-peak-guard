@@ -428,9 +428,21 @@ function createClock(host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let expires = 0;
   let channel;
+  function closeChannel() {
+    const current2 = channel;
+    channel = void 0;
+    try {
+      current2?.close();
+    } catch {
+    }
+  }
   const changes = createChanges(() => previous?.issuedAt, () => {
     refresh(void 0, true);
-    channel?.postMessage("refresh");
+    try {
+      channel?.postMessage("refresh");
+    } catch {
+      closeChannel();
+    }
   });
   const listeners2 = /* @__PURE__ */ new Set();
   function publish2(next) {
@@ -538,13 +550,16 @@ function createClock(host) {
       const events = ["focus", "pageshow", "online", "offline"];
       for (const event of events) window.addEventListener(event, refresh);
       document.addEventListener("visibilitychange", refresh);
-      if (typeof BroadcastChannel !== "undefined") {
-        channel = new BroadcastChannel("peak-guard-v1");
-        channel.onmessage = () => refresh(void 0, true);
+      try {
+        if (typeof BroadcastChannel !== "undefined") {
+          channel = new BroadcastChannel("peak-guard-v1");
+          channel.onmessage = () => refresh(void 0, true);
+        }
+      } catch {
+        closeChannel();
       }
       remove = () => {
-        channel?.close();
-        channel = void 0;
+        closeChannel();
         off?.();
         offSettings();
         for (const event of events) window.removeEventListener(event, refresh);
