@@ -212,6 +212,10 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        tracks: () => view.root.findAllByProps({ className: 'peak-track' }).map(track => ({
+          spans: track.findAllByType('span').map(n => n.props.style),
+          marker: track.findAllByType('i')[0]?.props.style.left,
+        })),
         planField(name, value) {
           act(() => view.root.findByProps({ name: 'peak-' + name }).props.onChange({ target: { value } }))
         },
@@ -1559,4 +1563,22 @@ test('approval dialogs show billing timing for the selected model in each langua
       assert.equal(writes(f), 0)
     } finally { f.dispose() }
   }
+})
+
+test('local timeline positions the host clock inside a peak and hides the marker offline', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    const stamp = Date.parse('2026-12-21T02:10:00Z')
+    await f.focus(new Date(stamp).toISOString())
+    const [track] = panel.tracks()
+    const midnight = new Date(stamp).setHours(0, 0, 0, 0)
+    const length = new Date(midnight).setHours(24) - midnight
+    const position = parseFloat(track.marker)
+    assert.ok(Math.abs(position - 100 * (stamp - midnight) / length) < 1e-6)
+    assert.ok(track.spans.some(s => parseFloat(s.left) <= position && parseFloat(s.left) + parseFloat(s.width) > position))
+    await f.online(false)
+    assert.ok(panel.tracks().every(t => !t.marker))
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
 })

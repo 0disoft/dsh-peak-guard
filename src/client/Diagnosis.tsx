@@ -61,12 +61,14 @@ export function Diagnosis(props: Props) {
     <input type="button" value={t.meta.title} title={d.title} aria-label={d.title}
       aria-haspopup="dialog" onClick={() => setOpen(true)} />
     {open && <dialog className="peak-session-report" ref={dialog} aria-label={d.title} onClose={() => setOpen(false)}>
-      <strong>{d.title}</strong>
-      {current && <div className="peak-dialog-target">{current.provider} · {current.model}</div>}
+      <div className="peak-dialog-head">
+        <strong>{d.title}</strong>
+        {current && <div className="peak-dialog-target">{current.provider} · {current.model}</div>}
+      </div>
       <div aria-live="polite">
         <p>{explain(props)}</p>
         {props.route && props.route !== 'reference' && metered[props.route].timing === 'completion' &&
-          <p>{t.alibabaSchedule}</p>}
+          <p><strong>Alibaba Cloud</strong> · {t.alibabaSchedule}</p>}
         {props.route && props.route !== 'reference' && metered[props.route].timing === 'unspecified' &&
           props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== 'bypass' && <p>{t.planner.unspecified}</p>}
         <p>{t.mode} · {local}</p>

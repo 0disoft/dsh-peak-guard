@@ -38,12 +38,12 @@
   },
   "noLead": "Off",
   "protect": "Block peak model calls",
-  "commandCodeSchedule": "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  "commandCodeSchedule": "Flash 1214 follows Monday–Friday hours, including Chinese holidays on weekdays.",
   "referenceTitle": "Optional reminders · DeepSeek V4.1 Flash",
   "referenceHint": "Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.",
   "referenceBadge": "Rate unverified",
-  "alibabaSchedule": "Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.",
-  "protectionScope": "Blocks new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models across this profile, including subtasks and automation. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  "alibabaSchedule": "Eligible Flash responses are priced at completion. In-flight calls may incur peak rates. Weekends and Chinese public holidays are excluded, as for DeepSeek.",
+  "protectionScope": "Block new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models, including subtasks and automation. Active calls continue. Resume tasks manually.",
   "unavailable": "Model protection is unavailable in this profile.",
   "readOnly": "This profile is read-only.",
   "saveError": "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -52,7 +52,7 @@
   "expired": "Calendar unavailable for this year. Warnings and locking are disabled.",
   "mode": "Composer protection",
   "block": "Lock on denial",
-  "scope": "Locks the composer only when the host denies calls. A local preference never enables profile-wide blocking.",
+  "scope": "Lock input only on a host denial. This setting alone cannot block calls.",
   "locked": "API rates are 2×. Input unlocks at {time}.",
   "lockBadge": "Locked · 2×",
   "unsupported": "Only warnings are available in this environment.",
@@ -125,5 +125,6 @@
   "confirmAll": "Revoke all {n} approvals?",
   "language": "Language",
   "auto": "Auto",
-  "dispatch": "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard."
+  "dispatch": "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard.",
+  "todayPeak": "Peak hours today"
 }

@@ -25,7 +25,7 @@ function Control({ form, t }: { form: ProtectionForm; t: Labels }) {
   if (state.status !== 'ready' || state.value?.policy?.schema !== 1 || state.revision === undefined) {
     return state.status === 'loading' ? null : <small>{t.unavailable}</small>
   }
-  return <div className="peak-group">
+  return <div className="peak-policy-control">
     <label className="peak-row peak-row-check">
       <span>{t.protect}</span>
       <input type="checkbox" name="peak-guard-policy" checked={state.value.policy.mode === 'enforce'} disabled={!state.writable || pending}

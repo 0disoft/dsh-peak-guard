@@ -38,12 +38,12 @@
   },
   "noLead": "关闭",
   "protect": "高峰时段阻止模型调用",
-  "commandCodeSchedule": "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
+  "commandCodeSchedule": "Flash 1214 适用周一至周五的时段，包括工作日的中国法定节假日。",
   "referenceTitle": "可选提醒 · DeepSeek V4.1 Flash",
   "referenceHint": "以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。",
   "referenceBadge": "费率未确认",
-  "alibabaSchedule": "阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。",
-  "protectionScope": "拦截本配置下的 DeepSeek 官方模型、Command Code Flash 1214 及阿里云百炼适用的 Flash 模型的新调用，包括子任务和自动化。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  "alibabaSchedule": "支持的 Flash 模型按响应结束时间计费，进行中的调用也可能加价。与 DeepSeek 一样，周末及中国法定节假日除外。",
+  "protectionScope": "拦截 DeepSeek 官方、Command Code Flash 1214 和阿里云适用 Flash 模型的新调用，包括子任务和自动化。已发出的调用继续执行，任务需手动恢复。",
   "unavailable": "当前配置不支持模型调用保护。",
   "readOnly": "当前配置为只读。",
   "saveError": "策略已更改或保存失败，请确认当前设置后重试。",
@@ -52,7 +52,7 @@
   "expired": "缺少今年的日历，已暂停提醒和输入保护。",
   "mode": "输入框保护",
   "block": "拦截时锁定输入",
-  "scope": "仅在主机阻止调用时锁定输入框。本地偏好不会开启全局拦截。",
+  "scope": "仅在主机拒绝调用时锁定输入。此设置本身无法拦截调用。",
   "locked": "当前 API 价格为 2 倍，{time} 恢复输入。",
   "lockBadge": "已锁定 · 2×",
   "unsupported": "当前环境仅支持提醒。",
@@ -125,5 +125,6 @@
   "confirmAll": "撤销全部 {n} 项许可？",
   "language": "语言",
   "auto": "自动",
-  "dispatch": "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。"
+  "dispatch": "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。",
+  "todayPeak": "今日高峰"
 }

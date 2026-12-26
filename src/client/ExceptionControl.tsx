@@ -4,13 +4,14 @@ import { approvalDurations, timedMinutes, type Change } from '../shared/target.t
 import type { useChange } from './changes.ts'
 import type { Clock } from './clock.ts'
 
-export function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t }: {
+export function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t, lang }: {
   clock: Clock
   change: ReturnType<typeof useChange>
   target: Omit<Change, 'minutes'>
   supportsOnce: boolean
   allowed: boolean
   time: string
+  lang: string
   t: typeof import('../../locale/en.json')
 }) {
   // Unrelated approvals can advance the global serial without rendering us.
@@ -30,7 +31,7 @@ export function ExceptionControl({ clock, change, target, supportsOnce, allowed,
     await change.submit({ ...target, serial: allowed ? latest() : pinned.current ?? latest(), minutes: allowed ? 0 : minutes })
     dialog.current?.close()
   }
-  return <div className="peak-exception" onKeyDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
+  return <div className="peak-exception" lang={lang} onKeyDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}>
     <button type="button" disabled={busy} onClick={() => allowed ? void submit() : open()}>
       {allowed ? t.revoke : t.exception}
     </button>
@@ -39,8 +40,6 @@ export function ExceptionControl({ clock, change, target, supportsOnce, allowed,
         <strong>{t.exception}</strong>
         <div className="peak-dialog-target">{target.provider} · {target.model}</div>
       </div>
-      <p className="peak-dialog-consent">{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
-      <p className="peak-dialog-consent">{t.planner[metered[target.provider].timing]}</p>
       <label className="peak-dialog-row">
         <span>{t.duration}</span>
         <select aria-label={t.duration} disabled={busy} value={minutes}
@@ -53,6 +52,8 @@ export function ExceptionControl({ clock, change, target, supportsOnce, allowed,
           <option value="peak">{t.untilEnd.replace('{time}', time)}</option>
         </select>
       </label>
+      <p className="peak-dialog-consent">{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
+      <p className="peak-dialog-consent">{t.planner[metered[target.provider].timing]}</p>
       <footer>
         <button type="button" onClick={() => dialog.current?.close()} disabled={busy}>{t.cancel}</button>
         <button type="button" disabled={busy} onClick={submit}>{minutes === 'once' ? t.onceConfirm : t.confirm}</button>

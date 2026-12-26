@@ -30,29 +30,31 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
   const at = (ms: number, s: Schedule['state']) => time(ms) + ' · ' + state(s)
   return <section className="peak-group peak-planner" aria-label={p.title}>
     <strong>{p.title}</strong>
-    <label className="peak-row">
-      <span>{p.provider}</span>
-      <select name="peak-provider" value={provider.id} onChange={e => {
-        const next = routes.find(item => item.id === e.target.value)
-        if (next) { setProvider(next); setResult(undefined) }
-      }}>
-        {routes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
-    </label>
-    <label className="peak-row">
-      <span>{p.start}</span>
-      <input type="datetime-local" name="peak-start" value={start} onChange={e => {
-        setStart(e.target.value); setResult(undefined)
-      }} />
-    </label>
-    <label className="peak-row">
-      <span>{p.duration}</span>
-      <input type="text" inputMode="numeric" name="peak-duration" value={duration} onChange={e => {
-        setDuration(e.target.value); setResult(undefined)
-      }} />
-    </label>
+    <div className="peak-plan-fields">
+      <label className="peak-row">
+        <span>{p.provider}</span>
+        <select name="peak-provider" value={provider.id} onChange={e => {
+          const next = routes.find(item => item.id === e.target.value)
+          if (next) { setProvider(next); setResult(undefined) }
+        }}>
+          {routes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      <label className="peak-row">
+        <span>{p.start}</span>
+        <input type="datetime-local" name="peak-start" value={start} onChange={e => {
+          setStart(e.target.value); setResult(undefined)
+        }} />
+      </label>
+      <label className="peak-row">
+        <span>{p.duration}</span>
+        <input type="text" inputMode="numeric" name="peak-duration" value={duration} onChange={e => {
+          setDuration(e.target.value); setResult(undefined)
+        }} />
+      </label>
+    </div>
     {!valid && <small role="alert">{p.invalid.replace('{max}', String(maxMinutes))}</small>}
-    <button type="button" disabled={!valid} onClick={() => {
+    <button className="peak-primary" type="button" disabled={!valid} onClick={() => {
       if (valid) setResult(planWork(provider.route, date.getTime(), Number(duration)))
     }}>{p.preview}</button>
     {result && <div className="peak-plan-result" aria-live="polite">
@@ -66,7 +68,7 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
       <div className="peak-kv"><span>{p.first}</span><strong>{result.firstPeak !== null ? time(result.firstPeak)
         : result.overlapMinutes === null ? t.unknown : p.none}</strong></div>
       <div className="peak-kv"><span>{p.overlap}</span><strong>{result.overlapMinutes ?? t.unknown}</strong></div>
-      <div className="peak-kv"><span>{p.candidate}</span><strong>{result.candidate !== null ? time(result.candidate)
+      <div className="peak-kv"><span>{p.candidate}</span><strong data-fit={result.candidate !== null}>{result.candidate !== null ? time(result.candidate)
         : p.noFit.replace('{days}', String(horizonDays))}</strong></div>
     </div>}
   </section>

@@ -954,12 +954,12 @@ var en_default = {
   },
   noLead: "Off",
   protect: "Block peak model calls",
-  commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  commandCodeSchedule: "Flash 1214 follows Monday–Friday hours, including Chinese holidays on weekdays.",
   referenceTitle: "Optional reminders · DeepSeek V4.1 Flash",
   referenceHint: "Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.",
   referenceBadge: "Rate unverified",
-  alibabaSchedule: "Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.",
-  protectionScope: "Blocks new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models across this profile, including subtasks and automation. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  alibabaSchedule: "Eligible Flash responses are priced at completion. In-flight calls may incur peak rates. Weekends and Chinese public holidays are excluded, as for DeepSeek.",
+  protectionScope: "Block new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models, including subtasks and automation. Active calls continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -968,7 +968,7 @@ var en_default = {
   expired: "Calendar unavailable for this year. Warnings and locking are disabled.",
   mode: "Composer protection",
   block: "Lock on denial",
-  scope: "Locks the composer only when the host denies calls. A local preference never enables profile-wide blocking.",
+  scope: "Lock input only on a host denial. This setting alone cannot block calls.",
   locked: "API rates are 2×. Input unlocks at {time}.",
   lockBadge: "Locked · 2×",
   unsupported: "Only warnings are available in this environment.",
@@ -1041,7 +1041,8 @@ var en_default = {
   confirmAll: "Revoke all {n} approvals?",
   language: "Language",
   auto: "Auto",
-  dispatch: "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard."
+  dispatch: "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard.",
+  todayPeak: "Peak hours today"
 };
 
 // locale/ko.json
@@ -1085,12 +1086,12 @@ var ko_default = {
   },
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
+  commandCodeSchedule: "Flash 1214는 월~금에 적용됩니다. 중국 공휴일도 평일이면 포함합니다.",
   referenceTitle: "선택 알림 · DeepSeek V4.1 Flash",
   referenceHint: "아래 공급자는 공통 할증 시간표가 확인되지 않았습니다. 선택하면 DeepSeek 공식 시간표를 참고용으로만 표시합니다. 입력과 호출은 차단하지 않습니다.",
   referenceBadge: "요금 미확인",
-  alibabaSchedule: "Alibaba Cloud Model Studio의 지원 대상 Flash 모델도 이 시간표를 따릅니다. 응답 종료 시점에 과금하므로 진행 중인 호출에도 할증이 붙을 수 있습니다. 중국 공휴일과 주말은 DeepSeek 공식 경로와 동일하게 제외합니다.",
-  protectionScope: "이 프로필의 DeepSeek 공식 모델, Command Code Flash 1214, Alibaba Cloud 지원 대상 Flash 모델의 새 호출을 차단합니다. 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  alibabaSchedule: "지원되는 Flash 모델은 응답이 끝날 때 요금이 정해집니다. 진행 중에도 할증될 수 있습니다. DeepSeek과 같이 중국 공휴일과 주말은 제외합니다.",
+  protectionScope: "DeepSeek 공식 경로, Command Code Flash 1214, Alibaba Cloud 지원 Flash 모델의 새 호출을 막습니다. 하위 작업과 자동화도 포함합니다. 진행 중인 호출은 계속되며 작업은 직접 재개해야 합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -1099,7 +1100,7 @@ var ko_default = {
   expired: "올해 달력이 없어 경고와 입력 잠금을 적용하지 않습니다.",
   mode: "입력창 보호",
   block: "차단 시 입력 잠금",
-  scope: "호스트가 호출을 차단할 때만 입력을 잠급니다. 이 설정만으로 모델 호출 차단이 켜지지는 않습니다.",
+  scope: "호스트가 호출을 거부할 때만 입력을 잠급니다. 이 설정만으로 호출을 막을 수는 없습니다.",
   locked: "API 요금이 2배인 시간입니다. {time}부터 다시 입력할 수 있습니다.",
   lockBadge: "잠금 · 2×",
   unsupported: "이 환경에서는 경고만 표시됩니다.",
@@ -1172,7 +1173,8 @@ var ko_default = {
   confirmAll: "예외 {n}건을 모두 철회할까요?",
   language: "언어",
   auto: "자동",
-  dispatch: "피크 가드가 모델 요청을 전송하기 전에 차단했습니다. {time} 이후 직접 재시도하거나 설정 → 피크 가드에서 모델 호출 차단을 해제하세요."
+  dispatch: "피크 가드가 모델 요청을 전송하기 전에 차단했습니다. {time} 이후 직접 재시도하거나 설정 → 피크 가드에서 모델 호출 차단을 해제하세요.",
+  todayPeak: "오늘 피크"
 };
 
 // locale/zh.json
@@ -1216,12 +1218,12 @@ var zh_default = {
   },
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
-  commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
+  commandCodeSchedule: "Flash 1214 适用周一至周五的时段，包括工作日的中国法定节假日。",
   referenceTitle: "可选提醒 · DeepSeek V4.1 Flash",
   referenceHint: "以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。",
   referenceBadge: "费率未确认",
-  alibabaSchedule: "阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。",
-  protectionScope: "拦截本配置下的 DeepSeek 官方模型、Command Code Flash 1214 及阿里云百炼适用的 Flash 模型的新调用，包括子任务和自动化。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  alibabaSchedule: "支持的 Flash 模型按响应结束时间计费，进行中的调用也可能加价。与 DeepSeek 一样，周末及中国法定节假日除外。",
+  protectionScope: "拦截 DeepSeek 官方、Command Code Flash 1214 和阿里云适用 Flash 模型的新调用，包括子任务和自动化。已发出的调用继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -1230,7 +1232,7 @@ var zh_default = {
   expired: "缺少今年的日历，已暂停提醒和输入保护。",
   mode: "输入框保护",
   block: "拦截时锁定输入",
-  scope: "仅在主机阻止调用时锁定输入框。本地偏好不会开启全局拦截。",
+  scope: "仅在主机拒绝调用时锁定输入。此设置本身无法拦截调用。",
   locked: "当前 API 价格为 2 倍，{time} 恢复输入。",
   lockBadge: "已锁定 · 2×",
   unsupported: "当前环境仅支持提醒。",
@@ -1303,7 +1305,8 @@ var zh_default = {
   confirmAll: "撤销全部 {n} 项许可？",
   language: "语言",
   auto: "自动",
-  dispatch: "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。"
+  dispatch: "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。",
+  todayPeak: "今日高峰"
 };
 
 // locale/hi.json
@@ -1347,12 +1350,12 @@ var hi_default = {
   },
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
-  commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
+  commandCodeSchedule: "Flash 1214 पर सोमवार से शुक्रवार के समय लागू हैं, भले ही उस दिन चीन में छुट्टी हो।",
   referenceTitle: "वैकल्पिक सूचनाएँ · DeepSeek V4.1 Flash",
   referenceHint: "इन प्रदाताओं के लिए एक समान अतिरिक्त शुल्क की पुष्टि नहीं हुई है। केवल DeepSeek के आधिकारिक समय की सूचना मिलेगी। इनपुट और कॉल नहीं रुकेंगे।",
   referenceBadge: "दर अपुष्ट",
-  alibabaSchedule: "Alibaba Cloud Model Studio के समर्थित Flash मॉडल इसी समय का पालन करते हैं। दर उत्तर पूरा होने पर तय होती है, इसलिए चल रही कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सरकारी छुट्टियाँ शामिल नहीं हैं।",
-  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  alibabaSchedule: "समर्थित Flash मॉडल का शुल्क जवाब समाप्त होने पर तय होता है। जारी कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सार्वजनिक छुट्टियाँ शामिल नहीं हैं।",
+  protectionScope: "आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रोकें। उपकार्य और स्वचालन भी शामिल हैं। जारी कॉल चलती रहेंगी। कार्य स्वयं फिर शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -1361,7 +1364,7 @@ var hi_default = {
   expired: "इस साल का कैलेंडर उपलब्ध नहीं है। चेतावनियाँ और इनपुट लॉक बंद हैं।",
   mode: "चैट इनपुट की सुरक्षा",
   block: "कॉल रोके जाने पर इनपुट लॉक करें",
-  scope: "इनपुट तभी लॉक होता है जब होस्ट कॉल रोकता है। इस स्थानीय सेटिंग से पूरे प्रोफ़ाइल की कॉल बंद नहीं होतीं।",
+  scope: "होस्ट के कॉल रोकने पर ही इनपुट लॉक होता है। अकेले यह सेटिंग कॉल नहीं रोकती।",
   locked: "API की दर दोगुनी है। इनपुट {time} बजे खुलेगा।",
   lockBadge: "लॉक · 2×",
   unsupported: "यहाँ केवल चेतावनियाँ उपलब्ध हैं।",
@@ -1434,7 +1437,8 @@ var hi_default = {
   confirmAll: "क्या सभी {n} अनुमतियाँ वापस लें?",
   language: "भाषा",
   auto: "स्वचालित",
-  dispatch: "पीक गार्ड ने अनुरोध भेजने से पहले ही रोक दिया। {time} के बाद खुद दोबारा कोशिश करें या सेटिंग्स → पीक गार्ड में मॉडल कॉल की सुरक्षा बंद करें।"
+  dispatch: "पीक गार्ड ने अनुरोध भेजने से पहले ही रोक दिया। {time} के बाद खुद दोबारा कोशिश करें या सेटिंग्स → पीक गार्ड में मॉडल कॉल की सुरक्षा बंद करें।",
+  todayPeak: "आज का पीक समय"
 };
 
 // locale/es.json
@@ -1478,12 +1482,12 @@ var es_default = {
   },
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
-  commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
+  commandCodeSchedule: "Flash 1214 aplica el horario de lunes a viernes, incluidos los festivos chinos entre semana.",
   referenceTitle: "Avisos opcionales · DeepSeek V4.1 Flash",
   referenceHint: "No se ha confirmado un recargo común para estos proveedores. Se muestra el horario oficial de DeepSeek como referencia, sin bloquear la escritura ni las llamadas.",
   referenceBadge: "Tarifa sin verificar",
-  alibabaSchedule: "Los modelos Flash compatibles de Alibaba Cloud Model Studio siguen este horario. La tarifa se fija al terminar la respuesta y puede subir durante una llamada. Los fines de semana y festivos chinos quedan excluidos, igual que en DeepSeek.",
-  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  alibabaSchedule: "Los modelos Flash compatibles se facturan al finalizar la respuesta. Una llamada en curso puede tener recargo. Se excluyen fines de semana y festivos chinos, igual que en DeepSeek.",
+  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud, incluidas subtareas y automatizaciones. Las llamadas en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -1491,8 +1495,8 @@ var es_default = {
   missing: "Falta el calendario de {year}. Actualiza antes de enero para mantener los avisos y el bloqueo de escritura.",
   expired: "No hay calendario para este año. Los avisos y el bloqueo están desactivados.",
   mode: "Protección del chat",
-  block: "Bloquear la escritura al denegar llamadas",
-  scope: "Solo bloquea la escritura si el servidor deniega las llamadas. Esta preferencia local no activa el bloqueo en todo el perfil.",
+  block: "Bloquear si se deniega",
+  scope: "La entrada se bloquea solo si el servidor rechaza la llamada. Este ajuste por sí solo no bloquea llamadas.",
   locked: "La tarifa de la API se ha duplicado. Podrás escribir a las {time}.",
   lockBadge: "Bloqueado · 2×",
   unsupported: "En este entorno solo se admiten avisos.",
@@ -1565,7 +1569,8 @@ var es_default = {
   confirmAll: "¿Revocar los {n} permisos?",
   language: "Idioma",
   auto: "Automático",
-  dispatch: "Peak Guard bloqueó esta solicitud antes de enviarla. Vuelve a intentarlo manualmente después de las {time} o desactiva la protección en Ajustes → Peak Guard."
+  dispatch: "Peak Guard bloqueó esta solicitud antes de enviarla. Vuelve a intentarlo manualmente después de las {time} o desactiva la protección en Ajustes → Peak Guard.",
+  todayPeak: "Horas punta de hoy"
 };
 
 // locale/fr.json
@@ -1609,12 +1614,12 @@ var fr_default = {
   },
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
-  commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
+  commandCodeSchedule: "Flash 1214 suit les horaires du lundi au vendredi, jours fériés chinois en semaine compris.",
   referenceTitle: "Rappels facultatifs · DeepSeek V4.1 Flash",
   referenceHint: "Aucune majoration commune confirmée pour ces fournisseurs. Les horaires officiels de DeepSeek servent de repère, sans blocage de la saisie ni des appels.",
   referenceBadge: "Tarif non vérifié",
-  alibabaSchedule: "Les modèles Flash concernés sur Alibaba Cloud Model Studio suivent ces horaires. Le tarif dépend de la fin de la réponse et peut augmenter pendant un appel. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
-  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés sur Alibaba Cloud pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  alibabaSchedule: "Les modèles Flash concernés sont facturés en fin de réponse. Un appel en cours peut être majoré. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés d’Alibaba Cloud, y compris les sous-tâches et automatisations. Les appels en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -1622,8 +1627,8 @@ var fr_default = {
   missing: "Le calendrier de {year} manque. Effectuez une mise à jour avant janvier pour conserver les alertes et le verrouillage de la saisie.",
   expired: "Calendrier indisponible pour cette année. Les alertes et le verrouillage sont désactivés.",
   mode: "Protection de la saisie",
-  block: "Verrouiller la saisie en cas de refus",
-  scope: "La saisie est verrouillée uniquement si le serveur refuse les appels. Ce réglage local n’active pas le blocage pour tout le profil.",
+  block: "Verrouiller en cas de refus",
+  scope: "La saisie se verrouille uniquement si l’hôte refuse un appel. Ce réglage seul ne bloque aucun appel.",
   locked: "Le tarif de l’API est doublé. La saisie sera déverrouillée à {time}.",
   lockBadge: "Verrouillé · 2×",
   unsupported: "Seules les alertes sont disponibles dans cet environnement.",
@@ -1696,7 +1701,8 @@ var fr_default = {
   confirmAll: "Révoquer les {n} autorisations ?",
   language: "Langue",
   auto: "Auto",
-  dispatch: "Peak Guard a bloqué cette requête avant son envoi. Réessayez manuellement après {time} ou désactivez la protection dans Paramètres → Peak Guard."
+  dispatch: "Peak Guard a bloqué cette requête avant son envoi. Réessayez manuellement après {time} ou désactivez la protection dans Paramètres → Peak Guard.",
+  todayPeak: "Pointe du jour"
 };
 
 // src/shared/language.ts

@@ -44,41 +44,33 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
       </div>
     </header>
     <Rates reading={reading} lang={lang} t={t} />
-    <div className="peak-group">
+    <div className="peak-group peak-policy">
       <strong>{t.diagnosis.profile}</strong>
       <Protection host={context} t={t} />
     </div>
-    <div className="peak-group">
+    <div className="peak-group peak-local">
       <strong>{t.diagnosis.address}</strong>
-      <label className="peak-row">
-        <span>{t.mode}</span>
-        <select value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
-          onChange={e => setPreference({ enabled: e.target.value !== 'off', block: e.target.value === 'block' })}>
-          <option value="warn">{t.warn}</option><option value="block">{t.block}</option><option value="off">{t.off}</option>
-        </select>
-      </label>
-      <small>{t.scope}</small>
-      <label className="peak-row peak-row-spaced">
-        <span>{t.lead}</span>
-        <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
-          const lead = leads.find(n => String(n) === e.target.value)
-          if (lead !== undefined) setPreference({ lead })
-        }}>
-          {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.noLead}</option>)}
-        </select>
-      </label>
-    </div>
-    <div className="peak-group" role="group" aria-label={t.referenceTitle}>
-      <strong>{t.referenceTitle}</strong>
-      <small>{t.referenceHint}</small>
-      {references.map(({ id, name }) => <label key={id} className="peak-row peak-row-check">
-        <span>{name}</span>
-        <input type="checkbox" aria-label={name} checked={!!prefs[id]} disabled={!prefs.enabled}
-          onChange={event => setPreference({ [id]: event.target.checked })} />
-      </label>)}
-      <small role="status" className={prefs.temporary ? 'peak-callout' : 'peak-meta'} data-tone={prefs.temporary ? 'warn' : undefined}>
-        {prefs.temporary ? t.temporary : t.local}
-      </small>
+      <div className="peak-display-options">
+        <div className="peak-mode">
+          <label className="peak-row">
+            <span>{t.mode}</span>
+            <select value={!prefs.enabled ? 'off' : prefs.block ? 'block' : 'warn'}
+              onChange={e => setPreference({ enabled: e.target.value !== 'off', block: e.target.value === 'block' })}>
+              <option value="warn">{t.warn}</option><option value="block">{t.block}</option><option value="off">{t.off}</option>
+            </select>
+          </label>
+          <small>{t.scope}</small>
+        </div>
+        <label className="peak-row">
+          <span>{t.lead}</span>
+          <select disabled={!prefs.enabled} value={prefs.lead} onChange={e => {
+            const lead = leads.find(n => String(n) === e.target.value)
+            if (lead !== undefined) setPreference({ lead })
+          }}>
+            {leads.map(n => <option key={n} value={n}>{n ? t.before.replace('{n}', String(n)) : t.noLead}</option>)}
+          </select>
+        </label>
+      </div>
     </div>
     {(reading?.data.quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice) && <div className="peak-exceptions">
       {reading?.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
@@ -90,6 +82,18 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
       <ChangeNotice change={approvalChange} t={t} />
     </div>}
     <Planner t={t} lang={lang} />
+    <div className="peak-group" role="group" aria-label={t.referenceTitle}>
+      <strong>{t.referenceTitle}</strong>
+      <small>{t.referenceHint}</small>
+      <div className="peak-reminders">{references.map(({ id, name }) => <label key={id} className="peak-row peak-row-check">
+        <span>{name}</span>
+        <input type="checkbox" aria-label={name} checked={!!prefs[id]} disabled={!prefs.enabled}
+          onChange={event => setPreference({ [id]: event.target.checked })} />
+      </label>)}</div>
+      <small role="status" className={prefs.temporary ? 'peak-callout' : 'peak-meta'} data-tone={prefs.temporary ? 'warn' : undefined}>
+        {prefs.temporary ? t.temporary : t.local}
+      </small>
+    </div>
   </section>
 }
 

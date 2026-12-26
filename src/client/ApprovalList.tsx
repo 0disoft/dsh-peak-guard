@@ -27,7 +27,7 @@ export function ApprovalList({ change, data, extra, peakEnd, t, lang }: {
   return <section className="peak-group" aria-label={t.approvals}>
     <div className="peak-kv peak-list-head">
       <strong>{t.approvals}</strong>
-      <span className="peak-num peak-count">{rows.length}</span>
+      {rows.length > 0 && <span className="peak-num peak-count">{rows.length}</span>}
     </div>
     {rows.length === 0 ? <small className="peak-meta">{t.noApprovals}</small> : <>
       <small>

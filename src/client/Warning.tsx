@@ -85,7 +85,7 @@ export function Warning({ clock, host, sessionId, language }: {
     </span>
     {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
       key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
-      clock={clock} change={change} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
+      clock={clock} change={change} lang={lang} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
       target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
         serial: extra.serial, peakEnd: warning.end }} />}
   </>

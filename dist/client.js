@@ -608,12 +608,12 @@ var en_default = {
   },
   noLead: "Off",
   protect: "Block peak model calls",
-  commandCodeSchedule: "Monday to Friday, including Chinese weekday holidays. Command Code does not specify a holiday exemption.",
+  commandCodeSchedule: "Flash 1214 follows Monday–Friday hours, including Chinese holidays on weekdays.",
   referenceTitle: "Optional reminders · DeepSeek V4.1 Flash",
   referenceHint: "Use DeepSeek’s official schedule as a reference. These providers have no verified common surcharge. Reminders never lock input or block calls.",
   referenceBadge: "Rate unverified",
-  alibabaSchedule: "Alibaba Cloud Model Studio follows these hours for eligible Flash models. Billing uses response completion time. Calls already in progress may incur peak rates. Same Chinese holiday exclusions as DeepSeek.",
-  protectionScope: "Blocks new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models across this profile, including subtasks and automation. Composer warnings are independent.\nActive requests continue. Resume tasks manually.",
+  alibabaSchedule: "Eligible Flash responses are priced at completion. In-flight calls may incur peak rates. Weekends and Chinese public holidays are excluded, as for DeepSeek.",
+  protectionScope: "Block new calls to official DeepSeek, Command Code Flash 1214 and eligible Alibaba Cloud Flash models, including subtasks and automation. Active calls continue. Resume tasks manually.",
   unavailable: "Model protection is unavailable in this profile.",
   readOnly: "This profile is read-only.",
   saveError: "Policy changed or could not be saved. Check the current policy before retrying.",
@@ -622,7 +622,7 @@ var en_default = {
   expired: "Calendar unavailable for this year. Warnings and locking are disabled.",
   mode: "Composer protection",
   block: "Lock on denial",
-  scope: "Locks the composer only when the host denies calls. A local preference never enables profile-wide blocking.",
+  scope: "Lock input only on a host denial. This setting alone cannot block calls.",
   locked: "API rates are 2×. Input unlocks at {time}.",
   lockBadge: "Locked · 2×",
   unsupported: "Only warnings are available in this environment.",
@@ -695,7 +695,8 @@ var en_default = {
   confirmAll: "Revoke all {n} approvals?",
   language: "Language",
   auto: "Auto",
-  dispatch: "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard."
+  dispatch: "Peak Guard stopped this model request before dispatch. Retry manually after {time} or turn off model protection in Settings → Peak Guard.",
+  todayPeak: "Peak hours today"
 };
 
 // locale/ko.json
@@ -739,12 +740,12 @@ var ko_default = {
   },
   noLead: "끔",
   protect: "피크 시간 모델 호출 차단",
-  commandCodeSchedule: "월~금 기준입니다. 중국 공휴일 예외가 명시되지 않아 평일 공휴일에도 적용합니다.",
+  commandCodeSchedule: "Flash 1214는 월~금에 적용됩니다. 중국 공휴일도 평일이면 포함합니다.",
   referenceTitle: "선택 알림 · DeepSeek V4.1 Flash",
   referenceHint: "아래 공급자는 공통 할증 시간표가 확인되지 않았습니다. 선택하면 DeepSeek 공식 시간표를 참고용으로만 표시합니다. 입력과 호출은 차단하지 않습니다.",
   referenceBadge: "요금 미확인",
-  alibabaSchedule: "Alibaba Cloud Model Studio의 지원 대상 Flash 모델도 이 시간표를 따릅니다. 응답 종료 시점에 과금하므로 진행 중인 호출에도 할증이 붙을 수 있습니다. 중국 공휴일과 주말은 DeepSeek 공식 경로와 동일하게 제외합니다.",
-  protectionScope: "이 프로필의 DeepSeek 공식 모델, Command Code Flash 1214, Alibaba Cloud 지원 대상 Flash 모델의 새 호출을 차단합니다. 하위 작업과 자동화도 포함합니다.\n입력창 경고와 별개입니다. 진행 중 요청은 계속되며 작업은 직접 재개합니다.",
+  alibabaSchedule: "지원되는 Flash 모델은 응답이 끝날 때 요금이 정해집니다. 진행 중에도 할증될 수 있습니다. DeepSeek과 같이 중국 공휴일과 주말은 제외합니다.",
+  protectionScope: "DeepSeek 공식 경로, Command Code Flash 1214, Alibaba Cloud 지원 Flash 모델의 새 호출을 막습니다. 하위 작업과 자동화도 포함합니다. 진행 중인 호출은 계속되며 작업은 직접 재개해야 합니다.",
   unavailable: "이 프로필에서는 모델 호출 보호 설정을 사용할 수 없습니다.",
   readOnly: "이 프로필은 읽기 전용입니다.",
   saveError: "정책이 변경됐거나 저장에 실패했습니다. 현재 설정을 확인한 뒤 다시 시도하세요.",
@@ -753,7 +754,7 @@ var ko_default = {
   expired: "올해 달력이 없어 경고와 입력 잠금을 적용하지 않습니다.",
   mode: "입력창 보호",
   block: "차단 시 입력 잠금",
-  scope: "호스트가 호출을 차단할 때만 입력을 잠급니다. 이 설정만으로 모델 호출 차단이 켜지지는 않습니다.",
+  scope: "호스트가 호출을 거부할 때만 입력을 잠급니다. 이 설정만으로 호출을 막을 수는 없습니다.",
   locked: "API 요금이 2배인 시간입니다. {time}부터 다시 입력할 수 있습니다.",
   lockBadge: "잠금 · 2×",
   unsupported: "이 환경에서는 경고만 표시됩니다.",
@@ -826,7 +827,8 @@ var ko_default = {
   confirmAll: "예외 {n}건을 모두 철회할까요?",
   language: "언어",
   auto: "자동",
-  dispatch: "피크 가드가 모델 요청을 전송하기 전에 차단했습니다. {time} 이후 직접 재시도하거나 설정 → 피크 가드에서 모델 호출 차단을 해제하세요."
+  dispatch: "피크 가드가 모델 요청을 전송하기 전에 차단했습니다. {time} 이후 직접 재시도하거나 설정 → 피크 가드에서 모델 호출 차단을 해제하세요.",
+  todayPeak: "오늘 피크"
 };
 
 // locale/zh.json
@@ -870,12 +872,12 @@ var zh_default = {
   },
   noLead: "关闭",
   protect: "高峰时段阻止模型调用",
-  commandCodeSchedule: "按周一至周五计算。Command Code 未注明中国节假日例外，因此工作日的节假日也按高峰时段处理。",
+  commandCodeSchedule: "Flash 1214 适用周一至周五的时段，包括工作日的中国法定节假日。",
   referenceTitle: "可选提醒 · DeepSeek V4.1 Flash",
   referenceHint: "以下服务商未确认统一的高峰加价时段。仅参考 DeepSeek 官方时间表提醒，不锁定输入或拦截调用。",
   referenceBadge: "费率未确认",
-  alibabaSchedule: "阿里云百炼适用的 Flash 模型也使用此时间表。按响应结束时间计费，进行中的调用可能按高峰价收费。 与 DeepSeek 官方相同，周末和中国法定节假日除外。",
-  protectionScope: "拦截本配置下的 DeepSeek 官方模型、Command Code Flash 1214 及阿里云百炼适用的 Flash 模型的新调用，包括子任务和自动化。\n输入框提醒独立生效。已发出的请求会继续执行，任务需手动恢复。",
+  alibabaSchedule: "支持的 Flash 模型按响应结束时间计费，进行中的调用也可能加价。与 DeepSeek 一样，周末及中国法定节假日除外。",
+  protectionScope: "拦截 DeepSeek 官方、Command Code Flash 1214 和阿里云适用 Flash 模型的新调用，包括子任务和自动化。已发出的调用继续执行，任务需手动恢复。",
   unavailable: "当前配置不支持模型调用保护。",
   readOnly: "当前配置为只读。",
   saveError: "策略已更改或保存失败，请确认当前设置后重试。",
@@ -884,7 +886,7 @@ var zh_default = {
   expired: "缺少今年的日历，已暂停提醒和输入保护。",
   mode: "输入框保护",
   block: "拦截时锁定输入",
-  scope: "仅在主机阻止调用时锁定输入框。本地偏好不会开启全局拦截。",
+  scope: "仅在主机拒绝调用时锁定输入。此设置本身无法拦截调用。",
   locked: "当前 API 价格为 2 倍，{time} 恢复输入。",
   lockBadge: "已锁定 · 2×",
   unsupported: "当前环境仅支持提醒。",
@@ -957,7 +959,8 @@ var zh_default = {
   confirmAll: "撤销全部 {n} 项许可？",
   language: "语言",
   auto: "自动",
-  dispatch: "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。"
+  dispatch: "高峰守卫已在发送前阻止此模型请求。请在 {time} 后手动重试，或在设置 → 高峰守卫中关闭模型调用保护。",
+  todayPeak: "今日高峰"
 };
 
 // locale/hi.json
@@ -1001,12 +1004,12 @@ var hi_default = {
   },
   noLead: "बंद",
   protect: "पीक समय में मॉडल कॉल रोकें",
-  commandCodeSchedule: "सोमवार से शुक्रवार तक लागू। Command Code ने चीनी छुट्टियों के लिए छूट नहीं बताई है, इसलिए इन दिनों भी समय लागू है।",
+  commandCodeSchedule: "Flash 1214 पर सोमवार से शुक्रवार के समय लागू हैं, भले ही उस दिन चीन में छुट्टी हो।",
   referenceTitle: "वैकल्पिक सूचनाएँ · DeepSeek V4.1 Flash",
   referenceHint: "इन प्रदाताओं के लिए एक समान अतिरिक्त शुल्क की पुष्टि नहीं हुई है। केवल DeepSeek के आधिकारिक समय की सूचना मिलेगी। इनपुट और कॉल नहीं रुकेंगे।",
   referenceBadge: "दर अपुष्ट",
-  alibabaSchedule: "Alibaba Cloud Model Studio के समर्थित Flash मॉडल इसी समय का पालन करते हैं। दर उत्तर पूरा होने पर तय होती है, इसलिए चल रही कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सरकारी छुट्टियाँ शामिल नहीं हैं।",
-  protectionScope: "इस प्रोफ़ाइल में आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रुकेंगी। इसमें उपकार्य और ऑटोमेशन भी शामिल हैं।\nचैट की चेतावनियाँ अलग हैं। चालू अनुरोध जारी रहेंगे। काम खुद फिर से शुरू करें।",
+  alibabaSchedule: "समर्थित Flash मॉडल का शुल्क जवाब समाप्त होने पर तय होता है। जारी कॉल पर भी पीक दर लग सकती है। DeepSeek की तरह सप्ताहांत और चीनी सार्वजनिक छुट्टियाँ शामिल नहीं हैं।",
+  protectionScope: "आधिकारिक DeepSeek, Command Code Flash 1214 और Alibaba Cloud के समर्थित Flash मॉडल की नई कॉल रोकें। उपकार्य और स्वचालन भी शामिल हैं। जारी कॉल चलती रहेंगी। कार्य स्वयं फिर शुरू करें।",
   unavailable: "इस प्रोफ़ाइल में मॉडल कॉल की सुरक्षा उपलब्ध नहीं है।",
   readOnly: "इस प्रोफ़ाइल में बदलाव नहीं किए जा सकते।",
   saveError: "नीति बदल गई है या सहेजी नहीं जा सकी। दोबारा कोशिश करने से पहले मौजूदा नीति जाँचें।",
@@ -1015,7 +1018,7 @@ var hi_default = {
   expired: "इस साल का कैलेंडर उपलब्ध नहीं है। चेतावनियाँ और इनपुट लॉक बंद हैं।",
   mode: "चैट इनपुट की सुरक्षा",
   block: "कॉल रोके जाने पर इनपुट लॉक करें",
-  scope: "इनपुट तभी लॉक होता है जब होस्ट कॉल रोकता है। इस स्थानीय सेटिंग से पूरे प्रोफ़ाइल की कॉल बंद नहीं होतीं।",
+  scope: "होस्ट के कॉल रोकने पर ही इनपुट लॉक होता है। अकेले यह सेटिंग कॉल नहीं रोकती।",
   locked: "API की दर दोगुनी है। इनपुट {time} बजे खुलेगा।",
   lockBadge: "लॉक · 2×",
   unsupported: "यहाँ केवल चेतावनियाँ उपलब्ध हैं।",
@@ -1088,7 +1091,8 @@ var hi_default = {
   confirmAll: "क्या सभी {n} अनुमतियाँ वापस लें?",
   language: "भाषा",
   auto: "स्वचालित",
-  dispatch: "पीक गार्ड ने अनुरोध भेजने से पहले ही रोक दिया। {time} के बाद खुद दोबारा कोशिश करें या सेटिंग्स → पीक गार्ड में मॉडल कॉल की सुरक्षा बंद करें।"
+  dispatch: "पीक गार्ड ने अनुरोध भेजने से पहले ही रोक दिया। {time} के बाद खुद दोबारा कोशिश करें या सेटिंग्स → पीक गार्ड में मॉडल कॉल की सुरक्षा बंद करें।",
+  todayPeak: "आज का पीक समय"
 };
 
 // locale/es.json
@@ -1132,12 +1136,12 @@ var es_default = {
   },
   noLead: "Desactivado",
   protect: "Bloquear llamadas al modelo en horas punta",
-  commandCodeSchedule: "De lunes a viernes. Command Code no indica excepciones para festivos chinos, por lo que se incluyen los que caen entre semana.",
+  commandCodeSchedule: "Flash 1214 aplica el horario de lunes a viernes, incluidos los festivos chinos entre semana.",
   referenceTitle: "Avisos opcionales · DeepSeek V4.1 Flash",
   referenceHint: "No se ha confirmado un recargo común para estos proveedores. Se muestra el horario oficial de DeepSeek como referencia, sin bloquear la escritura ni las llamadas.",
   referenceBadge: "Tarifa sin verificar",
-  alibabaSchedule: "Los modelos Flash compatibles de Alibaba Cloud Model Studio siguen este horario. La tarifa se fija al terminar la respuesta y puede subir durante una llamada. Los fines de semana y festivos chinos quedan excluidos, igual que en DeepSeek.",
-  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud en este perfil, incluidas subtareas y automatizaciones.\nLos avisos del chat son independientes. Las solicitudes en curso continúan. Reanuda las tareas manualmente.",
+  alibabaSchedule: "Los modelos Flash compatibles se facturan al finalizar la respuesta. Una llamada en curso puede tener recargo. Se excluyen fines de semana y festivos chinos, igual que en DeepSeek.",
+  protectionScope: "Bloquea nuevas llamadas a DeepSeek oficial, Command Code Flash 1214 y modelos Flash compatibles de Alibaba Cloud, incluidas subtareas y automatizaciones. Las llamadas en curso continúan. Reanuda las tareas manualmente.",
   unavailable: "La protección de llamadas no está disponible en este perfil.",
   readOnly: "Este perfil es de solo lectura.",
   saveError: "La política cambió o no se pudo guardar. Revísala antes de volver a intentarlo.",
@@ -1145,8 +1149,8 @@ var es_default = {
   missing: "Falta el calendario de {year}. Actualiza antes de enero para mantener los avisos y el bloqueo de escritura.",
   expired: "No hay calendario para este año. Los avisos y el bloqueo están desactivados.",
   mode: "Protección del chat",
-  block: "Bloquear la escritura al denegar llamadas",
-  scope: "Solo bloquea la escritura si el servidor deniega las llamadas. Esta preferencia local no activa el bloqueo en todo el perfil.",
+  block: "Bloquear si se deniega",
+  scope: "La entrada se bloquea solo si el servidor rechaza la llamada. Este ajuste por sí solo no bloquea llamadas.",
   locked: "La tarifa de la API se ha duplicado. Podrás escribir a las {time}.",
   lockBadge: "Bloqueado · 2×",
   unsupported: "En este entorno solo se admiten avisos.",
@@ -1219,7 +1223,8 @@ var es_default = {
   confirmAll: "¿Revocar los {n} permisos?",
   language: "Idioma",
   auto: "Automático",
-  dispatch: "Peak Guard bloqueó esta solicitud antes de enviarla. Vuelve a intentarlo manualmente después de las {time} o desactiva la protección en Ajustes → Peak Guard."
+  dispatch: "Peak Guard bloqueó esta solicitud antes de enviarla. Vuelve a intentarlo manualmente después de las {time} o desactiva la protección en Ajustes → Peak Guard.",
+  todayPeak: "Horas punta de hoy"
 };
 
 // locale/fr.json
@@ -1263,12 +1268,12 @@ var fr_default = {
   },
   noLead: "Désactivé",
   protect: "Bloquer les appels au modèle en heures pleines",
-  commandCodeSchedule: "Du lundi au vendredi. Command Code ne précise aucune exception pour les jours fériés chinois en semaine, ils sont donc inclus.",
+  commandCodeSchedule: "Flash 1214 suit les horaires du lundi au vendredi, jours fériés chinois en semaine compris.",
   referenceTitle: "Rappels facultatifs · DeepSeek V4.1 Flash",
   referenceHint: "Aucune majoration commune confirmée pour ces fournisseurs. Les horaires officiels de DeepSeek servent de repère, sans blocage de la saisie ni des appels.",
   referenceBadge: "Tarif non vérifié",
-  alibabaSchedule: "Les modèles Flash concernés sur Alibaba Cloud Model Studio suivent ces horaires. Le tarif dépend de la fin de la réponse et peut augmenter pendant un appel. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
-  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés sur Alibaba Cloud pour ce profil, sous-tâches et automatisations comprises.\nLes alertes du chat restent indépendantes. Les requêtes en cours continuent. Reprenez les tâches manuellement.",
+  alibabaSchedule: "Les modèles Flash concernés sont facturés en fin de réponse. Un appel en cours peut être majoré. Comme chez DeepSeek, les week-ends et jours fériés chinois sont exclus.",
+  protectionScope: "Bloque les nouveaux appels à DeepSeek officiel, Command Code Flash 1214 et aux modèles Flash concernés d’Alibaba Cloud, y compris les sous-tâches et automatisations. Les appels en cours continuent. Reprenez les tâches manuellement.",
   unavailable: "La protection des appels est indisponible pour ce profil.",
   readOnly: "Ce profil est en lecture seule.",
   saveError: "La règle a changé ou n’a pas pu être enregistrée. Vérifiez-la avant de réessayer.",
@@ -1276,8 +1281,8 @@ var fr_default = {
   missing: "Le calendrier de {year} manque. Effectuez une mise à jour avant janvier pour conserver les alertes et le verrouillage de la saisie.",
   expired: "Calendrier indisponible pour cette année. Les alertes et le verrouillage sont désactivés.",
   mode: "Protection de la saisie",
-  block: "Verrouiller la saisie en cas de refus",
-  scope: "La saisie est verrouillée uniquement si le serveur refuse les appels. Ce réglage local n’active pas le blocage pour tout le profil.",
+  block: "Verrouiller en cas de refus",
+  scope: "La saisie se verrouille uniquement si l’hôte refuse un appel. Ce réglage seul ne bloque aucun appel.",
   locked: "Le tarif de l’API est doublé. La saisie sera déverrouillée à {time}.",
   lockBadge: "Verrouillé · 2×",
   unsupported: "Seules les alertes sont disponibles dans cet environnement.",
@@ -1350,7 +1355,8 @@ var fr_default = {
   confirmAll: "Révoquer les {n} autorisations ?",
   language: "Langue",
   auto: "Auto",
-  dispatch: "Peak Guard a bloqué cette requête avant son envoi. Réessayez manuellement après {time} ou désactivez la protection dans Paramètres → Peak Guard."
+  dispatch: "Peak Guard a bloqué cette requête avant son envoi. Réessayez manuellement après {time} ou désactivez la protection dans Paramètres → Peak Guard.",
+  todayPeak: "Pointe du jour"
 };
 
 // src/shared/language.ts
@@ -1461,15 +1467,14 @@ var usePreferences = () => (0, import_react3.useSyncExternalStore)(subscribePref
 var settings_default = `.peak-settings {\r
   --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\r
   --peak-text-base: 0.875rem;\r
-  --peak-text-title: 1rem;\r
-  --peak-text-status: 1.0625rem;\r
+  --peak-text-title: 1.05rem;\r
   --peak-text-small: 0.8125rem;\r
   --peak-text-code: 0.78125rem;\r
   --peak-weight-regular: 400;\r
   --peak-weight-medium: 500;\r
   --peak-weight-semibold: 600;\r
   --peak-weight-bold: 700;\r
-  --peak-leading-tight: 1.35;\r
+  --peak-leading-tight: 1.4;\r
   --peak-leading-body: 1.55;\r
   --peak-leading-note: 1.6;\r
   --peak-measure: 68ch;\r
@@ -1479,40 +1484,40 @@ var settings_default = `.peak-settings {\r
   --peak-space-3: 0.75rem;\r
   --peak-space-4: 1rem;\r
   --peak-space-5: 1.25rem;\r
-  --peak-space-section: 1.75rem;\r
+  --peak-space-section: 1.85rem;\r
   --peak-control-pad-y: 0.375rem;\r
   --peak-control-pad-x: 0.75rem;\r
   --peak-input-width: 6.5rem;\r
   --peak-check-size: 1rem;\r
   --peak-radius-control: 0.25rem;\r
-  --peak-bar-width: 3px;\r
   --peak-underline-width: 2px;\r
 \r
   --peak-fg: inherit;\r
   --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);\r
-  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);\r
+  --peak-fg-muted: color-mix(in srgb, currentColor 72%, transparent);\r
   --peak-rule: color-mix(in srgb, currentColor 14%, transparent);\r
-  --peak-rule-subtle: color-mix(in srgb, currentColor 9%, transparent);\r
-  --peak-surface-rate: color-mix(in srgb, currentColor 4%, transparent);\r
   --peak-surface-control: color-mix(in srgb, currentColor 6%, transparent);\r
   --peak-surface-control-hover: color-mix(in srgb, currentColor 11%, transparent);\r
-  --peak-border-control: color-mix(in srgb, currentColor 18%, transparent);\r
   --peak-focus-ring: color-mix(in srgb, currentColor 55%, transparent);\r
 \r
-  --peak-tone-danger: #c93b3f;\r
+  --peak-tone-danger: #b32c3c;\r
+  --peak-action: #215ac5;\r
+  --peak-calm: #08765f;\r
   --peak-tone-warn: #b87914;\r
-  --peak-tone-calm: color-mix(in srgb, currentColor 38%, transparent);\r
   --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);\r
   --peak-surface-warn: color-mix(in srgb, var(--peak-tone-warn) 10%, transparent);\r
   --peak-danger-bg: #b83236;\r
   --peak-danger-bg-hover: #9f292d;\r
   --peak-danger-fg: #ffffff;\r
-  --peak-accent: currentColor;\r
+  --peak-accent: var(--peak-action);\r
 \r
   display: grid;\r
   grid-template-columns: minmax(0, 1fr);\r
   gap: var(--peak-space-section);\r
-  max-width: var(--peak-measure);\r
+  text-wrap: pretty;\r
+  max-width: 46rem;\r
+  container-type: inline-size;\r
+  word-break: normal;\r
   padding-block: var(--peak-space-3);\r
   font-family: var(--peak-font);\r
   font-size: var(--peak-text-base);\r
@@ -1548,10 +1553,9 @@ var settings_default = `.peak-settings {\r
 .peak-settings .peak-languages {\r
   display: flex;\r
   flex-wrap: wrap;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-1) var(--peak-space-4);\r
   margin-top: var(--peak-space-3);\r
-  border-bottom: 1px solid var(--peak-rule);\r
 }\r
 \r
 .peak-settings :where(button, select, input[type="number"], .peak-planner input) {\r
@@ -1559,7 +1563,7 @@ var settings_default = `.peak-settings {\r
   max-width: 100%;\r
   min-width: 0;\r
   padding: var(--peak-control-pad-y) var(--peak-control-pad-x);\r
-  border: 1px solid var(--peak-border-control);\r
+  border: 0;\r
   border-radius: var(--peak-radius-control);\r
   background: var(--peak-surface-control);\r
   color: var(--peak-fg);\r
@@ -1620,7 +1624,7 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   width: var(--peak-check-size);\r
   height: var(--peak-check-size);\r
   margin: 0;\r
-  margin-top: 0.125rem;\r
+  margin-top: 0;\r
   accent-color: var(--peak-accent);\r
 }\r
 \r
@@ -1648,48 +1652,85 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   border-bottom-color: currentColor;\r
 }\r
 \r
-.peak-settings .peak-rate {\r
+body[data-ds-dark-theme] .peak-settings {\r
+  --peak-tone-danger: #ff9892;\r
+  --peak-action: #a0beff;\r
+  --peak-calm: #76d5bf;\r
+}\r
+\r
+.peak-rates, .peak-conditions, .peak-policy-control, .peak-mode {\r
   display: grid;\r
-  grid-template-columns: minmax(0, 1fr);\r
   gap: var(--peak-space-2);\r
-  padding-block: var(--peak-space-3);\r
-  background: var(--peak-surface-rate);\r
+  min-width: 0;\r
 }\r
 \r
-.peak-settings .peak-rate[data-state="peak"] {\r
-  background: var(--peak-surface-danger);\r
-}\r
+.peak-rates { gap: var(--peak-space-5); }\r
 \r
-.peak-settings .peak-rate[data-state="unknown"] {\r
-  background: var(--peak-surface-warn);\r
-}\r
-\r
-.peak-settings .peak-rate-main {\r
+.peak-rate-main, .peak-transition, .peak-ranges {\r
   display: flex;\r
   flex-wrap: wrap;\r
   align-items: baseline;\r
-  gap: var(--peak-space-1) var(--peak-space-2);\r
+  gap: 0 var(--peak-space-3);\r
 }\r
 \r
-.peak-settings .peak-rate-main strong:first-child { flex: 1 1 22ch; }\r
-\r
-.peak-settings .peak-rate-main strong {\r
-  font-size: var(--peak-text-status);\r
-  font-weight: var(--peak-weight-bold);\r
-  line-height: var(--peak-leading-tight);\r
+.peak-rate-main > strong {\r
+  font-size: 1.125rem;\r
+  letter-spacing: -.02em;\r
+  color: var(--peak-calm);\r
 }\r
 \r
-.peak-settings .peak-reason {\r
+.peak-rate[data-state="peak"] .peak-rate-main > strong { color: var(--peak-tone-danger); }\r
+.peak-rate[data-state="unknown"] .peak-rate-main > strong { color: inherit; }\r
+\r
+.peak-transition {\r
+  margin-inline-start: auto;\r
+  gap: 0 var(--peak-space-2);\r
+}\r
+\r
+.peak-transition time { font-weight: 600; }\r
+.peak-transition span, .peak-ranges, .peak-providers, .peak-reason {\r
   font-size: var(--peak-text-small);\r
-  font-weight: var(--peak-weight-medium);\r
   color: var(--peak-fg-secondary);\r
 }\r
+\r
+.peak-providers { display: block; margin-top: .15rem; }\r
+.peak-day { margin-block: 1.1rem .5rem; }\r
+.peak-track {\r
+  position: relative;\r
+  height: .55rem;\r
+  border-radius: .15rem;\r
+  background: color-mix(in srgb, currentColor 13%, transparent);\r
+}\r
+.peak-track span {\r
+  position: absolute;\r
+  height: 100%;\r
+  background: var(--peak-tone-danger);\r
+}\r
+.peak-track i {\r
+  position: absolute;\r
+  inset-block: -.28rem;\r
+  width: 3px;\r
+  transform: translateX(-50%);\r
+  background: currentColor;\r
+}\r
+.peak-ranges { margin-top: .55rem; }\r
+.peak-ranges span:first-child { margin-inline-end: auto; }\r
+.peak-ranges span:not(:first-child) { color: var(--peak-fg); font-weight: 600; }\r
+\r
+.peak-settings .peak-conditions small {\r
+  display: grid;\r
+  grid-template-columns: 8.25rem minmax(0, 1fr);\r
+  gap: .1rem .75rem;\r
+  max-width: none;\r
+}\r
+.peak-conditions b { font-weight: 600; }\r
+.peak-settings:lang(ko) { word-break: keep-all; }\r
 \r
 .peak-settings .peak-kv {\r
   display: flex;\r
   flex-wrap: wrap;\r
   justify-content: space-between;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-1) var(--peak-space-4);\r
 }\r
 \r
@@ -1710,18 +1751,21 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   font-weight: var(--peak-weight-semibold);\r
 }\r
 \r
-.peak-settings .peak-rate .peak-kv .peak-num {\r
-  color: var(--peak-fg);\r
-  font-size: var(--peak-text-base);\r
-  font-weight: var(--peak-weight-semibold);\r
+.peak-settings .peak-primary,\r
+.peak-settings .peak-actions button:enabled {\r
+  background: var(--peak-action);\r
+  color: white;\r
 }\r
+body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:enabled) {\r
+  color: #162442;\r
+}\r
+.peak-settings .peak-primary:enabled:hover,\r
+.peak-settings .peak-actions button:enabled:hover { background: var(--peak-action); filter: brightness(1.08); }\r
 \r
 .peak-settings .peak-group {\r
   display: grid;\r
   grid-template-columns: minmax(0, 1fr);\r
   gap: var(--peak-space-2);\r
-  padding-top: var(--peak-space-5);\r
-  border-top: 1px solid var(--peak-rule);\r
 }\r
 \r
 .peak-settings .peak-exceptions {\r
@@ -1734,18 +1778,71 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   display: flex;\r
   flex-wrap: wrap;\r
   justify-content: space-between;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-2) var(--peak-space-4);\r
   font-weight: var(--peak-weight-semibold);\r
   line-height: var(--peak-leading-tight);\r
 }\r
 \r
-.peak-settings .peak-row-check {\r
-  align-items: flex-start;\r
+.peak-display-options, .peak-plan-fields {\r
+  display: grid;\r
+  gap: var(--peak-space-3) var(--peak-space-5);\r
+  align-items: start;\r
+}\r
+.peak-settings .peak-policy-control .peak-row { font-size: .96rem; }\r
+.peak-settings .peak-policy > strong,\r
+.peak-settings .peak-local > strong {\r
+  font-size: var(--peak-text-small);\r
+  color: var(--peak-fg-muted);\r
+  font-weight: 500;\r
 }\r
 \r
-.peak-settings .peak-row-spaced {\r
-  margin-top: var(--peak-space-4);\r
+.peak-settings .peak-policy-control input[type=checkbox] {\r
+  appearance: none;\r
+  display: grid;\r
+  align-items: center;\r
+  flex-basis: 2.35rem;\r
+  width: 2.35rem;\r
+  height: 1.35rem;\r
+  border: 0;\r
+  padding: .18rem;\r
+  border-radius: 1rem;\r
+  background: #747981;\r
+}\r
+.peak-policy-control input[type=checkbox]::before {\r
+  content: '';\r
+  width: .99rem;\r
+  height: .99rem;\r
+  border-radius: 50%;\r
+  background: white;\r
+}\r
+.peak-settings .peak-policy-control input:checked { background: #3269d7; }\r
+.peak-policy-control input:checked::before { justify-self: end; }\r
+@media (forced-colors: active) {\r
+  .peak-settings .peak-policy-control input[type=checkbox] { appearance: auto; }\r
+  .peak-policy-control input::before { display: none; }\r
+}\r
+\r
+.peak-limit-edit, .peak-reminders {\r
+  display: flex;\r
+  flex-wrap: wrap;\r
+  align-items: center;\r
+  gap: .65rem 1.15rem;\r
+}\r
+.peak-limit-edit label { flex: 1 1 17rem; }\r
+.peak-settings .peak-limit-edit .peak-actions { margin-top: 0; }\r
+.peak-settings .peak-reminders label {\r
+  flex-direction: row-reverse;\r
+  justify-content: flex-end;\r
+  gap: .45rem;\r
+  font-weight: 500;\r
+  cursor: pointer;\r
+}\r
+.peak-settings .peak-reminders label span { flex: none; max-width: 100%; }\r
+.peak-settings .peak-reminders {\r
+  display: grid;\r
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));\r
+  margin-block: .35rem;\r
 }\r
 \r
 .peak-settings .peak-row > span {\r
@@ -1771,7 +1868,7 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
 .peak-settings .peak-callout {\r
   margin-top: var(--peak-space-1);\r
   padding: var(--peak-space-2) var(--peak-space-3);\r
-  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-warn);\r
+\r
   background: var(--peak-surface-warn);\r
   color: var(--peak-fg);\r
   font-size: var(--peak-text-small);\r
@@ -1795,7 +1892,7 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
 \r
 .peak-settings .peak-balance[data-tone="danger"] {\r
   padding: var(--peak-space-2) var(--peak-space-3);\r
-  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);\r
+\r
   background: var(--peak-surface-danger);\r
 }\r
 \r
@@ -1809,8 +1906,7 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   color: var(--peak-fg);\r
   font-size: var(--peak-text-small);\r
   font-weight: var(--peak-weight-semibold);\r
-  margin-inline-start: auto;\r
-  text-align: end;\r
+  text-align: start;\r
 }\r
 \r
 .peak-settings .peak-actions {\r
@@ -1844,14 +1940,13 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   display: flex;\r
   flex-wrap: wrap;\r
   justify-content: space-between;\r
-  align-items: flex-start;\r
+  align-items: center;\r
   gap: var(--peak-space-2) var(--peak-space-4);\r
   padding-block: var(--peak-space-3);\r
-  border-top: 1px solid var(--peak-rule-subtle);\r
 }\r
 \r
 .peak-settings .peak-approval-list li:last-child {\r
-  border-bottom: 1px solid var(--peak-rule-subtle);\r
+  padding-bottom: 0;\r
 }\r
 \r
 .peak-settings .peak-approval-info {\r
@@ -1865,7 +1960,7 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   display: flex;\r
   flex-wrap: wrap;\r
   justify-content: space-between;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: 0 var(--peak-space-3);\r
   font-weight: var(--peak-weight-semibold);\r
   line-height: var(--peak-leading-tight);\r
@@ -1890,10 +1985,10 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
 .peak-settings .peak-confirm-row {\r
   display: flex;\r
   flex-wrap: wrap;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-2) var(--peak-space-3);\r
   padding: var(--peak-space-3);\r
-  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);\r
+\r
   background: var(--peak-surface-danger);\r
   margin-top: var(--peak-space-1);\r
 }\r
@@ -1941,6 +2036,70 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   margin-top: var(--peak-space-3);\r
   overflow-wrap: anywhere;\r
   line-height: 1.6;\r
+}\r
+\r
+.peak-settings .peak-plan-result .peak-kv:last-child strong[data-fit="true"] { color: var(--peak-calm); }\r
+.peak-settings .peak-plan-result .peak-kv strong { font-weight: 600; }\r
+.peak-settings .peak-plan-result .peak-kv { align-items: baseline; }\r
+.peak-settings .peak-plan-result small { margin-bottom: .3rem; }\r
+.peak-settings .peak-planner .peak-primary { margin-top: .35rem; }\r
+.peak-settings .peak-approval-list li > button { background: transparent; color: var(--peak-tone-danger); }\r
+.peak-settings .peak-approval-list li > button:hover { background: var(--peak-surface-danger); }\r
+.peak-settings .peak-group > strong:first-child:not(.peak-policy > strong, .peak-local > strong),\r
+.peak-settings .peak-list-head strong { font-size: .96rem; font-weight: 650; }\r
+\r
+@container (min-width: 32rem) {\r
+  .peak-settings .peak-header {\r
+    grid-template-columns: auto 1fr;\r
+    align-items: center;\r
+    column-gap: 1rem;\r
+  }\r
+  .peak-settings .peak-languages {\r
+    grid-area: 1 / 2;\r
+    justify-content: end;\r
+    margin-top: 0;\r
+    column-gap: .85rem;\r
+  }\r
+  .peak-settings .peak-subtitle { grid-column: 1 / -1; }\r
+  .peak-display-options { grid-template-columns: 1.4fr 1fr; }\r
+  .peak-plan-fields { grid-template-columns: 1.1fr 1.35fr .85fr; gap: .75rem; }\r
+  .peak-settings .peak-plan-fields .peak-row,\r
+  .peak-settings .peak-display-options .peak-row {\r
+    display: grid;\r
+    grid-template-columns: minmax(0, 1fr);\r
+    gap: .45rem;\r
+    align-content: end;\r
+    min-width: 0;\r
+    height: 100%;\r
+  }\r
+  .peak-settings .peak-display-options { align-items: end; }\r
+  .peak-settings .peak-mode { display: contents; }\r
+  .peak-settings .peak-mode small { grid-column: 1 / -1; grid-row: 2; }\r
+  .peak-settings .peak-plan-fields :is(select,input),\r
+  .peak-settings .peak-display-options select {\r
+    width: 100%;\r
+    min-height: 2.25rem;\r
+  }\r
+}\r
+@container (max-width: 31.99rem) {\r
+  .peak-settings .peak-conditions small { grid-template-columns: minmax(0,1fr); }\r
+  .peak-plan-fields, .peak-display-options, .peak-mode { grid-template-columns: minmax(0, 1fr); }\r
+  .peak-settings .peak-display-options .peak-row, .peak-settings .peak-plan-fields .peak-row {\r
+    display: grid;\r
+    grid-template-columns: minmax(0,1fr);\r
+    gap: .375rem;\r
+  }\r
+  .peak-settings .peak-display-options select, .peak-settings .peak-plan-fields :is(select,input) {\r
+    width: 100%;\r
+    min-height: 2.25rem;\r
+  }\r
+  .peak-settings .peak-plan-result .peak-kv { display: grid; gap: .15rem; }\r
+  .peak-settings .peak-plan-result .peak-kv strong { text-align: start; }\r
+  .peak-transition { margin-inline-start: 0; }\r
+  .peak-ranges span:first-child { flex-basis: 100%; }\r
+  .peak-rate-main { flex-direction: column; }\r
+  .peak-settings .peak-row > span { flex-basis: 12ch; }\r
+  .peak-settings .peak-limit-edit .peak-actions { margin-inline-start: auto; }\r
 }\r
 `;
 
@@ -2017,32 +2176,34 @@ function Planner({ t, lang }) {
   const at = (ms, s) => time(ms) + " · " + state(s);
   return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "peak-group peak-planner", "aria-label": p.title, children: [
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: p.title }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.provider }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", { name: "peak-provider", value: provider.id, onChange: (e) => {
-        const next = routes.find((item) => item.id === e.target.value);
-        if (next) {
-          setProvider(next);
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-fields", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.provider }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", { name: "peak-provider", value: provider.id, onChange: (e) => {
+          const next = routes.find((item) => item.id === e.target.value);
+          if (next) {
+            setProvider(next);
+            setResult(void 0);
+          }
+        }, children: routes.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: item.id, children: item.name }, item.id)) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.start }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
+          setStart(e.target.value);
           setResult(void 0);
-        }
-      }, children: routes.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: item.id, children: item.name }, item.id)) })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.start }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
-        setStart(e.target.value);
-        setResult(void 0);
-      } })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.duration }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", name: "peak-duration", value: duration, onChange: (e) => {
-        setDuration(e.target.value);
-        setResult(void 0);
-      } })
+        } })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.duration }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", name: "peak-duration", value: duration, onChange: (e) => {
+          setDuration(e.target.value);
+          setResult(void 0);
+        } })
+      ] })
     ] }),
     !valid && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { role: "alert", children: p.invalid.replace("{max}", String(maxMinutes)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { type: "button", disabled: !valid, onClick: () => {
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "peak-primary", type: "button", disabled: !valid, onClick: () => {
       if (valid) setResult(planWork(provider.route, date.getTime(), Number(duration)));
     }, children: p.preview }),
     result && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-result", "aria-live": "polite", children: [
@@ -2065,7 +2226,7 @@ function Planner({ t, lang }) {
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.candidate }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: result.candidate !== null ? time(result.candidate) : p.noFit.replace("{days}", String(horizonDays)) })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { "data-fit": result.candidate !== null, children: result.candidate !== null ? time(result.candidate) : p.noFit.replace("{days}", String(horizonDays)) })
       ] })
     ] })
   ] });
@@ -2074,20 +2235,49 @@ function Planner({ t, lang }) {
 // src/client/Rates.tsx
 var import_react5 = require("react");
 var import_jsx_runtime2 = require("react/jsx-runtime");
-function RateRow({ names, schedule: schedule2, t, lang, zone, calendar }) {
+function dailyPeaks(route, start, end) {
+  const peaks = [];
+  for (let time = start; time < end; ) {
+    const slot = evaluateFor(route, time);
+    if (!slot.nextChange || slot.nextChange <= time) return [];
+    const until = Math.min(slot.nextChange, end);
+    if (slot.state === "peak") peaks.push({ time, until });
+    time = until;
+  }
+  return peaks;
+}
+function DaySchedule({ now, day: day3, lang, t }) {
+  const { start, end, peaks } = day3;
+  if (!peaks.length) return null;
+  const percent = (ms) => 100 * ms / (end - start) + "%";
+  const format = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const ranges = peaks.map(({ time, until }) => format.format(time) + "–" + (until === end ? "24:00" : format.format(until)));
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-day", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-track", "aria-hidden": "true", children: [
+      peaks.map(({ time, until }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { style: { left: percent(time - start), width: percent(until - time) } }, time)),
+      now !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", { style: { left: percent(now - start) }, title: format.format(now) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-ranges", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.todayPeak }),
+      ranges.map((range, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: range }, i))
+    ] })
+  ] });
+}
+function RateRow({ names, schedule: schedule2, t, lang, zone, calendar, now, day: day3 }) {
   const { state, reason, nextChange } = schedule2;
   const expiry = calendar && nextChange !== null && evaluatePeak(nextChange).state === "unknown" && state !== "peak";
   const label = state === "peak" ? t.end : expiry ? t.expiry : t.start;
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate", "data-state": state, children: [
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate-main", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: names }),
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t[state] }),
-      (reason === "holiday" || reason === "weekend") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "peak-reason", children: t[reason] })
+      (reason === "holiday" || reason === "weekend") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "peak-reason", children: t[reason] }),
+      nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-transition", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("time", { className: "peak-num", dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang, zone) })
+      ] })
     ] }),
-    nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("time", { className: "peak-num", dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang, zone) })
-    ] })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "peak-providers", children: names }),
+    state !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DaySchedule, { now, day: day3, lang, t })
   ] });
 }
 function Rates({ reading, t, lang }) {
@@ -2095,7 +2285,7 @@ function Rates({ reading, t, lang }) {
   const official2 = reading?.data ?? evaluatePeak(now);
   const cc = reading?.data.commandcode ?? weekdayPeak(now);
   const [, tick] = (0, import_react5.useReducer)((n) => n + 1, 0);
-  const boundary = Math.min(official2.nextChange ?? Infinity, cc.nextChange ?? Infinity);
+  const boundary = Math.min(official2.nextChange ?? Infinity, cc.nextChange ?? Infinity, new Date(now).setHours(24, 0, 0, 0));
   (0, import_react5.useEffect)(() => {
     if (reading) return;
     let timer;
@@ -2112,20 +2302,26 @@ function Rates({ reading, t, lang }) {
       document.removeEventListener("visibilitychange", sync2);
     };
   }, [reading, boundary]);
-  const same = cc.state === official2.state && cc.nextChange === official2.nextChange;
+  const start = new Date(now).setHours(0, 0, 0, 0);
+  const end = new Date(start).setHours(24);
+  const [china, weekday] = (0, import_react5.useMemo)(() => [
+    { start, end, peaks: dailyPeaks("deepseek-official", start, end) },
+    { start, end, peaks: dailyPeaks("commandcode", start, end) }
+  ], [start, end]);
+  const same = cc.state === official2.state && cc.nextChange === official2.nextChange && china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) => time === weekday.peaks[i].time && until === weekday.peaks[i].until);
   const year = new Date(now + 8 * 36e5).getUTCFullYear();
-  const shared = { t, lang, zone: reading?.zone };
+  const shared = { now: reading?.time, t, lang, zone: reading?.zone };
   const names = "DeepSeek · Alibaba Cloud";
-  const command = "Command Code · DeepSeek V4.1 Flash 1214";
+  const command = "Command Code";
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate-wrap", children: [
     !reading && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("strong", { role: "status", children: [
       t.diagnosis.unconfirmed,
       " · ",
       t.diagnosis.preview
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-group", "aria-live": "polite", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, calendar: true, schedule: official2, names: same ? names + " · " + command : names }),
-      !same && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, schedule: cc, names: command })
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rates", "aria-live": "polite", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, calendar: true, day: china, schedule: official2, names: same ? names + " · " + command : names }),
+      !same && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, day: weekday, schedule: cc, names: command })
     ] }),
     reading && !reading.data.commandcode && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
       "Command Code · ",
@@ -2140,10 +2336,15 @@ function Rates({ reading, t, lang }) {
       " · ",
       t.missing.replace("{year}", String(year + 1))
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: t.alibabaSchedule }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-      "Command Code · ",
-      t.commandCodeSchedule
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-conditions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Alibaba Cloud" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.alibabaSchedule })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Command Code" }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.commandCodeSchedule })
+      ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
   ] });
@@ -2304,7 +2505,7 @@ function selected(selection, reminders2) {
 
 // src/client/ExceptionControl.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
-function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t }) {
+function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t, lang }) {
   const pinned = (0, import_react8.useRef)();
   const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial;
   function open() {
@@ -2320,7 +2521,7 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
     await change.submit({ ...target, serial: allowed ? latest() : pinned.current ?? latest(), minutes: allowed ? 0 : minutes });
     dialog.current?.close();
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-exception", onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-exception", lang, onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
     !allowed && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-dialog-head", children: [
@@ -2331,8 +2532,6 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
           target.model
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: t.planner[metered[target.provider].timing] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "peak-dialog-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.duration }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
@@ -2353,6 +2552,8 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
           }
         )
       ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: t.planner[metered[target.provider].timing] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("footer", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
@@ -2431,15 +2632,21 @@ function Diagnosis(props) {
           }
         ),
         open && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("dialog", { className: "peak-session-report", ref: dialog, "aria-label": d.title, onClose: () => setOpen(false), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: d.title }),
-          current2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-dialog-target", children: [
-            current2.provider,
-            " · ",
-            current2.model
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-dialog-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: d.title }),
+            current2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-dialog-target", children: [
+              current2.provider,
+              " · ",
+              current2.model
+            ] })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { "aria-live": "polite", children: [
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: explain(props) }),
-            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t.alibabaSchedule }),
+            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: "Alibaba Cloud" }),
+              " · ",
+              t.alibabaSchedule
+            ] }),
             props.route && props.route !== "reference" && metered[props.route].timing === "unspecified" && props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== "bypass" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t.planner.unspecified }),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
               t.mode,
@@ -2485,14 +2692,12 @@ var composer_default = `:is([data-peak-guard], .peak-exception) {\r
   --peak-control-pad-x: 0.75rem;\r
   --peak-radius: 0.25rem;\r
   --peak-dialog-radius: 0.375rem;\r
-  --peak-dialog-width: min(56ch, 92vw);\r
+  --peak-dialog-width: min(32rem, 92vw);\r
   --peak-tone-danger: #c93b3f;\r
   --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);\r
   --peak-control-bg: color-mix(in srgb, currentColor 7%, transparent);\r
   --peak-control-bg-hover: color-mix(in srgb, currentColor 13%, transparent);\r
-  --peak-rule: color-mix(in srgb, currentColor 16%, transparent);\r
   --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);\r
-  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);\r
   --peak-backdrop: rgba(0, 0, 0, 0.45);\r
   --peak-danger-bg: #b83236;\r
   --peak-danger-bg-hover: #9f292d;\r
@@ -2514,7 +2719,7 @@ var composer_default = `:is([data-peak-guard], .peak-exception) {\r
 \r
 [data-peak-guard] {\r
   display: inline-flex;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: 0 var(--peak-space-1);\r
   white-space: normal;\r
   flex-wrap: wrap;\r
@@ -2534,7 +2739,7 @@ var composer_default = `:is([data-peak-guard], .peak-exception) {\r
 \r
 .peak-exception {\r
   display: inline-flex;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-2);\r
   font-family: var(--peak-font);\r
 }\r
@@ -2561,7 +2766,7 @@ body[data-ds-dark-theme] .peak-exception select {\r
   font-size: var(--peak-text-badge);\r
   font-weight: var(--peak-weight-medium);\r
   padding: var(--peak-space-1) var(--peak-space-2);\r
-  border: 1px solid var(--peak-rule);\r
+  border: 0;\r
   border-radius: var(--peak-radius);\r
   color: inherit;\r
   background: var(--peak-control-bg);\r
@@ -2594,7 +2799,7 @@ body[data-ds-dark-theme] .peak-exception select {\r
   padding: var(--peak-space-6);\r
   box-sizing: border-box;\r
   width: var(--peak-dialog-width);\r
-  border: 1px solid var(--peak-rule);\r
+  border: 0;\r
   border-radius: var(--peak-dialog-radius);\r
   box-shadow: none;\r
   line-height: var(--peak-leading-body);\r
@@ -2604,6 +2809,7 @@ body[data-ds-dark-theme] .peak-exception select {\r
   white-space: normal;\r
   overflow-wrap: anywhere;\r
   font-size: var(--peak-text-dialog);\r
+  text-wrap: pretty;\r
   font-variant-numeric: tabular-nums;\r
 }\r
 \r
@@ -2614,8 +2820,7 @@ body[data-ds-dark-theme] .peak-exception select {\r
 .peak-exception .peak-dialog-head {\r
   display: grid;\r
   gap: var(--peak-space-1);\r
-  padding-bottom: var(--peak-space-3);\r
-  border-bottom: 1px solid var(--peak-rule);\r
+  padding-bottom: .7rem;\r
 }\r
 \r
 .peak-exception .peak-dialog-head strong {\r
@@ -2626,7 +2831,7 @@ body[data-ds-dark-theme] .peak-exception select {\r
 \r
 .peak-exception .peak-dialog-target {\r
   font-size: var(--peak-text-small);\r
-  color: var(--peak-fg-muted);\r
+  color: var(--peak-fg-secondary);\r
 }\r
 \r
 .peak-exception .peak-dialog-consent {\r
@@ -2640,14 +2845,15 @@ body[data-ds-dark-theme] .peak-exception select {\r
   display: flex;\r
   flex-wrap: wrap;\r
   justify-content: space-between;\r
-  align-items: baseline;\r
+  align-items: center;\r
   gap: var(--peak-space-2) var(--peak-space-4);\r
-  padding-top: var(--peak-space-3);\r
-  border-top: 1px solid var(--peak-rule);\r
+  padding-block: var(--peak-space-2);\r
+\r
   font-weight: var(--peak-weight-semibold);\r
 }\r
 \r
 .peak-exception .peak-dialog-row select {\r
+  min-height: 2.25rem;\r
   font-size: var(--peak-text-small);\r
   padding: var(--peak-control-pad-y) var(--peak-control-pad-x);\r
   text-align: start;\r
@@ -2668,13 +2874,12 @@ body[data-ds-dark-theme] .peak-exception select {\r
 \r
 .peak-exception footer button:last-child {\r
   background: var(--peak-danger-bg);\r
-  border-color: var(--peak-danger-bg);\r
+\r
   color: var(--peak-danger-fg);\r
 }\r
 \r
 .peak-exception footer button:last-child:enabled:hover {\r
   background: var(--peak-danger-bg-hover);\r
-  border-color: var(--peak-danger-bg-hover);\r
 }\r
 \r
 .peak-diagnosis input[type="button"] {\r
@@ -2696,8 +2901,11 @@ body[data-ds-dark-theme] .peak-exception select {\r
 .peak-diagnosis dialog p { margin: .65em 0; }\r
 .peak-diagnosis dialog input[type="button"] {\r
   margin-top: .75em;\r
+  display: block;\r
+  margin-inline-start: auto;\r
   background: var(--peak-control-bg);\r
-  padding: .45em 1em;\r
+  border-radius: .35rem;\r
+  padding: .6em 1.15em;\r
 }\r
 \r
 .peak-change-notice {\r
@@ -2714,6 +2922,19 @@ body[data-ds-dark-theme] .peak-exception select {\r
   color: inherit;\r
   text-decoration: underline;\r
   cursor: pointer;\r
+}\r
+\r
+.peak-exception:lang(ko) dialog { word-break: keep-all; }\r
+.peak-exception .peak-dialog-consent:first-of-type { color: inherit; }\r
+.peak-exception .peak-dialog-consent:first-of-type::first-line,\r
+.peak-session-report p:first-child { color: inherit; font-weight: 550; }\r
+.peak-exception .peak-dialog-consent + p,\r
+.peak-session-report p:not(:first-child) { font-size: var(--peak-text-small); color: var(--peak-fg-secondary); }\r
+.peak-exception footer button:first-child { background: transparent; }\r
+.peak-exception .peak-dialog-row select { min-width: 0; }\r
+.peak-exception .peak-dialog-target { font-variant-numeric: tabular-nums; }\r
+@media (forced-colors: active) {\r
+  .peak-exception button, .peak-exception dialog { outline: 1px solid ButtonText; }\r
 }\r
 `;
 
@@ -2854,6 +3075,7 @@ function Warning({ clock, host, sessionId, language: language2 }) {
       {
         clock,
         change,
+        lang,
         supportsOnce: !!extra.once,
         t,
         allowed: !!held,
@@ -2891,27 +3113,29 @@ function QuotaControl({ change, data, quota, t }) {
     });
   }
   if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-group", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "peak-row", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.quota }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-        "input",
-        {
-          type: "number",
-          min: "0",
-          step: "1",
-          value,
-          disabled: busy,
-          onChange: (event) => setValue(event.target.value)
-        }
-      )
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-group peak-limit", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-limit-edit", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.quota }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          "input",
+          {
+            type: "number",
+            min: "0",
+            step: "1",
+            value,
+            disabled: busy,
+            onChange: (event) => setValue(event.target.value)
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: t.quotaHint }),
     quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
       quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "peak-balance-status", children: t.paused }),
       /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) })
+    ] })
   ] });
 }
 
@@ -2937,7 +3161,7 @@ function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
   return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
     /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-kv peak-list-head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t.approvals }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "peak-num peak-count", children: rows.length })
+      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "peak-num peak-count", children: rows.length })
     ] }),
     rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { children: [
@@ -3009,7 +3233,7 @@ function Control({ form, t }) {
   if (state.status !== "ready" || state.value?.policy?.schema !== 1 || state.revision === void 0) {
     return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.unavailable });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-group", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-policy-control", children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "peak-row peak-row-check", children: [
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t.protect }),
       /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
@@ -3062,53 +3286,39 @@ function Panel({ context, clock }) {
       }) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Rates, { reading, lang, t }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group peak-policy", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.diagnosis.profile }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Protection, { host: context, t })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group peak-local", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.diagnosis.address }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.mode }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
-          "select",
-          {
-            value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
-            onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
-            children: [
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "warn", children: t.warn }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "block", children: t.block }),
-              /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "off", children: t.off })
-            ]
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.scope }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row peak-row-spaced", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.lead }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
-          const lead = leads.find((n) => String(n) === e.target.value);
-          if (lead !== void 0) setPreference({ lead });
-        }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-display-options", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-mode", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.mode }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
+              "select",
+              {
+                value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
+                onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
+                children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "warn", children: t.warn }),
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "block", children: t.block }),
+                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "off", children: t.off })
+                ]
+              }
+            )
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.scope })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.lead }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
+            const lead = leads.find((n) => String(n) === e.target.value);
+            if (lead !== void 0) setPreference({ lead });
+          }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+        ] })
       ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.referenceTitle }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.referenceHint }),
-      references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row peak-row-check", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: name }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-          "input",
-          {
-            type: "checkbox",
-            "aria-label": name,
-            checked: !!prefs[id],
-            disabled: !prefs.enabled,
-            onChange: (event) => setPreference({ [id]: event.target.checked })
-          }
-        )
-      ] }, id)),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
     ] }),
     (reading?.data.quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice) && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-exceptions", children: [
       reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
@@ -3135,7 +3345,25 @@ function Panel({ context, clock }) {
       ),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ChangeNotice, { change: approvalChange, t })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Planner, { t, lang })
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Planner, { t, lang }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.referenceTitle }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.referenceHint }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "peak-reminders", children: references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row peak-row-check", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: name }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+          "input",
+          {
+            type: "checkbox",
+            "aria-label": name,
+            checked: !!prefs[id],
+            disabled: !prefs.enabled,
+            onChange: (event) => setPreference({ [id]: event.target.checked })
+          }
+        )
+      ] }, id)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
+    ] })
   ] });
 }
 function apply(host) {
