@@ -1,0 +1,99 @@
+name: Validate and publish Peak Guard
+run-name: "${{ inputs.publish && 'Publish' || 'Validate' }} Peak Guard ${{ inputs.version }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable version matching main and its Git tag (e.g. 1.13.0)
+        required: true
+        type: string
+      publish:
+        description: Publish the verified tarball to npm latest
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: peak-guard-npm-release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  validate:
+    if: github.repository == '0disoft/dsh-peak-guard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      integrity: ${{ steps.pack.outputs.integrity }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check tagged release inputs
+        run: |
+          node scripts/npm-release.mjs check
+          git merge-base --is-ancestor "refs/tags/v$VERSION" HEAD
+          git diff --exit-code "refs/tags/v$VERSION" HEAD -- . ':!docs' ':!.github' ':!scripts/npm-release.mjs' ':!test'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck, build and test the packed archive
+        run: |
+          npm test
+          git diff --exit-code HEAD
+      - name: Record tested archive integrity
+        id: pack
+        run: |
+          node scripts/npm-release.mjs pack
+          npm publish "0disoft-dsh-peak-guard-$VERSION.tgz" --dry-run --ignore-scripts --access public
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        with:
+          name: peak-guard-${{ inputs.version }}
+          path: 0disoft-dsh-peak-guard-${{ inputs.version }}.tgz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish:
+    needs: validate
+    if: inputs.publish && github.repository == '0disoft/dsh-peak-guard' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      EXPECTED_INTEGRITY: ${{ needs.validate.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.validate.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Check archive and current npm version
+        id: preflight
+        run: node scripts/npm-release.mjs preflight
+      - name: Publish through npm Trusted Publishing
+        if: steps.preflight.outputs.publish == 'true'
+        run: npm publish "0disoft-dsh-peak-guard-$VERSION.tgz" --ignore-scripts --access public --tag latest --provenance --registry=https://registry.npmjs.org/
+      - name: Verify npm latest and archive integrity
+        if: steps.preflight.outputs.publish == 'true'
+        run: node scripts/npm-release.mjs verify
