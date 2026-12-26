@@ -166,6 +166,10 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
   return {
     calls: () => calls, cursors, traffic,
     interceptPost(fn) { intercept = fn },
+    duration(value) {
+      act(() => root.root.findByType('select').props.onChange({ target: { value } }))
+    },
+    consent: () => root.root.findAllByProps({ className: 'peak-dialog-consent' }).map(n => n.children.join('')),
     notices: () => root.root.findAllByProps({ className: 'peak-change-notice' }).map(n => n.children[0]),
     diagnose(index) {
       const trigger = root.root.findAllByProps({ 'aria-haspopup': 'dialog' })[index]
@@ -1493,4 +1497,66 @@ test('local previews distinguish completion rates without mutating the host, loc
     assert.equal(panel.result()[3], '85')
     assert.equal(writes(f), 0)
   } finally { panel.close(); f.dispose() }
+})
+
+test('an unrelated shorter grant cannot confirm a lost timed approval, including near the peak end', async () => {
+  for (const [requested, actual, matched] of [[30, 5, false], [15, 5, false], [15, 15, true], [30, 30, true]]) {
+    const f = await fixture('en')
+    try {
+      await f.policy('enforce')
+      const exceptions = { version: 1, serial: 4, grants: [], once: [] }
+      await f.response({ exceptions })
+      await f.focus('2026-12-21T03:40:00Z')
+      await clickChange(f, 'Allow this session')
+      f.duration(String(requested))
+      let received
+      f.interceptPost(input => {
+        received = input.minutes
+        exceptions.serial++
+        exceptions.grants = [{ ...approval, until: Math.min(input.peakEnd, input.peakEnd + (actual - 20) * 60000) }]
+        throw Error('no response')
+      })
+      await clickChange(f, 'Allow multiple calls')
+      assert.equal(received, requested)
+      assert.match(f.notices()[0], matched ? /matched/ : /Outcome unknown/)
+      assert.equal(writes(f), 1)
+    } finally { f.dispose() }
+  }
+})
+
+test('local schedule continues across a holiday boundary offline without confirming protection', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await f.focus('2027-02-05T00:59:00Z')
+    await f.online(false)
+    const calls = f.calls()
+    assert.match(panel.content(), /Host decision unconfirmed/)
+    assert.ok(panel.times().includes('2027-02-05T01:00:00.000Z'))
+    assert.deepEqual([...f.timers.values()], [60000])
+    await f.fire('2027-02-05T01:00:00Z')
+    assert.ok(panel.times().includes('2027-02-05T04:00:00.000Z'))
+    assert.match(panel.content(), /Chinese public holiday/)
+    assert.equal(f.calls(), calls)
+    assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+  } finally { panel.close(); f.dispose() }
+  assert.equal(f.timers.size, 0)
+})
+
+test('approval dialogs show billing timing for the selected model in each language', async () => {
+  for (const lang of ['en', 'ko', 'zh', 'hi', 'es', 'fr']) {
+    const f = await fixture(lang)
+    try {
+      const t = require('../locale/' + lang + '.json')
+      await f.policy('enforce')
+      await f.response({ actions: { 'deepseek-official': 'deny', 'deepseek-account': 'bypass', alibaba: 'deny' },
+        exceptions: { version: 1, serial: 0, grants: [], once: [] } })
+      assert.ok(f.consent().includes(t.planner.unspecified))
+      act(() => f.models.a.set({ ...f.selection(), current: { provider: 'alibaba', model: 'deepseek-v4.1-flash' } }))
+      assert.ok(f.consent().includes(t.planner.completion))
+      f.duration('5')
+      assert.ok(f.consent().includes(t.planner.completion))
+      assert.equal(writes(f), 0)
+    } finally { f.dispose() }
+  }
 })

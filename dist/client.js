@@ -200,7 +200,7 @@ function scheduleFor(data, id) {
 }
 
 // src/client.tsx
-var import_react14 = require("react");
+var import_react15 = require("react");
 
 // src/client/changes.ts
 var import_react = require("react");
@@ -216,7 +216,7 @@ function rejection(response) {
   const code = response.headers?.get("X-Peak-Guard-Reason");
   return code && Object.hasOwn(reasons, code) ? reasons[code] : "changeError";
 }
-function reconcile(input, data) {
+function reconcile({ input, hostTime }, data) {
   if (input.generation !== data.generation || input.revision !== data.revision) return "changeUnknown";
   if ("nextLimit" in input) {
     const q = data.quota;
@@ -231,10 +231,13 @@ function reconcile(input, data) {
   const grants2 = input.minutes === "once" ? extra.once : extra.grants;
   const grant = grants2?.find((g) => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model);
   if (!grant) return "changeUnknown";
-  const latest = typeof input.minutes === "number" ? Math.min(input.peakEnd, data.issuedAt + input.minutes * 6e4) : input.peakEnd;
-  return grant.until <= latest && (typeof input.minutes === "number" || grant.until === input.peakEnd) ? "changeMatched" : "changeUnknown";
+  if (typeof input.minutes !== "number") return grant.until === input.peakEnd ? "changeMatched" : "changeUnknown";
+  if (hostTime === void 0 || hostTime > data.issuedAt) return "changeUnknown";
+  const duration = input.minutes * 6e4;
+  const expiry = (at) => Math.min(input.peakEnd, at + duration);
+  return grant.until >= expiry(hostTime) && grant.until <= expiry(data.issuedAt) ? "changeMatched" : "changeUnknown";
 }
-function createChanges(refresh) {
+function createChanges(hostTime, refresh) {
   const states = /* @__PURE__ */ new Map();
   const listeners2 = /* @__PURE__ */ new Map();
   function update(key2, state) {
@@ -244,6 +247,7 @@ function createChanges(refresh) {
   }
   async function submit(key2, input) {
     if (states.get(key2)?.busy) return;
+    const pending2 = { input, hostTime: hostTime() };
     update(key2, { busy: true });
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 5e3);
@@ -260,7 +264,7 @@ function createChanges(refresh) {
       else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
       else throw Error("Unexpected response");
     } catch {
-      update(key2, { busy: true, notice: "changeChecking", pending: input });
+      update(key2, { busy: true, notice: "changeChecking", pending: pending2 });
     } finally {
       window.clearTimeout(timeout);
       refresh();
@@ -410,7 +414,7 @@ function createClock(host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let expires = 0;
   let channel;
-  const changes = createChanges(() => {
+  const changes = createChanges(() => previous?.issuedAt, () => {
     refresh(void 0, true);
     channel?.postMessage("refresh");
   });
@@ -433,7 +437,11 @@ function createClock(host) {
     if (event?.type === "focus" && focusLoading && !request?.signal.aborted && !document.hidden && navigator.onLine !== false && Date.now() < expires) return;
     stop();
     if (!retain && event?.type !== "focus" || Date.now() >= expires || document.hidden || navigator.onLine === false) publish2(null);
-    if (!listeners2.size || event?.type === "offline" || document.hidden || navigator.onLine === false) return;
+    if (!listeners2.size || event?.type === "offline" || navigator.onLine === false) {
+      changes.settle();
+      return;
+    }
+    if (document.hidden) return;
     focusLoading = event?.type === "focus";
     void load(!retain && !focusLoading);
   }
@@ -530,6 +538,7 @@ function createClock(host) {
         stop();
         reading = null;
         previous = void 0;
+        changes.settle();
       };
       refresh();
     }
@@ -647,7 +656,7 @@ var en_default = {
   deniedBadge: "Calls blocked",
   exception: "Allow this session",
   revoke: "Revoke",
-  consent: "Allow multiple calls at 2× rates for this model in this session only.\nChild sessions stay blocked.\nEnds by {time}.",
+  consent: "Allow multiple calls to this model in this session only. Peak rates may apply (2×).\nChild sessions stay blocked.\nEnds by {time}.",
   duration: "Duration",
   period: "{n} min",
   untilEnd: "Until peak ends ({time})",
@@ -662,12 +671,12 @@ var en_default = {
   changeUnknown: "Outcome unknown. Review the current state before trying again.",
   changeMatched: "Last check matched the requested state.",
   changeError: "Change unconfirmed. Check status again.",
-  allowed: "Calls allowed in this session until {time} at 2× rates.",
+  allowed: "Calls allowed in this session until {time}. Peak rates may apply (2×).",
   allowedBadge: "Allowed · 2×",
   onceOption: "Next model call only",
-  onceConsent: "Allow the next eligible call to this model in this session at 2× rates.\nAn automatic call may use it first.\nOne message may need several calls.\nA failed dispatch still uses the approval.\nExpires at {time}.",
+  onceConsent: "Allow the next eligible call to this model in this session. Peak rates may apply (2×).\nAn automatic call may use it first.\nOne message may need several calls.\nA failed dispatch still uses the approval.\nExpires at {time}.",
   onceConfirm: "Allow one call",
-  onceAllowed: "Next model call only at 2× rates. Expires at {time}.",
+  onceAllowed: "Next model call only. Expires at {time}. Peak rates may apply (2×).",
   onceBadge: "1 call · 2×",
   quota: "Shared call limit from next peak",
   quotaHint: "0 means unlimited. Sessions share a separate allowance for each Beijing morning and afternoon peak.\nOnly exception calls count. Tokens and charges have no limit here.",
@@ -778,7 +787,7 @@ var ko_default = {
   deniedBadge: "호출 차단",
   exception: "이 세션만 허용",
   revoke: "허용 철회",
-  consent: "이 세션의 위 모델에서 여러 번 호출할 수 있으며 매번 2배 요금이 적용됩니다.\n하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
+  consent: "이 세션에서 위 모델을 여러 번 호출하도록 허용합니다. 피크 요금(2배)이 적용될 수 있습니다.\n하위 세션은 제외되며 늦어도 {time}에 종료됩니다.",
   duration: "허용 시간",
   period: "{n}분",
   untilEnd: "피크 종료까지 ({time})",
@@ -793,12 +802,12 @@ var ko_default = {
   changeUnknown: "결과를 확인할 수 없습니다. 다시 시도하기 전에 현재 상태를 확인하세요.",
   changeMatched: "조회 시점에 요청한 상태와 일치했습니다.",
   changeError: "변경을 확인하지 못했습니다. 상태를 다시 확인하세요.",
-  allowed: "{time}까지 이 세션의 모델 호출이 허용됩니다. 요금은 2배입니다.",
+  allowed: "{time}까지 이 세션의 모델 호출을 허용합니다. 피크 요금(2배)이 적용될 수 있습니다.",
   allowedBadge: "허용 중 · 2×",
   onceOption: "다음 모델 호출 1건",
-  onceConsent: "이 세션에서 위 모델의 다음 호출 1건에 2배 요금이 적용됩니다.\n자동 호출이 먼저 사용할 수 있으며, 메시지 하나에 여러 호출이 필요할 수 있습니다.\n호출을 넘긴 뒤 실패해도 다시 허용되지 않습니다.\n미사용 시 {time}에 만료됩니다.",
+  onceConsent: "이 세션에서 위 모델의 다음 호출 1건을 허용합니다. 피크 요금(2배)이 적용될 수 있습니다.\n자동 호출이 먼저 사용할 수 있으며, 메시지 하나에 여러 호출이 필요할 수 있습니다.\n호출을 넘긴 뒤 실패해도 다시 허용되지 않습니다.\n미사용 시 {time}에 만료됩니다.",
   onceConfirm: "1건만 허용",
-  onceAllowed: "{time}까지 다음 모델 호출 1건만 허용됩니다. 요금은 2배입니다.",
+  onceAllowed: "{time}까지 다음 모델 호출 1건만 허용합니다. 피크 요금(2배)이 적용될 수 있습니다.",
   onceBadge: "1건 대기 · 2×",
   quota: "다음 피크부터 적용할 공동 호출 한도",
   quotaHint: "0은 무제한입니다. 베이징 오전·오후 피크마다 프로필 세션이 한도를 공유합니다.\n예외 호출 횟수만 세며 토큰·금액은 제한하지 않습니다.",
@@ -909,7 +918,7 @@ var zh_default = {
   deniedBadge: "已阻止调用",
   exception: "仅允许此会话",
   revoke: "撤销",
-  consent: "仅允许此会话中的上述模型多次调用，每次按双倍费率计费。\n子会话仍受保护，最迟于 {time} 结束。",
+  consent: "仅允许此会话中的上述模型多次调用，可能适用高峰费率（双倍）。\n子会话仍受保护，最迟于 {time} 结束。",
   duration: "允许时长",
   period: "{n} 分钟",
   untilEnd: "至高峰结束（{time}）",
@@ -924,12 +933,12 @@ var zh_default = {
   changeUnknown: "结果未知，请先检查当前状态再重试。",
   changeMatched: "上次查询的状态与请求一致。",
   changeError: "无法确认更改，请重新检查状态。",
-  allowed: "此会话允许调用至 {time}，费率为双倍。",
+  allowed: "此会话允许调用至 {time}，可能适用高峰费率（双倍）。",
   allowedBadge: "已允许 · 2×",
   onceOption: "仅下一次模型调用",
-  onceConsent: "仅允许此会话中上述模型的下一次符合条件的调用，按双倍费率计费。\n自动调用可能先使用许可，一条消息可能需要多次调用。\n发出后即使失败也消耗许可。\n未使用时于 {time} 到期。",
+  onceConsent: "仅允许此会话中上述模型的下一次符合条件的调用，可能适用高峰费率（双倍）。\n自动调用可能先使用许可，一条消息可能需要多次调用。\n发出后即使失败也消耗许可。\n未使用时于 {time} 到期。",
   onceConfirm: "仅允许一次",
-  onceAllowed: "仅允许下一次模型调用，费率为双倍。许可于 {time} 到期。",
+  onceAllowed: "仅允许下一次模型调用，许可于 {time} 到期。可能适用高峰费率（双倍）。",
   onceBadge: "剩余一次 · 2×",
   quota: "下次高峰起的共享调用上限",
   quotaHint: "0 表示不限次数。此配置下的会话共享上限，北京时间上午和下午的高峰分别计数。\n仅统计例外放行的调用次数，不限制令牌数或费用。",
@@ -1040,7 +1049,7 @@ var hi_default = {
   deniedBadge: "कॉल बंद",
   exception: "इस सत्र को अनुमति दें",
   revoke: "अनुमति वापस लें",
-  consent: "सिर्फ़ इस सत्र में इस मॉडल को दोगुनी दर पर कई कॉल की अनुमति दें।\nउप-सत्रों में कॉल बंद रहेंगी।\nअनुमति अधिकतम {time} बजे तक रहेगी।",
+  consent: "केवल इस सत्र में इस मॉडल को कई कॉल की अनुमति दें। पीक दर (2×) लग सकती है।\nउप-सत्रों में कॉल बंद रहेंगी।\nअनुमति अधिकतम {time} बजे तक रहेगी।",
   duration: "अवधि",
   period: "{n} मिनट",
   untilEnd: "पीक समय समाप्त होने तक ({time})",
@@ -1055,12 +1064,12 @@ var hi_default = {
   changeUnknown: "परिणाम अज्ञात है। फिर कोशिश करने से पहले स्थिति जाँचें।",
   changeMatched: "पिछली जाँच में स्थिति अनुरोध से मेल खाती थी।",
   changeError: "बदलाव की पुष्टि नहीं हुई। स्थिति फिर से जाँचें।",
-  allowed: "इस सत्र में {time} बजे तक दोगुनी दर पर कॉल की अनुमति है।",
+  allowed: "इस सत्र में {time} बजे तक कॉल की अनुमति है। पीक दर (2×) लग सकती है।",
   allowedBadge: "अनुमति है · 2×",
   onceOption: "केवल अगली मॉडल कॉल",
-  onceConsent: "इस सत्र में इस मॉडल की अगली पात्र कॉल को दोगुनी दर पर अनुमति दें।\nकोई स्वचालित कॉल पहले इस अनुमति का उपयोग कर सकती है।\nएक संदेश के लिए कई कॉल लग सकती हैं।\nअनुरोध भेजने के बाद कॉल विफल होने पर भी अनुमति खर्च हो जाती है।\nअनुमति {time} बजे समाप्त होगी।",
+  onceConsent: "इस सत्र में इस मॉडल की अगली पात्र कॉल को अनुमति दें। पीक दर (2×) लग सकती है।\nकोई स्वचालित कॉल पहले इस अनुमति का उपयोग कर सकती है।\nएक संदेश के लिए कई कॉल लग सकती हैं।\nअनुरोध भेजने के बाद कॉल विफल होने पर भी अनुमति खर्च हो जाती है।\nअनुमति {time} बजे समाप्त होगी।",
   onceConfirm: "एक कॉल की अनुमति दें",
-  onceAllowed: "दोगुनी दर पर केवल अगली मॉडल कॉल की अनुमति है। अनुमति {time} बजे समाप्त होगी।",
+  onceAllowed: "केवल अगली मॉडल कॉल की अनुमति है। अनुमति {time} बजे समाप्त होगी। पीक दर (2×) लग सकती है।",
   onceBadge: "1 कॉल · 2×",
   quota: "अगले पीक समय से साझा कॉल सीमा",
   quotaHint: "0 का अर्थ है कोई सीमा नहीं। प्रोफ़ाइल के सभी सत्र सीमा साझा करते हैं। बीजिंग की सुबह और दोपहर की पीक अलग गिनी जाती हैं।\nकेवल अनुमति से हुई कॉल गिनी जाती हैं। टोकन या शुल्क पर कोई सीमा नहीं लगती।",
@@ -1171,7 +1180,7 @@ var es_default = {
   deniedBadge: "Llamadas bloqueadas",
   exception: "Permitir esta sesión",
   revoke: "Revocar",
-  consent: "Permite varias llamadas a este modelo al doble de la tarifa solo en esta sesión.\nLas sesiones secundarias siguen bloqueadas.\nEl permiso vence como máximo a las {time}.",
+  consent: "Permite varias llamadas a este modelo solo en esta sesión. Puede aplicarse la tarifa punta (2×).\nLas sesiones secundarias siguen bloqueadas.\nEl permiso vence como máximo a las {time}.",
   duration: "Duración",
   period: "{n} min",
   untilEnd: "Hasta el fin de la hora punta ({time})",
@@ -1186,12 +1195,12 @@ var es_default = {
   changeUnknown: "Resultado desconocido. Comprueba el estado antes de reintentar.",
   changeMatched: "La última consulta coincidió con el estado solicitado.",
   changeError: "No se pudo confirmar el cambio. Comprueba el estado.",
-  allowed: "Se permiten llamadas en esta sesión al doble de la tarifa hasta las {time}.",
+  allowed: "Se permiten llamadas en esta sesión hasta las {time}. Puede aplicarse la tarifa punta (2×).",
   allowedBadge: "Permitido · 2×",
   onceOption: "Solo la próxima llamada al modelo",
-  onceConsent: "Permite la siguiente llamada válida a este modelo en esta sesión al doble de la tarifa.\nUna llamada automática podría usar el permiso primero.\nUn mensaje puede requerir varias llamadas.\nEl permiso se consume al enviar la solicitud, aunque falle.\nVence a las {time}.",
+  onceConsent: "Permite la siguiente llamada válida a este modelo en esta sesión. Puede aplicarse la tarifa punta (2×).\nUna llamada automática podría usar el permiso primero.\nUn mensaje puede requerir varias llamadas.\nEl permiso se consume al enviar la solicitud, aunque falle.\nVence a las {time}.",
   onceConfirm: "Permitir una llamada",
-  onceAllowed: "Solo se permite la próxima llamada al doble de la tarifa. El permiso vence a las {time}.",
+  onceAllowed: "Solo se permite la próxima llamada hasta las {time}. Puede aplicarse la tarifa punta (2×).",
   onceBadge: "1 llamada · 2×",
   quota: "Límite compartido desde la próxima hora punta",
   quotaHint: "0 significa sin límite. Las sesiones del perfil comparten un cupo por franja punta de la mañana y la tarde de Pekín.\nSolo se cuentan las llamadas autorizadas por excepción. No se limitan los tokens ni el gasto.",
@@ -1302,7 +1311,7 @@ var fr_default = {
   deniedBadge: "Appels bloqués",
   exception: "Autoriser cette session",
   revoke: "Révoquer",
-  consent: "Autorisez plusieurs appels à ce modèle au double du tarif pour cette session uniquement.\nLes sessions enfants restent bloquées.\nL’autorisation expire au plus tard à {time}.",
+  consent: "Autorisez plusieurs appels à ce modèle pour cette session uniquement. Le tarif de pointe (2×) peut s’appliquer.\nLes sessions enfants restent bloquées.\nL’autorisation expire au plus tard à {time}.",
   duration: "Durée",
   period: "{n} min",
   untilEnd: "Jusqu’à la fin des heures pleines ({time})",
@@ -1317,12 +1326,12 @@ var fr_default = {
   changeUnknown: "Résultat inconnu. Vérifiez l’état avant de réessayer.",
   changeMatched: "Lors de la dernière vérification, l’état correspondait à la demande.",
   changeError: "Modification non confirmée. Vérifiez à nouveau l’état.",
-  allowed: "Appels autorisés dans cette session au double du tarif jusqu’à {time}.",
+  allowed: "Appels autorisés dans cette session jusqu’à {time}. Le tarif de pointe (2×) peut s’appliquer.",
   allowedBadge: "Autorisé · 2×",
   onceOption: "Prochain appel au modèle uniquement",
-  onceConsent: "Autorisez le prochain appel admissible à ce modèle dans cette session au double du tarif.\nUn appel automatique peut utiliser l’autorisation en premier.\nUn message peut nécessiter plusieurs appels.\nL’autorisation est consommée dès l’envoi, même en cas d’échec.\nElle expire à {time}.",
+  onceConsent: "Autorisez le prochain appel admissible à ce modèle dans cette session. Le tarif de pointe (2×) peut s’appliquer.\nUn appel automatique peut utiliser l’autorisation en premier.\nUn message peut nécessiter plusieurs appels.\nL’autorisation est consommée dès l’envoi, même en cas d’échec.\nElle expire à {time}.",
   onceConfirm: "Autoriser un appel",
-  onceAllowed: "Seul le prochain appel est autorisé au double du tarif. L’autorisation expire à {time}.",
+  onceAllowed: "Seul le prochain appel est autorisé jusqu’à {time}. Le tarif de pointe (2×) peut s’appliquer.",
   onceBadge: "1 appel · 2×",
   quota: "Plafond partagé dès la prochaine période de pointe",
   quotaHint: "0 signifie illimité. Les sessions du profil partagent un plafond par période de pointe, matin et après-midi à Pékin.\nSeuls les appels dérogatoires sont comptés. Aucun plafond ne s’applique aux jetons ou aux frais.",
@@ -2063,6 +2072,7 @@ function Planner({ t, lang }) {
 }
 
 // src/client/Rates.tsx
+var import_react5 = require("react");
 var import_jsx_runtime2 = require("react/jsx-runtime");
 function RateRow({ names, schedule: schedule2, t, lang, zone, calendar }) {
   const { state, reason, nextChange } = schedule2;
@@ -2083,8 +2093,26 @@ function RateRow({ names, schedule: schedule2, t, lang, zone, calendar }) {
 function Rates({ reading, t, lang }) {
   const now = reading?.time ?? Date.now();
   const official2 = reading?.data ?? evaluatePeak(now);
-  const cc = reading?.data.commandcode;
-  const same = cc && cc.state === official2.state && cc.nextChange === official2.nextChange;
+  const cc = reading?.data.commandcode ?? weekdayPeak(now);
+  const [, tick] = (0, import_react5.useReducer)((n) => n + 1, 0);
+  const boundary = Math.min(official2.nextChange ?? Infinity, cc.nextChange ?? Infinity);
+  (0, import_react5.useEffect)(() => {
+    if (reading) return;
+    let timer;
+    function sync2() {
+      window.clearTimeout(timer);
+      if (!document.hidden && Number.isFinite(boundary)) {
+        timer = window.setTimeout(tick, Math.max(1, boundary - Date.now()));
+      }
+    }
+    sync2();
+    document.addEventListener("visibilitychange", sync2);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync2);
+    };
+  }, [reading, boundary]);
+  const same = cc.state === official2.state && cc.nextChange === official2.nextChange;
   const year = new Date(now + 8 * 36e5).getUTCFullYear();
   const shared = { t, lang, zone: reading?.zone };
   const names = "DeepSeek · Alibaba Cloud";
@@ -2097,9 +2125,9 @@ function Rates({ reading, t, lang }) {
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-group", "aria-live": "polite", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, calendar: true, schedule: official2, names: same ? names + " · " + command : names }),
-      cc && !same && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, schedule: cc, names: command })
+      !same && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, schedule: cc, names: command })
     ] }),
-    reading && !cc && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+    reading && !reading.data.commandcode && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
       "Command Code · ",
       t.diagnosis.unreported
     ] }),
@@ -2113,7 +2141,7 @@ function Rates({ reading, t, lang }) {
       t.missing.replace("{year}", String(year + 1))
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: t.alibabaSchedule }),
-    cc && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
       "Command Code · ",
       t.commandCodeSchedule
     ] }),
@@ -2122,10 +2150,10 @@ function Rates({ reading, t, lang }) {
 }
 
 // src/client/Warning.tsx
-var import_react10 = require("react");
+var import_react11 = require("react");
 
 // src/client/session.ts
-var import_react5 = require("react");
+var import_react6 = require("react");
 var grants = /* @__PURE__ */ new WeakMap();
 function lookup(data, sessionId) {
   let index = grants.get(data);
@@ -2141,7 +2169,7 @@ var inactive2 = () => () => {
 };
 var empty2 = () => null;
 function useSession(clock, sessionId, route, model) {
-  const select = (0, import_react5.useMemo)(() => {
+  const select = (0, import_react6.useMemo)(() => {
     let last = null;
     let key2;
     let view = null;
@@ -2188,11 +2216,11 @@ function useSession(clock, sessionId, route, model) {
       return view;
     };
   }, [clock, sessionId, route, model]);
-  return (0, import_react5.useSyncExternalStore)(route ? clock.subscribe : inactive2, select, empty2);
+  return (0, import_react6.useSyncExternalStore)(route ? clock.subscribe : inactive2, select, empty2);
 }
 
 // src/client/lock.ts
-var import_react6 = require("react");
+var import_react7 = require("react");
 var supported2 = /* @__PURE__ */ new WeakMap();
 var owned = /* @__PURE__ */ new WeakSet();
 function preservesIdentity(blocks) {
@@ -2217,8 +2245,8 @@ function preservesIdentity(blocks) {
   return ok;
 }
 function useComposerLock(blocks, id, reason) {
-  const [status, setStatus] = (0, import_react6.useState)("inactive");
-  (0, import_react6.useLayoutEffect)(() => {
+  const [status, setStatus] = (0, import_react7.useState)("inactive");
+  (0, import_react7.useLayoutEffect)(() => {
     if (!reason) {
       setStatus("inactive");
       return;
@@ -2258,7 +2286,7 @@ function useComposerLock(blocks, id, reason) {
 }
 
 // src/client/ExceptionControl.tsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 
 // src/shared/target.ts
 var timedMinutes = [5, 15, 30];
@@ -2277,15 +2305,15 @@ function selected(selection, reminders2) {
 // src/client/ExceptionControl.tsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
 function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t }) {
-  const pinned = (0, import_react7.useRef)();
+  const pinned = (0, import_react8.useRef)();
   const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial;
   function open() {
     change.dismiss();
     pinned.current = latest();
     dialog.current?.showModal();
   }
-  const dialog = (0, import_react7.useRef)(null);
-  const [minutes, setMinutes] = (0, import_react7.useState)(supportsOnce ? "once" : timedMinutes[0]);
+  const dialog = (0, import_react8.useRef)(null);
+  const [minutes, setMinutes] = (0, import_react8.useState)(supportsOnce ? "once" : timedMinutes[0]);
   const { busy } = change;
   async function submit() {
     if (busy) return;
@@ -2304,6 +2332,7 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
         ] })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: t.planner[metered[target.provider].timing] }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "peak-dialog-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.duration }),
         /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
@@ -2345,7 +2374,7 @@ function ChangeNotice({ change, t }) {
 }
 
 // src/client/Diagnosis.tsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 var import_jsx_runtime5 = require("react/jsx-runtime");
 function explain({ selection, route, reading, t, lang, grant, once }) {
   const d = t.diagnosis;
@@ -2371,15 +2400,15 @@ function explain({ selection, route, reading, t, lang, grant, once }) {
   return schedule2.state === "peak" ? d.observe : d.offPeak;
 }
 function Diagnosis(props) {
-  const [open, setOpen] = (0, import_react8.useState)(false);
-  const dialog = (0, import_react8.useRef)(null);
+  const [open, setOpen] = (0, import_react9.useState)(false);
+  const dialog = (0, import_react9.useRef)(null);
   const { selection, t, lang, locked, external, unsupported } = props;
   const d = t.diagnosis;
   const current2 = selection.current;
   const prefs = preferences();
   const ref = referenceFor(current2);
   const local = !prefs.enabled ? t.off : prefs.block ? t.block : t.warn;
-  (0, import_react8.useLayoutEffect)(() => {
+  (0, import_react9.useLayoutEffect)(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
   return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
@@ -2434,252 +2463,242 @@ function Diagnosis(props) {
 }
 
 // src/client/composer.css
-var composer_default = `:is([data-peak-guard], .peak-exception) {
-  --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --peak-text-badge: 0.75rem;
-  --peak-text-dialog: 0.875rem;
-  --peak-text-small: 0.8125rem;
-  --peak-text-title: 1rem;
-  --peak-weight-regular: 400;
-  --peak-weight-medium: 500;
-  --peak-weight-semibold: 600;
-  --peak-weight-bold: 700;
-  --peak-leading-tight: 1.4;
-  --peak-leading-body: 1.6;
-  --peak-space-1: 0.25rem;
-  --peak-space-2: 0.5rem;
-  --peak-space-3: 0.75rem;
-  --peak-space-4: 1rem;
-  --peak-space-5: 1.25rem;
-  --peak-space-6: 1.5rem;
-  --peak-control-pad-y: 0.375rem;
-  --peak-control-pad-x: 0.75rem;
-  --peak-radius: 0.25rem;
-  --peak-dialog-radius: 0.375rem;
-  --peak-dialog-width: min(56ch, 92vw);
-  --peak-bar-width: 3px;
-  --peak-tone-danger: #c93b3f;
-  --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);
-  --peak-control-bg: color-mix(in srgb, currentColor 7%, transparent);
-  --peak-control-bg-hover: color-mix(in srgb, currentColor 13%, transparent);
-  --peak-rule: color-mix(in srgb, currentColor 16%, transparent);
-  --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);
-  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);
-  --peak-backdrop: rgba(0, 0, 0, 0.45);
-  --peak-danger-bg: #b83236;
-  --peak-danger-bg-hover: #9f292d;
-  --peak-danger-fg: #ffffff;
-  --peak-focus-ring: color-mix(in srgb, currentColor 55%, transparent);
-}
-
-[data-composer-card]:has([data-peak-guard="locked"]) {
-  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 87%, #df4343);
-}
-
-[data-composer-card]:has([data-peak-guard="advance"]) {
-  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #eca32c);
-}
-
-[data-composer-card]:has([data-peak-guard="official"]) {
-  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #ee5555);
-}
-
-[data-peak-guard] {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0 var(--peak-space-1);
-  white-space: normal;
-  flex-wrap: wrap;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--peak-font);
-  font-size: var(--peak-text-badge);
-  line-height: var(--peak-leading-tight);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--peak-weight-semibold);
-}
-
-[data-peak-guard] span {
-  font-weight: var(--peak-weight-regular);
-  color: var(--peak-fg-secondary);
-}
-
-.peak-exception {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--peak-space-2);
-  font-family: var(--peak-font);
-}
-
-/* Windows native menus can inherit the label color without its surface. */
-.peak-exception select {
-  color-scheme: light;
-}
-
-body[data-ds-dark-theme] .peak-exception select {
-  color-scheme: dark;
-}
-
-.peak-exception select option {
-  background-color: Canvas;
-  color: CanvasText;
-}
-
-.peak-exception button,
-.peak-exception select {
-  box-sizing: border-box;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--peak-text-badge);
-  font-weight: var(--peak-weight-medium);
-  padding: var(--peak-space-1) var(--peak-space-2);
-  border: 1px solid var(--peak-rule);
-  border-radius: var(--peak-radius);
-  color: inherit;
-  background: var(--peak-control-bg);
-  line-height: var(--peak-leading-tight);
-  text-align: center;
-  max-width: 100%;
-}
-
-.peak-exception button {
-  white-space: normal;
-}
-
-.peak-exception button:enabled:hover,
-.peak-exception select:enabled:hover {
-  background: var(--peak-control-bg-hover);
-}
-
-.peak-exception :is(button, select):focus-visible {
-  outline: 2px solid var(--peak-focus-ring);
-  outline-offset: 2px;
-}
-
-.peak-exception :disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.peak-exception dialog {
-  margin: auto;
-  padding: var(--peak-space-6);
-  box-sizing: border-box;
-  width: var(--peak-dialog-width);
-  border: 1px solid var(--peak-rule);
-  border-radius: var(--peak-dialog-radius);
-  box-shadow: none;
-  line-height: var(--peak-leading-body);
-  text-align: start;
-  background: var(--dsw-specific-input-major, Canvas);
-  color: inherit;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font-size: var(--peak-text-dialog);
-  font-variant-numeric: tabular-nums;
-}
-
-.peak-exception dialog::backdrop {
-  background: var(--peak-backdrop);
-}
-
-.peak-exception .peak-dialog-head {
-  display: grid;
-  gap: var(--peak-space-1);
-  padding-bottom: var(--peak-space-3);
-  border-bottom: 1px solid var(--peak-rule);
-}
-
-.peak-exception .peak-dialog-head strong {
-  font-size: var(--peak-text-title);
-  font-weight: var(--peak-weight-bold);
-  line-height: var(--peak-leading-tight);
-}
-
-.peak-exception .peak-dialog-target {
-  font-size: var(--peak-text-small);
-  color: var(--peak-fg-muted);
-}
-
-.peak-exception .peak-dialog-consent {
-  margin: var(--peak-space-4) 0;
-  white-space: pre-line;
-  color: var(--peak-fg-secondary);
-  line-height: var(--peak-leading-body);
-}
-
-.peak-exception .peak-dialog-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--peak-space-2) var(--peak-space-4);
-  padding-top: var(--peak-space-3);
-  border-top: 1px solid var(--peak-rule);
-  font-weight: var(--peak-weight-semibold);
-}
-
-.peak-exception .peak-dialog-row select {
-  font-size: var(--peak-text-small);
-  padding: var(--peak-control-pad-y) var(--peak-control-pad-x);
-  text-align: start;
-}
-
-.peak-exception .peak-dialog-error {
-  margin: var(--peak-space-3) 0 0;
-  padding: var(--peak-space-2) var(--peak-space-3);
-  border-inline-start: var(--peak-bar-width) solid var(--peak-tone-danger);
-  background: var(--peak-surface-danger);
-  font-size: var(--peak-text-small);
-  font-weight: var(--peak-weight-semibold);
-}
-
-.peak-exception footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--peak-space-2);
-  margin-top: var(--peak-space-5);
-}
-
-.peak-exception dialog footer button {
-  font-size: var(--peak-text-small);
-  padding: var(--peak-space-2) var(--peak-space-3);
-}
-
-.peak-exception footer button:last-child {
-  background: var(--peak-danger-bg);
-  border-color: var(--peak-danger-bg);
-  color: var(--peak-danger-fg);
-}
-
-.peak-exception footer button:last-child:enabled:hover {
-  background: var(--peak-danger-bg-hover);
-  border-color: var(--peak-danger-bg-hover);
-}
-
-.peak-diagnosis input[type="button"] {
-  appearance: none;
-  border: 0;
-  padding: .3em .4em;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--peak-text-small);
-}
-.peak-diagnosis input[type="button"]:hover { text-decoration: underline; }
-.peak-diagnosis input[type="button"]:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.peak-diagnosis dialog { text-align: start; }
-.peak-diagnosis dialog p { margin: .65em 0; }
-.peak-diagnosis dialog input[type="button"] {
-  margin-top: .75em;
-  background: var(--peak-control-bg);
-  padding: .45em 1em;
-}
+var composer_default = `:is([data-peak-guard], .peak-exception) {\r
+  --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\r
+  --peak-text-badge: 0.75rem;\r
+  --peak-text-dialog: 0.875rem;\r
+  --peak-text-small: 0.8125rem;\r
+  --peak-text-title: 1rem;\r
+  --peak-weight-regular: 400;\r
+  --peak-weight-medium: 500;\r
+  --peak-weight-semibold: 600;\r
+  --peak-weight-bold: 700;\r
+  --peak-leading-tight: 1.4;\r
+  --peak-leading-body: 1.6;\r
+  --peak-space-1: 0.25rem;\r
+  --peak-space-2: 0.5rem;\r
+  --peak-space-3: 0.75rem;\r
+  --peak-space-4: 1rem;\r
+  --peak-space-5: 1.25rem;\r
+  --peak-space-6: 1.5rem;\r
+  --peak-control-pad-y: 0.375rem;\r
+  --peak-control-pad-x: 0.75rem;\r
+  --peak-radius: 0.25rem;\r
+  --peak-dialog-radius: 0.375rem;\r
+  --peak-dialog-width: min(56ch, 92vw);\r
+  --peak-tone-danger: #c93b3f;\r
+  --peak-surface-danger: color-mix(in srgb, var(--peak-tone-danger) 10%, transparent);\r
+  --peak-control-bg: color-mix(in srgb, currentColor 7%, transparent);\r
+  --peak-control-bg-hover: color-mix(in srgb, currentColor 13%, transparent);\r
+  --peak-rule: color-mix(in srgb, currentColor 16%, transparent);\r
+  --peak-fg-secondary: color-mix(in srgb, currentColor 80%, transparent);\r
+  --peak-fg-muted: color-mix(in srgb, currentColor 64%, transparent);\r
+  --peak-backdrop: rgba(0, 0, 0, 0.45);\r
+  --peak-danger-bg: #b83236;\r
+  --peak-danger-bg-hover: #9f292d;\r
+  --peak-danger-fg: #ffffff;\r
+  --peak-focus-ring: color-mix(in srgb, currentColor 55%, transparent);\r
+}\r
+\r
+[data-composer-card]:has([data-peak-guard="locked"]) {\r
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 87%, #df4343);\r
+}\r
+\r
+[data-composer-card]:has([data-peak-guard="advance"]) {\r
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #eca32c);\r
+}\r
+\r
+[data-composer-card]:has([data-peak-guard="official"]) {\r
+  background-color: color-mix(in srgb, var(--dsw-specific-input-major) 91%, #ee5555);\r
+}\r
+\r
+[data-peak-guard] {\r
+  display: inline-flex;\r
+  align-items: baseline;\r
+  gap: 0 var(--peak-space-1);\r
+  white-space: normal;\r
+  flex-wrap: wrap;\r
+  min-width: 0;\r
+  overflow-wrap: anywhere;\r
+  font-family: var(--peak-font);\r
+  font-size: var(--peak-text-badge);\r
+  line-height: var(--peak-leading-tight);\r
+  font-variant-numeric: tabular-nums;\r
+  font-weight: var(--peak-weight-semibold);\r
+}\r
+\r
+[data-peak-guard] span {\r
+  font-weight: var(--peak-weight-regular);\r
+  color: var(--peak-fg-secondary);\r
+}\r
+\r
+.peak-exception {\r
+  display: inline-flex;\r
+  align-items: baseline;\r
+  gap: var(--peak-space-2);\r
+  font-family: var(--peak-font);\r
+}\r
+\r
+/* Windows native menus can inherit the label color without its surface. */\r
+.peak-exception select {\r
+  color-scheme: light;\r
+}\r
+\r
+body[data-ds-dark-theme] .peak-exception select {\r
+  color-scheme: dark;\r
+}\r
+\r
+.peak-exception select option {\r
+  background-color: Canvas;\r
+  color: CanvasText;\r
+}\r
+\r
+.peak-exception button,\r
+.peak-exception select {\r
+  box-sizing: border-box;\r
+  cursor: pointer;\r
+  font: inherit;\r
+  font-size: var(--peak-text-badge);\r
+  font-weight: var(--peak-weight-medium);\r
+  padding: var(--peak-space-1) var(--peak-space-2);\r
+  border: 1px solid var(--peak-rule);\r
+  border-radius: var(--peak-radius);\r
+  color: inherit;\r
+  background: var(--peak-control-bg);\r
+  line-height: var(--peak-leading-tight);\r
+  text-align: center;\r
+  max-width: 100%;\r
+}\r
+\r
+.peak-exception button {\r
+  white-space: normal;\r
+}\r
+\r
+.peak-exception button:enabled:hover,\r
+.peak-exception select:enabled:hover {\r
+  background: var(--peak-control-bg-hover);\r
+}\r
+\r
+.peak-exception :is(button, select):focus-visible {\r
+  outline: 2px solid var(--peak-focus-ring);\r
+  outline-offset: 2px;\r
+}\r
+\r
+.peak-exception :disabled {\r
+  opacity: 0.5;\r
+  cursor: not-allowed;\r
+}\r
+\r
+.peak-exception dialog {\r
+  margin: auto;\r
+  padding: var(--peak-space-6);\r
+  box-sizing: border-box;\r
+  width: var(--peak-dialog-width);\r
+  border: 1px solid var(--peak-rule);\r
+  border-radius: var(--peak-dialog-radius);\r
+  box-shadow: none;\r
+  line-height: var(--peak-leading-body);\r
+  text-align: start;\r
+  background: var(--dsw-specific-input-major, Canvas);\r
+  color: inherit;\r
+  white-space: normal;\r
+  overflow-wrap: anywhere;\r
+  font-size: var(--peak-text-dialog);\r
+  font-variant-numeric: tabular-nums;\r
+}\r
+\r
+.peak-exception dialog::backdrop {\r
+  background: var(--peak-backdrop);\r
+}\r
+\r
+.peak-exception .peak-dialog-head {\r
+  display: grid;\r
+  gap: var(--peak-space-1);\r
+  padding-bottom: var(--peak-space-3);\r
+  border-bottom: 1px solid var(--peak-rule);\r
+}\r
+\r
+.peak-exception .peak-dialog-head strong {\r
+  font-size: var(--peak-text-title);\r
+  font-weight: var(--peak-weight-bold);\r
+  line-height: var(--peak-leading-tight);\r
+}\r
+\r
+.peak-exception .peak-dialog-target {\r
+  font-size: var(--peak-text-small);\r
+  color: var(--peak-fg-muted);\r
+}\r
+\r
+.peak-exception .peak-dialog-consent {\r
+  margin: var(--peak-space-4) 0;\r
+  white-space: pre-line;\r
+  color: var(--peak-fg-secondary);\r
+  line-height: var(--peak-leading-body);\r
+}\r
+\r
+.peak-exception .peak-dialog-row {\r
+  display: flex;\r
+  flex-wrap: wrap;\r
+  justify-content: space-between;\r
+  align-items: baseline;\r
+  gap: var(--peak-space-2) var(--peak-space-4);\r
+  padding-top: var(--peak-space-3);\r
+  border-top: 1px solid var(--peak-rule);\r
+  font-weight: var(--peak-weight-semibold);\r
+}\r
+\r
+.peak-exception .peak-dialog-row select {\r
+  font-size: var(--peak-text-small);\r
+  padding: var(--peak-control-pad-y) var(--peak-control-pad-x);\r
+  text-align: start;\r
+}\r
+\r
+.peak-exception footer {\r
+  display: flex;\r
+  justify-content: flex-end;\r
+  flex-wrap: wrap;\r
+  gap: var(--peak-space-2);\r
+  margin-top: var(--peak-space-5);\r
+}\r
+\r
+.peak-exception dialog footer button {\r
+  font-size: var(--peak-text-small);\r
+  padding: var(--peak-space-2) var(--peak-space-3);\r
+}\r
+\r
+.peak-exception footer button:last-child {\r
+  background: var(--peak-danger-bg);\r
+  border-color: var(--peak-danger-bg);\r
+  color: var(--peak-danger-fg);\r
+}\r
+\r
+.peak-exception footer button:last-child:enabled:hover {\r
+  background: var(--peak-danger-bg-hover);\r
+  border-color: var(--peak-danger-bg-hover);\r
+}\r
+\r
+.peak-diagnosis input[type="button"] {\r
+  appearance: none;\r
+  border: 0;\r
+  padding: .3em .4em;\r
+  background: transparent;\r
+  color: inherit;\r
+  cursor: pointer;\r
+  font: inherit;\r
+  font-size: var(--peak-text-small);\r
+}\r
+.peak-diagnosis input[type="button"]:hover { text-decoration: underline; }\r
+.peak-diagnosis input[type="button"]:focus-visible {\r
+  outline: 2px solid currentColor;\r
+  outline-offset: 2px;\r
+}\r
+.peak-diagnosis dialog { text-align: start; }\r
+.peak-diagnosis dialog p { margin: .65em 0; }\r
+.peak-diagnosis dialog input[type="button"] {\r
+  margin-top: .75em;\r
+  background: var(--peak-control-bg);\r
+  padding: .45em 1em;\r
+}\r
 \r
 .peak-change-notice {\r
   display: inline-flex;\r
@@ -2699,9 +2718,9 @@ body[data-ds-dark-theme] .peak-exception select {
 `;
 
 // src/client/harness.ts
-var import_react9 = require("react");
+var import_react10 = require("react");
 function useStore(store) {
-  return (0, import_react9.useSyncExternalStore)((0, import_react9.useCallback)((cb) => store.subscribe(cb), [store]), () => store.getSnapshot());
+  return (0, import_react10.useSyncExternalStore)((0, import_react10.useCallback)((cb) => store.subscribe(cb), [store]), () => store.getSnapshot());
 }
 function language(host) {
   const manual = preferences().language;
@@ -2775,7 +2794,7 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   const once = !stopped && single;
   const grant = stopped ? void 0 : held;
   const denied = warning?.action === "deny" && !grant;
-  const lang = (0, import_react10.useSyncExternalStore)((0, import_react10.useCallback)((cb) => host.locale.subscribe(cb), [host]), language2);
+  const lang = (0, import_react11.useSyncExternalStore)((0, import_react11.useCallback)((cb) => host.locale.subscribe(cb), [host]), language2);
   const t = translations[lang];
   const end = grant?.until ?? warning?.end ?? null;
   const time = end === null ? "" : formatEnd(end, lang, reading?.zone);
@@ -2786,7 +2805,7 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   const locked = status === "locked";
   const prompt = once ? t.onceAllowed : grant ? t.allowed : denied ? t.denied : template;
   const text = locked ? reason : warning ? [prompt.replace("{time}", time), balance].filter(Boolean).join(" · ") + (status === "unsupported" ? " " + t.unsupported : "") : "";
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (!text || locked || status === "external") return;
     return placeholder(host, sessionId, text);
   }, [host, sessionId, text, locked, status]);
@@ -2855,10 +2874,10 @@ function Warning({ clock, host, sessionId, language: language2 }) {
 }
 
 // src/client/QuotaControl.tsx
-var import_react11 = require("react");
+var import_react12 = require("react");
 var import_jsx_runtime7 = require("react/jsx-runtime");
 function QuotaControl({ change, data, quota, t }) {
-  const [value, setValue] = (0, import_react11.useState)(String(quota.next));
+  const [value, setValue] = (0, import_react12.useState)(String(quota.next));
   const { busy } = change;
   const nextLimit = Number(value);
   const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit);
@@ -2897,10 +2916,10 @@ function QuotaControl({ change, data, quota, t }) {
 }
 
 // src/client/ApprovalList.tsx
-var import_react12 = require("react");
+var import_react13 = require("react");
 var import_jsx_runtime8 = require("react/jsx-runtime");
 function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
-  const [confirm, setConfirm] = (0, import_react12.useState)();
+  const [confirm, setConfirm] = (0, import_react13.useState)();
   const { busy } = change;
   const { generation, revision } = data;
   const version = { generation, revision, peakEnd, serial: extra.serial };
@@ -2962,16 +2981,16 @@ function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
 }
 
 // src/client/Protection.tsx
-var import_react13 = require("react");
+var import_react14 = require("react");
 var import_jsx_runtime9 = require("react/jsx-runtime");
 function Protection({ host, t }) {
   const form = host.configForms?.get?.("peak-guard");
   return form ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.unavailable });
 }
 function Control({ form, t }) {
-  const state = (0, import_react13.useSyncExternalStore)((0, import_react13.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
-  const [pending2, setPending] = (0, import_react13.useState)(false);
-  const [error, setError] = (0, import_react13.useState)(false);
+  const state = (0, import_react14.useSyncExternalStore)((0, import_react14.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
+  const [pending2, setPending] = (0, import_react14.useState)(false);
+  const [error, setError] = (0, import_react14.useState)(false);
   async function save(value) {
     setPending(true);
     setError(false);
@@ -3015,7 +3034,7 @@ var import_jsx_runtime10 = require("react/jsx-runtime");
 var inject = ["slots", "locale", "configForms"];
 function Panel({ context, clock }) {
   const host = context.locale;
-  const lang = (0, import_react14.useSyncExternalStore)((0, import_react14.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
+  const lang = (0, import_react15.useSyncExternalStore)((0, import_react15.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
   const prefs = usePreferences();
   const t = translations[lang];
   const reading = useReading(clock);

@@ -5,7 +5,10 @@ import { metered, references } from '../src/shared/catalog.ts'
 // Build-time checks only. Never fetch a price or change an enforcement rule at runtime.
 export function validatePolicies(protectedRules = metered, reminders = references) {
   const ids = new Set()
-  const pricingHosts = new Set(['api-docs.deepseek.com', 'commandcode.ai', 'www.alibabacloud.com', 'help.aliyun.com'])
+  const pricingHosts = new Map([
+    ['deepseek-official', 'api-docs.deepseek.com'], ['deepseek-account', 'api-docs.deepseek.com'],
+    ['commandcode', 'commandcode.ai'], ['alibaba', 'www.alibabacloud.com'], ['alibaba-cn', 'help.aliyun.com'],
+  ])
   function check(id, rule, tier) {
     assert.match(id, /^[a-z0-9][a-z0-9-]*$/)
     assert(!ids.has(id), 'Duplicate provider or reference ' + id)
@@ -18,7 +21,7 @@ export function validatePolicies(protectedRules = metered, reminders = reference
     assert(rule.reviewed <= new Date().toISOString().slice(0, 10), id + ' review is in the future')
     const url = new URL(rule.source)
     assert(url.protocol === 'https:' && !url.username && !url.password && url.pathname.length > 1, id + ' lacks a pricing source')
-    if (tier === 'protected') assert(pricingHosts.has(url.hostname), id + ' needs a reviewed pricing host')
+    if (tier === 'protected') assert.equal(url.host, pricingHosts.get(id), id + ' needs its own reviewed pricing host')
     else assert.equal(rule.calendar, 'china', 'Reminders use the official reference calendar')
     if (rule.auth !== null) {
       assert.equal(tier, 'protected')

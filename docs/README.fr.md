@@ -12,7 +12,7 @@ Sélectionnez **0disoft/dsh-peak-guard** dans le catalogue des extensions ou ins
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-Remplacez `web` par `desktop` pour le profil bureau. Redémarrez Harness et actualisez les onglets ouverts. Les paquets précompilés sont inclus ; aucune approbation de script de build n’est requise.
+Avant d’utiliser la CLI pour Desktop, ouvrez Harness Desktop une fois pour initialiser le profil, puis quittez complètement l’application. Remplacez `web` par `desktop` pour le profil bureau. Redémarrez Harness et actualisez les onglets ouverts. Les paquets précompilés sont inclus ; aucune approbation de script de build n’est requise.
 
 Si le profil définit l’ancienne clé `protectCalls`, [migrez ce réglage](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) avant d’installer.
 
@@ -52,6 +52,7 @@ Le plafond commun est renouvelé à chaque plage du matin et de l’après-midi 
 Ouvrez **Paramètres → Peak Guard**.
 
 Sélectionnez **Peak Guard** près de la zone de saisie pour consulter le fournisseur, le modèle, la décision de l’hôte et vos réglages. Cette consultation n’envoie aucun message et n’autorise aucun appel. Les routes de même tarif et de même horaire sont regroupées. L’aperçu local ne confirme pas la protection.
+Hors ligne, vous pouvez comparer les horaires de Command Code avec le calendrier des jours fériés chinois. Le blocage des appels ne peut pas être confirmé.
 
 | Paramètre | Options | Défaut | Portée |
 | --- | --- | --- | --- |
@@ -76,14 +77,14 @@ La durée en pointe ne détermine pas la facture. Alibaba Cloud applique le tari
 Disponibles en mode `enforce` pendant les heures pleines pour le propriétaire authentifié du profil sur un hôte accessible en écriture.
 
 - **Autoriser cette session** — Autorise la session active, le fournisseur et le modèle sélectionnés pour **Prochain appel au modèle uniquement** (`once`), `5`, `15` ou `30` minutes, ou jusqu’à la fin de la période en cours.
-  - Les appels autorisés restent facturés 2×. Un message peut déclencher plusieurs appels.
+  - Les appels autorisés peuvent toujours être facturés 2×. Un message peut déclencher plusieurs appels.
   - Les sessions enfants et les requêtes à usage auxiliaire restent bloquées.
   - Une autorisation unique est consommée lors de la transmission du flux même en cas d’échec, et la nouvelle tentative automatique est supprimée pour cet échec.
   - Les autorisations résident en mémoire sur l’hôte et sont effacées à la fermeture de la session, au changement de modèle, lors de la modification des paramètres concernés (politique ou fournisseur) ou au redémarrage de l’hôte.
 - **Autorisations par session** — Liste les autorisations actives sur toutes les fenêtres et permet la révocation individuelle ou **Tout révoquer**.
 - **Plafond partagé dès la prochaine période de pointe** — Limite à l’échelle du profil le nombre de transmissions de flux dérogatoires par période de pointe (matin ou après-midi, heure de Pékin ; `0` = illimité, défaut). Compte les appels, pas les jetons ni le coût. Les changements prennent effet à la période suivante. Une fois configuré, l’état est enregistré avec une somme de contrôle dans `<profile>/peak-guard/quota.json` (sans ID de session ni prompt) ; en cas d’erreur de stockage ou de recul de l’horloge, les dérogations sont suspendues tout en maintenant le blocage de base.
 
-Si la réponse est perdue, le module vérifie l’état auprès de l’hôte sans renvoyer la demande. Une autorisation à usage unique absente de la liste peut déjà avoir servi. Vérifiez la session avant de renouveler l’autorisation.
+En cas de réponse perdue, le module vérifie l’état sans renvoyer la demande. Une autorisation unique absente peut déjà avoir servi. Si l’expiration diffère, l’autorisation temporaire reste incertaine. Vérifiez le modèle et l’expiration avant de renouveler l’autorisation.
 
 ## Configuration
 

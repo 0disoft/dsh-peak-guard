@@ -12,7 +12,7 @@ Select **0disoft/dsh-peak-guard** in Plugin Market, or install via CLI:
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-Replace `web` with `desktop` for the desktop profile. Restart Harness and refresh open tabs. Prebuilt bundles are included, so no build-script approval is required.
+Before using the Desktop CLI, open Harness Desktop once to initialize its profile, then quit it completely. Replace `web` with `desktop` for the desktop profile. Restart Harness and refresh open tabs. Prebuilt bundles are included, so no build-script approval is required.
 
 Profiles with a legacy `protectCalls` override must [migrate that setting](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) before installing.
 
@@ -52,6 +52,7 @@ The shared call limit resets separately for each Beijing weekday window. It only
 Open **Settings → Peak Guard**.
 
 Select **Peak Guard** beside the composer to check this session’s provider, model, host decision and local preferences. This view sends no message and grants no access. Settings group identical rates and transition times. A local preview cannot confirm host protection.
+Offline, the local preview still compares Command Code with the Chinese holiday calendar. It cannot confirm whether calls will be blocked.
 
 | Setting | Options | Default | Scope |
 | --- | --- | --- | --- |
@@ -76,14 +77,14 @@ Overlap measures time only. For Alibaba Cloud, a response finishing exactly at t
 Available in `enforce` mode during peak hours for an authenticated profile owner on a writable host.
 
 - **Allow this session** — Permits the selected live session, provider, and model for **Next model call only** (`once`), `5`, `15`, or `30` minutes, or the remainder of the current peak.
-  - Approved calls still incur 2× rates. One message can trigger multiple calls.
+  - Approved calls can still incur 2× rates. One message can trigger multiple calls.
   - Child sessions and requests with an auxiliary purpose remain blocked.
   - A single-use approval is consumed at stream handoff even if the request fails, and automatic retry is suppressed for that failure.
   - Grants live in host memory and clear on session disposal, model selection change, relevant policy or provider settings updates, or host restart.
 - **Session approvals** — Lists active grants across windows and supports individual revocation or **Revoke all**.
 - **Shared call limit from next peak** — Sets a profile-wide cap on exception stream handoffs per Beijing morning or afternoon peak (`0` = unlimited, default). Counts calls, not tokens or cost. Changes apply starting at the next peak. Once configured, state is stored in `<profile>/peak-guard/quota.json` with a checksum (no session IDs or prompts); storage errors or clock regressions pause exceptions while base blocking remains active.
 
-If a reply is lost, Peak Guard checks the host without repeating the request. A missing one-call approval may already have been used. Check the session before approving again.
+If a reply is lost, Peak Guard checks the host without repeating the request. A missing one-call approval may already have been used. A different expiry cannot confirm a timed approval. Check the model and expiry before approving again.
 
 ## Configuration
 

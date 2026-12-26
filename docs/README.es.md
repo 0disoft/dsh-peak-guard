@@ -12,7 +12,7 @@ Selecciona **0disoft/dsh-peak-guard** en el mercado de plugins o instala mediant
 dsh plugin --profile web add github:0disoft/dsh-peak-guard
 ```
 
-Sustituye `web` por `desktop` para el perfil de escritorio. Reinicia Harness y recarga las pestañas abiertas. Incluye paquetes precompilados, por lo que no requiere aprobar scripts de compilación.
+Antes de usar la CLI para Desktop, abre Harness Desktop una vez para inicializar el perfil y ciérralo por completo. Sustituye `web` por `desktop` para el perfil de escritorio. Reinicia Harness y recarga las pestañas abiertas. Incluye paquetes precompilados, por lo que no requiere aprobar scripts de compilación.
 
 Si el perfil incluye un ajuste heredado `protectCalls`, [migra ese ajuste](https://github.com/0disoft/dsh-peak-guard/blob/main/docs/migration.md) antes de instalar.
 
@@ -52,6 +52,7 @@ El límite compartido se renueva en cada franja de mañana y tarde de lunes a vi
 Abre **Ajustes → Peak Guard**.
 
 Elige **Peak Guard** junto al cuadro de texto para consultar el proveedor, el modelo, la decisión del servidor y tus preferencias. La consulta no envía mensajes ni autoriza llamadas. Los ajustes agrupan rutas con la misma tarifa y hora de cambio. La vista previa local no confirma la protección.
+Sin conexión puedes comparar el horario de Command Code con el calendario de festivos chinos. No se puede confirmar el bloqueo de llamadas.
 
 | Ajuste | Opciones | Predeterminado | Alcance |
 | --- | --- | --- | --- |
@@ -76,14 +77,14 @@ La duración del solapamiento no determina el coste. Alibaba Cloud aplica la tar
 Disponibles en modo `enforce` durante horas punta para el propietario autenticado del perfil en un servidor con permisos de escritura.
 
 - **Permitir esta sesión** — Autoriza la sesión activa, proveedor y modelo seleccionados para **Solo la próxima llamada al modelo** (`once`), `5`, `15` o `30` minutos, o hasta el final de la franja actual.
-  - Las llamadas autorizadas mantienen tarifa 2×. Un mensaje puede generar varias llamadas.
+  - Las llamadas autorizadas pueden tener tarifa 2×. Un mensaje puede generar varias llamadas.
   - Las sesiones secundarias y las solicitudes con propósito auxiliar siguen bloqueadas.
   - Un permiso de un solo uso se consume al entregar el flujo aunque la solicitud falle, y se suprime el reintento automático para ese fallo.
   - Los permisos residen en la memoria del servidor y se borran al cerrar la sesión, cambiar de modelo, actualizar ajustes relevantes de política o proveedor, o reiniciar el servidor.
 - **Permisos por sesión** — Muestra los permisos activos entre ventanas y permite revocarlos de forma individual o mediante **Revocar todos**.
 - **Límite compartido desde la próxima hora punta** — Define un tope global del perfil para entregas de flujo excepcionales por cada periodo punta de mañana o tarde en Pekín (`0` = sin límite, predeterminado). Cuenta llamadas, no tokens ni gasto. Los cambios se aplican en la siguiente franja. Una vez configurado, el estado se guarda con suma de verificación en `<profile>/peak-guard/quota.json` (sin IDs de sesión ni prompts); ante errores de almacenamiento o retroceso del reloj, las excepciones se pausan manteniendo el bloqueo base.
 
-Si se pierde la respuesta, el complemento consulta el estado sin repetir la solicitud. Una autorización de una llamada que ya no aparece podría haberse usado. Revisa la sesión antes de volver a autorizar.
+Si se pierde la respuesta, se consulta el estado sin repetir la solicitud. Una autorización de una llamada que desaparece podría haberse usado. Si el vencimiento no coincide, el permiso temporal queda sin confirmar. Comprueba el modelo y el vencimiento antes de volver a autorizar.
 
 ## Configuración
 

@@ -36,7 +36,7 @@ export function createClock(host: Host) {
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
   let channel: BroadcastChannel | undefined
-  const changes = createChanges(() => {
+  const changes = createChanges(() => previous?.issuedAt, () => {
     refresh(undefined, true)
     channel?.postMessage('refresh')
   })
@@ -71,7 +71,11 @@ export function createClock(host: Host) {
       !document.hidden && navigator.onLine !== false && Date.now() < expires) return
     stop()
     if ((!retain && event?.type !== 'focus') || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
-    if (!listeners.size || event?.type === 'offline' || document.hidden || navigator.onLine === false) return
+    if (!listeners.size || event?.type === 'offline' || navigator.onLine === false) {
+      changes.settle()
+      return
+    }
+    if (document.hidden) return
     focusLoading = event?.type === 'focus'
     void load(!retain && !focusLoading)
   }
@@ -173,6 +177,7 @@ export function createClock(host: Host) {
         stop()
         reading = null
         previous = undefined
+        changes.settle()
       }
       refresh()
     }

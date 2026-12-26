@@ -12,6 +12,8 @@ test('verified policies and references are disjoint and use reviewed evidence', 
     { windows: [[7, 9]] }, { calendar: 'custom' }, { calendar: 'weekdays' }, { models: [] },
     { models: ['alias', 'alias'] }, { models: ['*'] }, { auth: 'unknown' },
   ]) assert.throws(() => bad(patch))
+  assert.throws(() => bad({ source: metered.commandcode.source }), /own reviewed pricing host/)
+  assert.throws(() => validatePolicies({ ...metered, alias: metered.alibaba }), /own reviewed pricing host/)
   assert.throws(() => validatePolicies({ ...metered, openrouter: references[2] }, []))
   assert.throws(() => validatePolicies(metered, [...references, references[0]]))
   assert.throws(() => validatePolicies(metered, [{ ...references[0], id: 'commandcode' }]))

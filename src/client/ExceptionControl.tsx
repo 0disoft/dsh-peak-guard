@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { metered } from '../shared/billing.ts'
 import { approvalDurations, timedMinutes, type Change } from '../shared/target.ts'
 import type { useChange } from './changes.ts'
 import type { Clock } from './clock.ts'
@@ -39,6 +40,7 @@ export function ExceptionControl({ clock, change, target, supportsOnce, allowed,
         <div className="peak-dialog-target">{target.provider} · {target.model}</div>
       </div>
       <p className="peak-dialog-consent">{(minutes === 'once' ? t.onceConsent : t.consent).replace('{time}', time)}</p>
+      <p className="peak-dialog-consent">{t.planner[metered[target.provider].timing]}</p>
       <label className="peak-dialog-row">
         <span>{t.duration}</span>
         <select aria-label={t.duration} disabled={busy} value={minutes}

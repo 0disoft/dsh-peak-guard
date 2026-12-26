@@ -7,7 +7,8 @@ const reasons = {
   window: 'changeWindow', limit: 'changeLimit', storage: 'quotaError',
 } as const
 type Notice = typeof reasons[keyof typeof reasons] | 'changeError' | 'changeChecking' | 'changeUnknown' | 'changeMatched'
-type State = { notice?: Notice; busy: boolean; pending?: Mutation }
+type Pending = { input: Mutation; hostTime?: number }
+type State = { notice?: Notice; busy: boolean; pending?: Pending }
 
 function rejection(response: Response): Notice {
   const code = response.headers?.get('X-Peak-Guard-Reason')
@@ -15,7 +16,7 @@ function rejection(response: Response): Notice {
 }
 
 // A matching projection confirms current state only, never who changed it.
-function reconcile(input: Mutation, data: Snapshot): Notice {
+function reconcile({ input, hostTime }: Pending, data: Snapshot): Notice {
   if (input.generation !== data.generation || input.revision !== data.revision) return 'changeUnknown'
   if ('nextLimit' in input) {
     const q = data.quota
@@ -31,12 +32,16 @@ function reconcile(input: Mutation, data: Snapshot): Notice {
   const grants = input.minutes === 'once' ? extra.once : extra.grants
   const grant = grants?.find(g => g.sessionId === input.sessionId && g.provider === input.provider && g.model === input.model)
   if (!grant) return 'changeUnknown'
-  const latest = typeof input.minutes === 'number' ? Math.min(input.peakEnd, data.issuedAt + input.minutes * 60000) : input.peakEnd
-  return grant.until <= latest && (typeof input.minutes === 'number' || grant.until === input.peakEnd)
-    ? 'changeMatched' : 'changeUnknown'
+  if (typeof input.minutes !== 'number') return grant.until === input.peakEnd ? 'changeMatched' : 'changeUnknown'
+  // A different window may have won the same serial with a shorter duration.
+  // Bound the effective expiry by the two host samples, never the device clock.
+  if (hostTime === undefined || hostTime > data.issuedAt) return 'changeUnknown'
+  const duration = input.minutes * 60000
+  const expiry = (at: number) => Math.min(input.peakEnd, at + duration)
+  return grant.until >= expiry(hostTime) && grant.until <= expiry(data.issuedAt) ? 'changeMatched' : 'changeUnknown'
 }
 
-export function createChanges(refresh: () => void) {
+export function createChanges(hostTime: () => number | undefined, refresh: () => void) {
   const states = new Map<string, State>()
   const listeners = new Map<string, Set<() => void>>()
   function update(key: string, state?: State) {
@@ -46,6 +51,7 @@ export function createChanges(refresh: () => void) {
   }
   async function submit(key: string, input: Mutation) {
     if (states.get(key)?.busy) return
+    const pending = { input, hostTime: hostTime() }
     update(key, { busy: true })
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 5000)
@@ -60,7 +66,7 @@ export function createChanges(refresh: () => void) {
       else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
       else throw Error('Unexpected response')
     } catch {
-      update(key, { busy: true, notice: 'changeChecking', pending: input })
+      update(key, { busy: true, notice: 'changeChecking', pending })
     } finally {
       window.clearTimeout(timeout)
       refresh()
