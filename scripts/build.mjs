@@ -1,8 +1,10 @@
+import { validatePolicies } from './policies.mjs'
 import { build } from 'esbuild'
 import { checkCalendars } from './calendar.mjs'
 import { readFile } from 'node:fs/promises'
 
-const years = checkCalendars()
+validatePolicies()
+const years = checkCalendars(console.log)
 const { name } = JSON.parse(await readFile('package.json', 'utf8'))
 const common = { bundle: true, target: 'es2022', charset: 'utf8' }
 await build({ ...common, entryPoints: ['scripts/migrate.mjs'], platform: 'node', format: 'cjs',

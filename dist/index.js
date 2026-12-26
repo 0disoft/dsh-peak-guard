@@ -1440,6 +1440,57 @@ function resolveLanguage(tag) {
   return isLanguage(base) ? base : "en";
 }
 
+// src/shared/catalog.ts
+var flash = "deepseek-v4.1-flash";
+var dated = flash + "-1214";
+var routed = ["deepseek/" + flash, "deepseek/" + dated];
+var reviewed = "2026-12-26";
+var official = {
+  tier: "protected",
+  calendar: "china",
+  timing: "unspecified",
+  models: null,
+  source: "https://api-docs.deepseek.com/quick_start/pricing/",
+  reviewed
+};
+var alibaba = {
+  tier: "protected",
+  auth: null,
+  calendar: "china",
+  timing: "completion",
+  models: [flash, dated, flash + "-1017"],
+  reviewed
+};
+var metered = {
+  "deepseek-official": { ...official, auth: "api-key" },
+  "deepseek-account": { ...official, auth: "account" },
+  commandcode: {
+    tier: "protected",
+    auth: null,
+    calendar: "weekdays",
+    timing: "unspecified",
+    models: ["deepseek/" + flash],
+    source: "https://commandcode.ai/models/deepseek-v4-1-flash-1214",
+    reviewed
+  },
+  alibaba: { ...alibaba, source: "https://www.alibabacloud.com/help/en/model-studio/model-pricing" },
+  "alibaba-cn": { ...alibaba, source: "https://help.aliyun.com/zh/model-studio/model-pricing" }
+};
+var reference = {
+  tier: "reference",
+  auth: null,
+  calendar: "china",
+  timing: "unspecified",
+  reviewed
+};
+var references = [
+  { ...reference, id: "opencode", source: "https://opencode.ai/console/models", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
+  { ...reference, id: "opencode-go", source: "https://opencode.ai/docs/console/go/", name: "OpenCode Go", models: [flash, flash + "-fast"] },
+  { ...reference, id: "openrouter", source: "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214", name: "OpenRouter", models: routed },
+  { ...reference, id: "vercel", source: "https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214", name: "Vercel AI Gateway", models: routed },
+  { ...reference, id: "deepinfra", source: "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
+];
+
 // data/holidays/2026.json
 var __default = {
   year: 2026,
@@ -1490,8 +1541,21 @@ var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
   return schedule(now, true);
 }
-function commandCodePeak(now) {
+function weekdayPeak(now) {
   return schedule(now, false);
+}
+function windowAtOrAfter(date2, now) {
+  for (const [from2, to] of windows) {
+    const start = date2 - offset + from2 * hour;
+    const end = date2 - offset + to * hour;
+    if (now < end) return { start, end };
+  }
+}
+function quotaWindow(now) {
+  const local = new Date(now + offset);
+  if (!Number.isFinite(local.getTime()) || [0, 6].includes(local.getUTCDay())) return null;
+  const slot = windowAtOrAfter(local.setUTCHours(0, 0, 0, 0), now);
+  return slot && now >= slot.start ? slot : null;
 }
 function schedule(now, useCalendar) {
   const local = new Date(now + offset);
@@ -1508,28 +1572,20 @@ function schedule(now, useCalendar) {
       if (date2 === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
     }
-    for (const [from2, to] of windows) {
-      const start = date2 - offset + from2 * hour;
-      const end = date2 - offset + to * hour;
-      if (now < start) return { state: "offPeak", reason, nextChange: start };
-      if (now < end) return { state: "peak", reason: "window", nextChange: end };
-    }
+    const slot = windowAtOrAfter(date2, now);
+    if (!slot) continue;
+    if (now < slot.start) return { state: "offPeak", reason, nextChange: slot.start };
+    return { state: "peak", reason: "window", nextChange: slot.end };
   }
 }
 
 // src/shared/billing.ts
-var flash = "deepseek-v4.1-flash";
-var dated = flash + "-1214";
-var routed = ["deepseek/" + flash, "deepseek/" + dated];
-var alibabaModels = [flash, dated, flash + "-1017"];
-var metered = {
-  "deepseek-official": { calendar: "china", auth: "api-key", models: null },
-  "deepseek-account": { calendar: "china", auth: "account", models: null },
-  commandcode: { calendar: "weekdays", models: ["deepseek/" + flash] },
-  alibaba: { calendar: "china", models: alibabaModels },
-  "alibaba-cn": { calendar: "china", models: alibabaModels }
-};
 var meteredIds = Object.keys(metered);
+var builtins = meteredIds.filter((id) => metered[id].auth !== null);
+function scheduledAction(mode, state) {
+  if (state === "unknown") return "unknown";
+  return mode === "enforce" && state === "peak" ? "deny" : "allow";
+}
 function supported(provider, model) {
   if (typeof model !== "string" || !model || !Object.hasOwn(metered, provider)) return false;
   const models = metered[provider].models;
@@ -1539,15 +1595,8 @@ function weekdaysOnly(id) {
   return id !== "reference" && metered[id].calendar === "weekdays";
 }
 function evaluateFor(id, now) {
-  return weekdaysOnly(id) ? commandCodePeak(now) : evaluatePeak(now);
+  return weekdaysOnly(id) ? weekdayPeak(now) : evaluatePeak(now);
 }
-var references = [
-  { id: "opencode", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
-  { id: "opencode-go", name: "OpenCode Go", models: [flash, flash + "-fast"] },
-  { id: "openrouter", name: "OpenRouter", models: routed },
-  { id: "vercel", name: "Vercel AI Gateway", models: routed },
-  { id: "deepinfra", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
-];
 function scheduleFor(data, id) {
   return weekdaysOnly(id) ? data.commandcode : data;
 }
@@ -1556,10 +1605,9 @@ function scheduleFor(data, id) {
 var code = "PEAK_GUARD_BLOCKED";
 var origin = "https://api.deepseek.com";
 function decide(routes, provider, mode, state) {
-  const rule = metered[provider];
-  if (state === "unknown") return "unknown";
-  if (!("auth" in rule)) return mode === "enforce" && state === "peak" ? "deny" : "allow";
-  const kind = rule.auth;
+  const kind = metered[provider].auth;
+  const action = scheduledAction(mode, state);
+  if (!kind || action === "unknown") return action;
   try {
     if (routes.routeKind(provider) !== kind) return "unknown";
     const [candidate] = routes.candidates({
@@ -1570,7 +1618,7 @@ function decide(routes, provider, mode, state) {
     });
     if (!candidate) return "bypass";
     if (candidate.kind !== kind || candidate.endpoint !== origin + "/anthropic") return "unknown";
-    return mode === "enforce" && state === "peak" ? "deny" : "allow";
+    return action;
   } catch {
     return "unknown";
   }
@@ -1835,8 +1883,8 @@ function createQuota(profile) {
     saved = disk();
     if (saved !== void 0) {
       const row = JSON.parse(saved).record;
-      const window = row.end ? commandCodePeak(row.end - 1) : void 0;
-      if (row.policy !== policy || encode(row) !== saved || ![row.end, row.limit, row.used, row.next, row.serial].every(natural2) || row.used > row.limit || row.end === 0 && row.limit !== 0 || window && (window.state !== "peak" || window.nextChange !== row.end)) throw Error("Invalid quota");
+      const end = row.end === 0 ? 0 : quotaWindow(row.end - 1)?.end;
+      if (row.policy !== policy || encode(row) !== saved || ![row.end, row.limit, row.used, row.next, row.serial].every(natural2) || row.used > row.limit || row.end === 0 && row.limit !== 0 || end !== row.end) throw Error("Invalid quota");
       state = row;
     }
   } catch {
@@ -1872,8 +1920,7 @@ function createQuota(profile) {
   }
   function inspect(now) {
     if (!failed && saved === void 0) return { serial: 0, next: 0, limit: 0, remaining: null };
-    const price = commandCodePeak(now);
-    const end = price.state === "peak" ? price.nextChange : null;
+    const end = quotaWindow(now)?.end ?? null;
     const unavailable = () => ({ serial: state.serial, next: state.next, limit: 0, remaining: 0, unavailable: true });
     if (failed || state.end > now && state.end !== end) return unavailable();
     try {
@@ -1894,9 +1941,8 @@ function createQuota(profile) {
     if (status.unavailable) return 503;
     if (serial !== state.serial) return 409;
     if (state.next === next) return 204;
-    const price = commandCodePeak(now);
     try {
-      const end = price.state === "peak" ? price.nextChange : state.end;
+      const end = quotaWindow(now)?.end ?? state.end;
       commit(end > state.end ? { end, used: 0, limit: 0, next } : { next });
       return 204;
     } catch {
@@ -1920,6 +1966,9 @@ function createQuota(profile) {
 }
 
 // src/host/policy.ts
+function requireBuiltins(actions) {
+  if (!builtins.every((id) => Object.hasOwn(actions, id))) throw Error("Missing built-in decision");
+}
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -1965,7 +2014,7 @@ function registerPolicy(ctx, read, bind) {
     if (event.type === "model/selection") exceptions.invalidate(session.id);
   });
   ctx.on("settings/document-updated", (ns) => {
-    if (["peak-guard", ...meteredIds, "llm-deepseek", "llm-deepseek-account", "deepseek-account"].includes(ns)) exceptions.invalidate();
+    if (["peak-guard", ...meteredIds, "llm-deepseek", "llm-deepseek-account"].includes(ns)) exceptions.invalidate();
   });
   let active = true;
   ctx.effect(() => {
@@ -2015,35 +2064,32 @@ function registerPolicy(ctx, read, bind) {
       const { mode } = read();
       const issuedAt = Date.now();
       const price = evaluatePeak(issuedAt);
-      const commandcode = commandCodePeak(issuedAt);
+      const slot = quotaWindow(issuedAt);
+      const commandcode = weekdayPeak(issuedAt);
+      const schedules = { ...price, commandcode };
+      const actions = Object.fromEntries(meteredIds.map((id) => {
+        const schedule2 = scheduleFor(schedules, id);
+        return [id, decide(ctx.deepseekAuth, id, mode, schedule2.state)];
+      }));
+      requireBuiltins(actions);
       const data = {
-        commandcode,
         protocol: 1,
         generation,
         revision,
         mode,
         issuedAt,
         scope: "profile",
-        ...price,
+        ...schedules,
         validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
-        actions: {
-          "deepseek-official": decide(ctx.deepseekAuth, "deepseek-official", mode, price.state),
-          "deepseek-account": decide(ctx.deepseekAuth, "deepseek-account", mode, price.state)
-        }
+        actions
       };
-      for (const id of meteredIds) {
-        if (!Object.hasOwn(data.actions, id)) {
-          const schedule2 = scheduleFor(data, id);
-          if (schedule2) data.actions[id] = decide(ctx.deepseekAuth, id, mode, schedule2.state);
-        }
-      }
       if (change && "revokeAll" in change) {
         if (!live) {
           res.writeHead(403).end();
           return;
         }
         const current = exceptions.project(live, revision, issuedAt);
-        if (mode !== "enforce" || commandcode.state !== "peak" || change.peakEnd !== commandcode.nextChange || change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
+        if (mode !== "enforce" || !slot || change.peakEnd !== slot.end || change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
           res.writeHead(409).end();
           return;
         }
@@ -2058,11 +2104,11 @@ function registerPolicy(ctx, read, bind) {
       }
       if (live && quota) data.quota = quota.inspect(issuedAt);
       if (change) {
-        const status = !live ? 403 : mode !== "enforce" || commandcode.state !== "peak" ? 409 : change.minutes !== 0 && data.actions[change.provider] !== "deny" ? 409 : change.minutes !== 0 && data.quota?.remaining === 0 ? 409 : exceptions.change(change, live, generation, revision, issuedAt, commandcode.nextChange);
+        const status = !live ? 403 : mode !== "enforce" || !slot ? 409 : change.minutes !== 0 && data.actions[change.provider] !== "deny" ? 409 : change.minutes !== 0 && data.quota?.remaining === 0 ? 409 : exceptions.change(change, live, generation, revision, issuedAt, slot.end);
         res.writeHead(status).end();
         return;
       }
-      if (live && mode === "enforce" && commandcode.state === "peak") {
+      if (live && mode === "enforce" && slot) {
         data.revokeAll = true;
         data.exceptions = exceptions.project(live, revision, issuedAt);
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until);

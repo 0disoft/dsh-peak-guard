@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { commandCodePeak } from '../shared/pricing.ts'
+import { quotaWindow } from '../shared/pricing.ts'
 import type { Quota } from '../shared/target.ts'
 
 export interface Profile { dir: string; name: string }
@@ -40,11 +40,11 @@ export function createQuota(profile: Profile) {
     saved = disk()
     if (saved !== undefined) {
       const row: RecordV1 = JSON.parse(saved).record
-      const window = row.end ? commandCodePeak(row.end - 1) : undefined
+      const end = row.end === 0 ? 0 : quotaWindow(row.end - 1)?.end
       if (row.policy !== policy || encode(row) !== saved ||
         ![row.end, row.limit, row.used, row.next, row.serial].every(natural) ||
         row.used > row.limit || (row.end === 0 && row.limit !== 0) ||
-        (window && (window.state !== 'peak' || window.nextChange !== row.end))) throw Error('Invalid quota')
+        end !== row.end) throw Error('Invalid quota')
       state = row
     }
   } catch { failed = true }
@@ -75,8 +75,7 @@ export function createQuota(profile: Profile) {
 
   function inspect(now: number): Quota {
     if (!failed && saved === undefined) return { serial: 0, next: 0, limit: 0, remaining: null }
-    const price = commandCodePeak(now)
-    const end = price.state === 'peak' ? price.nextChange : null
+    const end = quotaWindow(now)?.end ?? null
     const unavailable = (): Quota => ({ serial: state.serial, next: state.next, limit: 0, remaining: 0, unavailable: true })
     if (failed || (state.end > now && state.end !== end)) return unavailable()
     try {
@@ -94,10 +93,9 @@ export function createQuota(profile: Profile) {
     if (status.unavailable) return 503
     if (serial !== state.serial) return 409
     if (state.next === next) return 204
-    const price = commandCodePeak(now)
     try {
       // A first opt-in during a peak records that window as unlimited.
-      const end = price.state === 'peak' ? price.nextChange! : state.end
+      const end = quotaWindow(now)?.end ?? state.end
       commit(end > state.end ? { end, used: 0, limit: 0, next } : { next })
       return 204
     } catch { failed = true; return 503 }

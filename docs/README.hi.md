@@ -43,7 +43,9 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[सुरक्षित प्रदाता और मॉडल आईडी](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[सुरक्षित प्रदाता और मॉडल आईडी](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+साझा सीमा बीजिंग के कार्यदिवसों में सुबह और दोपहर अलग-अलग रीसेट होती है। केवल प्रदाता की पीक अवधि में अनुमति से की गई कॉल गिनी जाती हैं। बिल्ड में कैलेंडर की समीक्षा की तारीखें और अनुपलब्ध वर्ष दिखते हैं।
 
 ## सेटिंग्स
 

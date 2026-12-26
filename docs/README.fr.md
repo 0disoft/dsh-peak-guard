@@ -43,7 +43,9 @@ Désactivés par défaut. Activez chaque fournisseur dans Paramètres → Peak G
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[Identifiants protégés](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[Identifiants protégés](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+Le plafond commun est renouvelé à chaque plage du matin et de l’après-midi en semaine, à l’heure de Pékin. Seuls les appels autorisés pendant les heures pleines du fournisseur sont décomptés. La compilation indique les dates de vérification du calendrier et les années manquantes.
 
 ## Paramètres
 

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-function validDate(iso) {
+export function validDate(iso) {
   assert.match(iso, /^\d{4}-\d{2}-\d{2}$/)
   const date = new Date(iso)
   assert.ok(Number.isFinite(date.valueOf()) && date.toISOString().startsWith(iso), 'Invalid date ' + iso)
@@ -27,15 +27,28 @@ export function validateYear({ year, ranges, source, reviewed }, expected) {
   }
 }
 
-export function checkCalendars() {
+export function calendarReport(records, currentYear) {
+  const present = new Set(records.map(row => row.year))
+  const missing = []
+  const first = Math.min(currentYear, ...present)
+  const last = Math.max(currentYear + 1, ...present)
+  for (let year = first; year <= last; year++) if (!present.has(year)) missing.push(year)
+  const reviewed = records.map(row => row.year + ' (' + row.reviewed + ')').join(', ')
+  return 'Calendars reviewed: ' + reviewed + ' | Missing years: ' + (missing.join(', ') || 'none')
+}
+
+export function checkCalendars(report) {
   const files = readdirSync('data/holidays').filter(f => f.endsWith('.json')).sort()
   assert.ok(files.length)
-  const years = files.map(file => {
+  const records = files.map(file => {
     assert.match(file, /^\d{4}\.json$/)
     const data = JSON.parse(readFileSync('data/holidays/' + file, 'utf8'))
     validateYear(data, Number(file.slice(0, 4)))
-    return data.year
+    return data
   })
-  for (let i = 1; i < years.length; i++) assert.equal(years[i], years[i - 1] + 1, 'Missing calendar year')
+  const years = records.map(row => row.year)
+  const currentYear = new Date(Date.now() + 8 * 3600000).getUTCFullYear()
+  report?.(calendarReport(records, currentYear))
+  for (let i = 1; i < years.length; i++) assert.equal(years[i], years[i - 1] + 1, 'Missing calendar year ' + (years[i - 1] + 1))
   return years
 }

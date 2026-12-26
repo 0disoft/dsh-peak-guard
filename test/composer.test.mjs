@@ -1160,3 +1160,24 @@ test('Alibaba uses the holiday-aware projection while stale hosts cannot trigger
     assert.equal(f.hint('b'), undefined)
   } finally { f.dispose() }
 })
+
+test('v1.8.1 composer locks the five protected IDs only on matching selections', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const input = f.blocks.storeFor('b')
+  try {
+    await f.policy('enforce')
+    await f.response({
+      commandcode: { state: 'peak', reason: 'window', nextChange: Date.parse('2026-12-21T04:00Z') },
+      actions: { 'deepseek-official': 'deny', 'deepseek-account': 'deny', commandcode: 'deny', alibaba: 'deny', 'alibaba-cn': 'deny' },
+    })
+    for (const [provider, model, locked] of [
+      ['deepseek-official', 'deepseek-flash', true], ['deepseek-account', 'deepseek-flash', true],
+      ['commandcode', 'deepseek/deepseek-v4.1-flash', true], ['alibaba', 'deepseek-v4.1-flash', true],
+      ['alibaba-cn', 'deepseek-v4.1-flash-1214', true], ['alibaba-cn', 'deepseek-v4.1-flash-1214x', false],
+      ['unknown', 'deepseek-flash', false],
+    ]) {
+      await act(async () => f.models.b.set({ current: { provider, model }, routable: true, pending: null }))
+      assert.equal(!!input.getSnapshot(), locked, provider)
+    }
+  } finally { f.dispose() }
+})

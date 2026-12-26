@@ -43,7 +43,9 @@ Desactivados por defecto. Activa cada proveedor en Ajustes → Peak Guard. Se us
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[Identificadores protegidos](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[Identificadores protegidos](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+El límite compartido se renueva en cada franja de mañana y tarde de lunes a viernes, en hora de Pekín. Solo cuentan las llamadas autorizadas en hora punta según el proveedor. La compilación indica las fechas de revisión del calendario y los años que faltan.
 
 ## Ajustes
 

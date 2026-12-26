@@ -43,7 +43,9 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[受保护的服务商与模型 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[受保护的服务商与模型 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+共享调用上限按北京时间周一至周五的上午和下午时段分别重置。仅扣减按服务商规则处于高峰期的已批准调用。构建时会报告日历审核日期和缺失年份。
 
 ## 设置
 

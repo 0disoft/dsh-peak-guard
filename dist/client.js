@@ -26,6 +26,57 @@ __export(client_exports, {
 });
 module.exports = __toCommonJS(client_exports);
 
+// src/shared/catalog.ts
+var flash = "deepseek-v4.1-flash";
+var dated = flash + "-1214";
+var routed = ["deepseek/" + flash, "deepseek/" + dated];
+var reviewed = "2026-12-26";
+var official = {
+  tier: "protected",
+  calendar: "china",
+  timing: "unspecified",
+  models: null,
+  source: "https://api-docs.deepseek.com/quick_start/pricing/",
+  reviewed
+};
+var alibaba = {
+  tier: "protected",
+  auth: null,
+  calendar: "china",
+  timing: "completion",
+  models: [flash, dated, flash + "-1017"],
+  reviewed
+};
+var metered = {
+  "deepseek-official": { ...official, auth: "api-key" },
+  "deepseek-account": { ...official, auth: "account" },
+  commandcode: {
+    tier: "protected",
+    auth: null,
+    calendar: "weekdays",
+    timing: "unspecified",
+    models: ["deepseek/" + flash],
+    source: "https://commandcode.ai/models/deepseek-v4-1-flash-1214",
+    reviewed
+  },
+  alibaba: { ...alibaba, source: "https://www.alibabacloud.com/help/en/model-studio/model-pricing" },
+  "alibaba-cn": { ...alibaba, source: "https://help.aliyun.com/zh/model-studio/model-pricing" }
+};
+var reference = {
+  tier: "reference",
+  auth: null,
+  calendar: "china",
+  timing: "unspecified",
+  reviewed
+};
+var references = [
+  { ...reference, id: "opencode", source: "https://opencode.ai/console/models", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
+  { ...reference, id: "opencode-go", source: "https://opencode.ai/docs/console/go/", name: "OpenCode Go", models: [flash, flash + "-fast"] },
+  { ...reference, id: "openrouter", source: "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214", name: "OpenRouter", models: routed },
+  { ...reference, id: "vercel", source: "https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214", name: "Vercel AI Gateway", models: routed },
+  { ...reference, id: "deepinfra", source: "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
+];
+
 // data/holidays/2026.json
 var __default = {
   year: 2026,
@@ -76,8 +127,21 @@ var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
   return schedule(now, true);
 }
-function commandCodePeak(now) {
+function weekdayPeak(now) {
   return schedule(now, false);
+}
+function windowAtOrAfter(date, now) {
+  for (const [from, to] of windows) {
+    const start = date - offset + from * hour;
+    const end = date - offset + to * hour;
+    if (now < end) return { start, end };
+  }
+}
+function quotaWindow(now) {
+  const local = new Date(now + offset);
+  if (!Number.isFinite(local.getTime()) || [0, 6].includes(local.getUTCDay())) return null;
+  const slot = windowAtOrAfter(local.setUTCHours(0, 0, 0, 0), now);
+  return slot && now >= slot.start ? slot : null;
 }
 function schedule(now, useCalendar) {
   const local = new Date(now + offset);
@@ -94,12 +158,10 @@ function schedule(now, useCalendar) {
       if (date === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
     }
-    for (const [from, to] of windows) {
-      const start = date - offset + from * hour;
-      const end = date - offset + to * hour;
-      if (now < start) return { state: "offPeak", reason, nextChange: start };
-      if (now < end) return { state: "peak", reason: "window", nextChange: end };
-    }
+    const slot = windowAtOrAfter(date, now);
+    if (!slot) continue;
+    if (now < slot.start) return { state: "offPeak", reason, nextChange: slot.start };
+    return { state: "peak", reason: "window", nextChange: slot.end };
   }
 }
 function formatLocal(time, locale, timeZone) {
@@ -116,19 +178,12 @@ function formatLocal(time, locale, timeZone) {
 }
 
 // src/shared/billing.ts
-var flash = "deepseek-v4.1-flash";
-var dated = flash + "-1214";
-var routed = ["deepseek/" + flash, "deepseek/" + dated];
-var alibabaModels = [flash, dated, flash + "-1017"];
-var metered = {
-  "deepseek-official": { calendar: "china", auth: "api-key", models: null },
-  "deepseek-account": { calendar: "china", auth: "account", models: null },
-  commandcode: { calendar: "weekdays", models: ["deepseek/" + flash] },
-  alibaba: { calendar: "china", models: alibabaModels },
-  "alibaba-cn": { calendar: "china", models: alibabaModels }
-};
 var meteredIds = Object.keys(metered);
-var builtins = ["deepseek-official", "deepseek-account"];
+var builtins = meteredIds.filter((id) => metered[id].auth !== null);
+function scheduledAction(mode, state) {
+  if (state === "unknown") return "unknown";
+  return mode === "enforce" && state === "peak" ? "deny" : "allow";
+}
 function supported(provider, model) {
   if (typeof model !== "string" || !model || !Object.hasOwn(metered, provider)) return false;
   const models = metered[provider].models;
@@ -138,15 +193,8 @@ function weekdaysOnly(id) {
   return id !== "reference" && metered[id].calendar === "weekdays";
 }
 function evaluateFor(id, now) {
-  return weekdaysOnly(id) ? commandCodePeak(now) : evaluatePeak(now);
+  return weekdaysOnly(id) ? weekdayPeak(now) : evaluatePeak(now);
 }
-var references = [
-  { id: "opencode", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
-  { id: "opencode-go", name: "OpenCode Go", models: [flash, flash + "-fast"] },
-  { id: "openrouter", name: "OpenRouter", models: routed },
-  { id: "vercel", name: "Vercel AI Gateway", models: routed },
-  { id: "deepinfra", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
-];
 function scheduleFor(data, id) {
   return weekdaysOnly(id) ? data.commandcode : data;
 }
@@ -211,15 +259,14 @@ function validateDecision(data, previous, time, form, partial) {
     throw Error("stale decision");
   }
   if (data.commandcode !== void 0 || data.actions.commandcode !== void 0) {
-    const cc = commandCodePeak(time);
+    const cc = weekdayPeak(time);
     if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode === void 0 || data.validUntil > (cc.nextChange ?? Infinity)) throw Error("Invalid Command Code decision");
   }
   for (const id of meteredIds) {
     const action = data.actions[id];
     if (action === void 0 || builtins.some((p) => p === id)) continue;
     const state = scheduleFor(data, id)?.state;
-    const expected = state === "unknown" ? "unknown" : data.mode === "enforce" && state === "peak" ? "deny" : "allow";
-    if (action !== expected) throw Error("Invalid provider decision");
+    if (!state || action !== scheduledAction(data.mode, state)) throw Error("Invalid provider decision");
   }
   validateOptionalFields(data, previous, partial);
 }
@@ -2108,7 +2155,7 @@ function QuotaControl({ clock, data, quota, t }) {
       )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t.quotaHint }),
-    (data.commandcode ?? data).state === "peak" && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
+    quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
       quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "peak-balance-status", children: t.paused }),
       /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
     ] }),
@@ -2248,7 +2295,7 @@ function Panel({ context, clock }) {
   const reading = useReading(clock);
   const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now());
   const cc = reading?.data.commandcode;
-  const peakEnd = (cc ?? reading?.data)?.nextChange;
+  const peakEnd = reading && quotaWindow(reading.time)?.end;
   const year = new Date((reading?.time ?? Date.now()) + 8 * 36e5).getUTCFullYear();
   const label = state === "peak" ? t.end : nextChange !== null && evaluatePeak(nextChange).state === "unknown" ? t.expiry : t.start;
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("section", { lang, className: "peak-settings", children: [

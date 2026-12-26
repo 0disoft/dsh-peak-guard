@@ -1,10 +1,10 @@
-import { supported, meteredIds, scheduleFor } from '../shared/billing.ts'
+import { supported, meteredIds, builtins, scheduleFor } from '../shared/billing.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
+import { weekdayPeak, quotaWindow, evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import { isChangeMinutes, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
+import { isChangeMinutes, type Action, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -22,6 +22,10 @@ export interface WebScope {
   effect(setup: () => () => void): void
 }
 
+
+function requireBuiltins(actions: Record<string, Action>): asserts actions is Snapshot['actions'] {
+  if (!builtins.every(id => Object.hasOwn(actions, id))) throw Error('Missing built-in decision')
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -74,7 +78,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
     if (event.type === 'model/selection') exceptions.invalidate(session.id)
   })
   ctx.on('settings/document-updated', ns => {
-    if (['peak-guard', ...meteredIds, 'llm-deepseek', 'llm-deepseek-account', 'deepseek-account'].includes(ns)) exceptions.invalidate()
+    if (['peak-guard', ...meteredIds, 'llm-deepseek', 'llm-deepseek-account'].includes(ns)) exceptions.invalidate()
   })
   let active = true
   ctx.effect(() => {
@@ -104,28 +108,24 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       const { mode } = read()
       const issuedAt = Date.now()
       const price = evaluatePeak(issuedAt)
-      // The weekday schedule contains every official peak, with identical end times.
-      const commandcode = commandCodePeak(issuedAt)
+      const slot = quotaWindow(issuedAt)
+      const commandcode = weekdayPeak(issuedAt) // Protocol 1 field name.
+      const schedules = { ...price, commandcode }
+      const actions = Object.fromEntries(meteredIds.map(id => {
+        const schedule = scheduleFor(schedules, id)
+        return [id, decide(ctx.deepseekAuth, id, mode, schedule.state)]
+      }))
+      requireBuiltins(actions)
       const data: Snapshot = {
-        commandcode,
-        protocol: 1, generation, revision, mode, issuedAt, scope: 'profile', ...price,
+        protocol: 1, generation, revision, mode, issuedAt, scope: 'profile', ...schedules,
         validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
-        actions: {
-          'deepseek-official': decide(ctx.deepseekAuth, 'deepseek-official', mode, price.state),
-          'deepseek-account': decide(ctx.deepseekAuth, 'deepseek-account', mode, price.state),
-        },
-      }
-      for (const id of meteredIds) {
-        if (!Object.hasOwn(data.actions, id)) {
-          const schedule = scheduleFor(data, id)
-          if (schedule) data.actions[id] = decide(ctx.deepseekAuth, id, mode, schedule.state)
-        }
+        actions,
       }
       if (change && 'revokeAll' in change) {
         if (!live) { res.writeHead(403).end(); return }
         // Prune stale entries before comparing the exact list the owner confirmed.
         const current = exceptions.project(live, revision, issuedAt)
-        if (mode !== 'enforce' || commandcode.state !== 'peak' || change.peakEnd !== commandcode.nextChange ||
+        if (mode !== 'enforce' || !slot || change.peakEnd !== slot.end ||
           change.generation !== generation || change.revision !== revision || change.serial !== current.serial) {
           res.writeHead(409).end()
           return
@@ -143,14 +143,14 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       }
       if (live && quota) data.quota = quota.inspect(issuedAt)
       if (change) {
-        const status = !live ? 403 : mode !== 'enforce' || commandcode.state !== 'peak' ? 409 :
+        const status = !live ? 403 : mode !== 'enforce' || !slot ? 409 :
           change.minutes !== 0 && data.actions[change.provider] !== 'deny' ? 409 :
           change.minutes !== 0 && data.quota?.remaining === 0 ? 409 :
-          exceptions.change(change, live, generation, revision, issuedAt, commandcode.nextChange)
+          exceptions.change(change, live, generation, revision, issuedAt, slot.end)
         res.writeHead(status).end()
         return
       }
-      if (live && mode === 'enforce' && commandcode.state === 'peak') {
+      if (live && mode === 'enforce' && slot) {
         data.revokeAll = true
         data.exceptions = exceptions.project(live, revision, issuedAt)
         for (const grant of data.exceptions.grants) data.validUntil = Math.min(data.validUntil, grant.until)

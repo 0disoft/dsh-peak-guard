@@ -2,7 +2,7 @@ import { references } from './shared/billing.ts'
 import { useCallback, useSyncExternalStore } from 'react'
 import { createClock, useReading, type Clock } from './client/clock.ts'
 import { leads, setPreference, usePreferences } from './client/settings.ts'
-import { calendarYears, evaluatePeak, formatLocal } from './shared/pricing.ts'
+import { calendarYears, quotaWindow, evaluatePeak, formatLocal } from './shared/pricing.ts'
 import { languages, translations, type Language } from './shared/language.ts'
 import settingsCss from './client/settings.css'
 import iconUrl from '../icon.svg'
@@ -23,7 +23,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const reading = useReading(clock)
   const { state, reason, nextChange } = reading?.data ?? evaluatePeak(Date.now())
   const cc = reading?.data.commandcode
-  const peakEnd = (cc ?? reading?.data)?.nextChange
+  const peakEnd = reading && quotaWindow(reading.time)?.end
   const year = new Date((reading?.time ?? Date.now()) + 8 * 3600000).getUTCFullYear()
   const label = state === 'peak' ? t.end
     : nextChange !== null && evaluatePeak(nextChange).state === 'unknown' ? t.expiry : t.start

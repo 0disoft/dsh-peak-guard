@@ -1,3 +1,4 @@
+import { quotaWindow } from '../shared/pricing.ts'
 import { useState } from 'react'
 import type { Quota, Snapshot } from '../shared/target.ts'
 import type { Clock } from './clock.ts'
@@ -25,7 +26,7 @@ export function QuotaControl({ clock, data, quota, t }: {
         onChange={event => setValue(event.target.value)} />
     </label>
     <small>{t.quotaHint}</small>
-    {(data.commandcode ?? data).state === 'peak' && <div className="peak-kv peak-balance" data-tone={quota.remaining === 0 ? 'danger' : undefined}>
+    {quotaWindow(data.issuedAt) && <div className="peak-kv peak-balance" data-tone={quota.remaining === 0 ? 'danger' : undefined}>
       {quota.remaining === 0 && <span className="peak-balance-status">{t.paused}</span>}
       <strong>{quota.remaining === null ? t.unlimited :
         t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit))}</strong>

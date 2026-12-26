@@ -29,9 +29,27 @@ export function evaluatePeak(now: number): Schedule {
   return schedule(now, true)
 }
 
-// Command Code publishes weekday windows without a Chinese holiday exclusion.
-export function commandCodePeak(now: number): Schedule {
+export function weekdayPeak(now: number): Schedule {
   return schedule(now, false)
+}
+
+// Preserve the public pricing export used by v1.7 and v1.8.
+export const commandCodePeak = weekdayPeak
+
+function windowAtOrAfter(date: number, now: number) {
+  for (const [from, to] of windows) {
+    const start = date - offset + from * hour
+    const end = date - offset + to * hour
+    if (now < end) return { start, end }
+  }
+}
+
+// Ledger slots cover weekdays, even on holidays when only some routes can spend.
+export function quotaWindow(now: number) {
+  const local = new Date(now + offset)
+  if (!Number.isFinite(local.getTime()) || [0, 6].includes(local.getUTCDay())) return null
+  const slot = windowAtOrAfter(local.setUTCHours(0, 0, 0, 0), now)
+  return slot && now >= slot.start ? slot : null
 }
 
 function schedule(now: number, useCalendar: boolean): Schedule {
@@ -51,12 +69,10 @@ function schedule(now: number, useCalendar: boolean): Schedule {
       if (date === midnight) reason = holiday ? 'holiday' : 'weekend'
       continue
     }
-    for (const [from, to] of windows) {
-      const start = date - offset + from * hour
-      const end = date - offset + to * hour
-      if (now < start) return { state: 'offPeak', reason, nextChange: start }
-      if (now < end) return { state: 'peak', reason: 'window', nextChange: end }
-    }
+    const slot = windowAtOrAfter(date, now)
+    if (!slot) continue
+    if (now < slot.start) return { state: 'offPeak', reason, nextChange: slot.start }
+    return { state: 'peak', reason: 'window', nextChange: slot.end }
   }
 }
 

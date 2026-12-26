@@ -1,5 +1,6 @@
+import type { Schedule } from '../shared/pricing.ts'
 import { resolveLanguage, translations } from '../shared/language.ts'
-import { evaluateFor, metered, supported, type Provider } from '../shared/billing.ts'
+import { evaluateFor, metered, scheduledAction, supported, type Provider } from '../shared/billing.ts'
 import { type Policy, type Action } from '../shared/target.ts'
 
 const code = 'PEAK_GUARD_BLOCKED'
@@ -25,11 +26,10 @@ export interface GuardHost {
 
 // candidates checks whether the connected deployment serves an absolute URL.
 // Never request a credential, resolve a candidate, or send a network probe.
-export function decide(routes: Routes, provider: Provider, mode: Policy["mode"], state: string): Action {
-  const rule = metered[provider]
-  if (state === 'unknown') return 'unknown'
-  if (!('auth' in rule)) return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
-  const kind = rule.auth
+export function decide(routes: Routes, provider: Provider, mode: Policy['mode'], state: Schedule['state']): Action {
+  const kind = metered[provider].auth
+  const action = scheduledAction(mode, state)
+  if (!kind || action === 'unknown') return action
   try {
     if (routes.routeKind(provider) !== kind) return 'unknown'
     const [candidate] = routes.candidates({
@@ -37,7 +37,7 @@ export function decide(routes: Routes, provider: Provider, mode: Policy["mode"],
     })
     if (!candidate) return 'bypass'
     if (candidate.kind !== kind || candidate.endpoint !== origin + '/anthropic') return 'unknown'
-    return mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
+    return action
   } catch { return 'unknown' }
 }
 

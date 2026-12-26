@@ -48,8 +48,22 @@ var calendarYears = Object.freeze([...years]);
 function evaluatePeak(now) {
   return schedule(now, true);
 }
-function commandCodePeak(now) {
+function weekdayPeak(now) {
   return schedule(now, false);
+}
+var commandCodePeak = weekdayPeak;
+function windowAtOrAfter(date, now) {
+  for (const [from, to] of windows) {
+    const start = date - offset + from * hour;
+    const end = date - offset + to * hour;
+    if (now < end) return { start, end };
+  }
+}
+function quotaWindow(now) {
+  const local = new Date(now + offset);
+  if (!Number.isFinite(local.getTime()) || [0, 6].includes(local.getUTCDay())) return null;
+  const slot = windowAtOrAfter(local.setUTCHours(0, 0, 0, 0), now);
+  return slot && now >= slot.start ? slot : null;
 }
 function schedule(now, useCalendar) {
   const local = new Date(now + offset);
@@ -66,12 +80,10 @@ function schedule(now, useCalendar) {
       if (date === midnight) reason = holiday ? "holiday" : "weekend";
       continue;
     }
-    for (const [from, to] of windows) {
-      const start = date - offset + from * hour;
-      const end = date - offset + to * hour;
-      if (now < start) return { state: "offPeak", reason, nextChange: start };
-      if (now < end) return { state: "peak", reason: "window", nextChange: end };
-    }
+    const slot = windowAtOrAfter(date, now);
+    if (!slot) continue;
+    if (now < slot.start) return { state: "offPeak", reason, nextChange: slot.start };
+    return { state: "peak", reason: "window", nextChange: slot.end };
   }
 }
 function formatLocal(time, locale, timeZone) {
@@ -90,5 +102,7 @@ export {
   calendarYears,
   commandCodePeak,
   evaluatePeak,
-  formatLocal
+  formatLocal,
+  quotaWindow,
+  weekdayPeak
 };

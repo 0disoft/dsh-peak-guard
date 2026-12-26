@@ -43,7 +43,9 @@ Off by default. Enable providers separately in Settings → Peak Guard. Matching
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[Protected provider and model IDs](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[Protected provider and model IDs](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+The shared call limit resets separately for each Beijing weekday window. It only counts approved calls on routes whose own pricing rules are active. The build reports calendar review dates and missing years.
 
 ## Settings
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluatePeak, formatLocal } from '../dist/pricing.js'
+import { evaluatePeak, formatLocal, quotaWindow, commandCodePeak } from '../dist/pricing.js'
 import { readFileSync } from 'node:fs'
 
 const bj = s => Date.parse(s + '+08:00')
@@ -65,5 +65,24 @@ for (const year of [2026, 2027]) test('complete, ordered calendar ' + year, () =
     assert.equal(evaluatePeak(nextChange - 1).state, state)
     assert.notEqual(evaluatePeak(nextChange).state, state)
     instant = nextChange
+  }
+})
+
+test('shared Beijing slots use half-open weekday windows independently of tariff coverage', () => {
+  for (const date of ['2026-12-31', '2027-02-05', '2027-12-31', '2028-01-03']) {
+    for (const [from, to] of [['09', '12'], ['14', '18']]) {
+      const start = bj(date + 'T' + from + ':00')
+      const end = bj(date + 'T' + to + ':00')
+      assert.equal(quotaWindow(start - 1), null)
+      assert.deepEqual(quotaWindow(start), { start, end })
+      assert.deepEqual(quotaWindow(end - 1), { start, end })
+      assert.equal(quotaWindow(end), null)
+      assert.equal(commandCodePeak(start).nextChange, end)
+    }
+  }
+  assert.equal(evaluatePeak(bj('2027-02-05T09:00')).state, 'offPeak')
+  assert.equal(evaluatePeak(bj('2028-01-03T09:00')).state, 'unknown')
+  for (const date of ['2027-02-06', '2027-02-07', '2028-01-01']) {
+    assert.equal(quotaWindow(bj(date + 'T10:00')), null)
   }
 })

@@ -1,8 +1,8 @@
 import type { ProtectionForm } from './harness.ts'
-import { supported, builtins, meteredIds, scheduleFor } from '../shared/billing.ts'
+import { supported, scheduledAction, builtins, meteredIds, scheduleFor } from '../shared/billing.ts'
 import type { Snapshot } from '../shared/target.ts'
 import { merge, type Delta } from '../shared/updates.ts'
-import { commandCodePeak, evaluatePeak } from '../shared/pricing.ts'
+import { weekdayPeak, evaluatePeak } from '../shared/pricing.ts'
 
 export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean) {
   let data: Snapshot
@@ -36,7 +36,7 @@ export function validateDecision(
     throw Error('stale decision')
   }
   if (data.commandcode !== undefined || data.actions.commandcode !== undefined) {
-    const cc = commandCodePeak(time)
+    const cc = weekdayPeak(time)
     if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange ||
       data.commandcode.reason !== cc.reason || data.actions.commandcode === undefined ||
       data.validUntil > (cc.nextChange ?? Infinity)) throw Error('Invalid Command Code decision')
@@ -45,8 +45,7 @@ export function validateDecision(
     const action = data.actions[id]
     if (action === undefined || builtins.some(p => p === id)) continue
     const state = scheduleFor(data, id)?.state
-    const expected = state === 'unknown' ? 'unknown' : data.mode === 'enforce' && state === 'peak' ? 'deny' : 'allow'
-    if (action !== expected) throw Error('Invalid provider decision')
+    if (!state || action !== scheduledAction(data.mode, state)) throw Error('Invalid provider decision')
   }
   validateOptionalFields(data, previous, partial)
 }

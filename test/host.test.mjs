@@ -764,3 +764,44 @@ test('reference routes cannot block even in enforcement mode', async t => {
   }
   assert.equal(calls, 6)
 })
+
+test('v1.8.1 holiday ledger survives restart and rolls over at the original afternoon boundary', async t => {
+  const profile = temporaryProfile(t)
+  const dir = join(profile.dir, 'peak-guard')
+  fs.mkdirSync(dir)
+  const path = join(dir, 'quota.json')
+  const original = '{"record":{"policy":"peak-guard/v1/web","end":1801800000000,"limit":4,"used":3,"next":6,"serial":7},"checksum":"af93d117e9b0c6006b2184f83860119e1d5485bc36f9f0caa9def8e4dbbac1d3"}'
+  writeFileSync(path, original)
+  const { call, setTime } = await approvalFixture(t, profile)
+  const noon = Date.parse('2027-02-05T04:00Z')
+  setTime(noon - 1)
+  assert.deepEqual((await call()).quota, { serial: 7, next: 6, limit: 4, remaining: 1 })
+  assert.equal(readFileSync(path, 'utf8'), original)
+  setTime(noon)
+  assert.equal((await call()).quota.remaining, null)
+  setTime(noon + 7200000)
+  assert.deepEqual((await call()).quota, { serial: 8, next: 6, limit: 6, remaining: 6 })
+})
+
+test('v1.8.1 dispatch matrix separates identity, origin and holidays', async t => {
+  const ctx = new Context()
+  t.after(() => ctx.fiber.dispose())
+  const options = await setup(ctx, t)
+  async function* next() { yield { type: 'finish', reason: { kind: 'stop' } } }
+  for (const [id, name, states] of [
+    ['deepseek-account', model, [true, false, false]],
+    [provider, model, [true, false, false]],
+    ['commandcode', 'deepseek/deepseek-v4.1-flash', [true, true, true]],
+    ['alibaba', 'deepseek-v4.1-flash', [true, true, false]],
+    ['alibaba-cn', 'deepseek-v4.1-flash-1017', [true, true, false]],
+    ['alibaba', 'deepseek-v4.1-flash-fast', [false, false, false]],
+    ['unknown', model, [false, false, false]],
+  ]) {
+    for (const [index, now] of [peak, peak, Date.parse('2027-02-05T01:00Z')].entries()) {
+      options.time = now
+      options.official = index !== 1
+      const result = await Array.fromAsync(ctx.waterfall(ctx, 'llm/stream', { provider: id, model: name, messages: [] }, next))
+      assert.equal(result[0].reason.failure?.code, states[index] ? 'PEAK_GUARD_BLOCKED' : undefined, id)
+    }
+  }
+})

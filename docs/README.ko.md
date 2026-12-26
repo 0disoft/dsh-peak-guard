@@ -43,7 +43,9 @@ dsh plugin --profile web remove @0disoft/dsh-peak-guard
 - [Vercel AI Gateway](https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214) (`vercel`)
 - [DeepInfra](https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214) (`deepinfra`)
 
-[차단 대상 제공자와 모델 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/billing.ts)
+[차단 대상 제공자와 모델 ID](https://github.com/0disoft/dsh-peak-guard/blob/main/src/shared/catalog.ts)
+
+공동 한도는 베이징 시간 기준 평일 오전·오후 피크마다 새로 적용됩니다. 공급자별 요금 규칙상 피크인 경로의 승인 호출만 차감합니다. 빌드 시 달력 검토일과 누락 연도를 표시합니다.
 
 ## 설정
 

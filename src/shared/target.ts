@@ -1,6 +1,6 @@
-import { references, supported, type Reference, type DisplayRoute, type Provider } from './billing.ts'
-export type { Provider } from './billing.ts'
+import { references, supported, type Builtin, type Reference, type DisplayRoute, type Provider } from './billing.ts'
 import type { Schedule } from './pricing.ts'
+export type { Provider } from './billing.ts'
 
 export interface Selection {
   current: { provider: string; model: string } | null
@@ -39,7 +39,7 @@ export type Snapshot = Schedule & {
   issuedAt: number
   validUntil: number
   scope: 'profile'
-  actions: Record<'deepseek-official' | 'deepseek-account', Action> & Partial<Record<Provider, Action>>
+  actions: Record<Builtin, Action> & Partial<Record<Provider, Action>>
   commandcode?: Schedule
 }
 
