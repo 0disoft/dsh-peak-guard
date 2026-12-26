@@ -192,17 +192,20 @@ function mount(ctx, options) {
     inject(names, fn) { fn(this) },
     webServer: { register(route) { handler = route.handler; return () => {} } },
   }, { policy: { get: () => ({ schema: 1, mode: 'enforce' }) } })
-  return async (body, kind = 'owner', site = 'same-origin', since) => {
+  return async (body, kind = 'owner', site = 'same-origin', since, duringRead) => {
     let status = 200, data
     options.reason = undefined
     await handler({
       method: body ? 'POST' : 'GET',
       headers: { 'x-peak-guard-since': since, 'sec-fetch-site': site, 'content-type': 'application/json', 'x-peak-guard': '1' },
-      async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify(body)) },
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.from(JSON.stringify(body))
+        duringRead?.abort()
+      },
     }, {
       setHeader(name, value) { if (name === 'X-Peak-Guard-Reason') options.reason = value }, writeHead(code) { status = code; return this },
       end(raw) { if (raw) data = JSON.parse(raw) },
-    }, { principal: { kind } })
+    }, { principal: { kind }, signal: duringRead?.signal })
     return body ? status : data
   }
 }
@@ -240,6 +243,28 @@ async function approvalFixture(t, profile) {
   }
   return { ctx, adapter, state, call, a, b, child, send, input, configure, setTime(value) { now = value } }
 }
+
+test('owner cancellation during body read prevents both grants and quota writes', async t => {
+  const profile = temporaryProfile(t)
+  const { call, configure, input, state, send, a, adapter } = await approvalFixture(t, profile)
+  assert.equal(await configure(2), 204)
+  const path = join(profile.dir, 'peak-guard', 'quota.json')
+  const saved = readFileSync(path)
+  const before = await call()
+  const { generation, revision, quota } = before
+  for (const body of [await input('once'), { generation, revision, quotaSerial: quota.serial, nextLimit: 3 }]) {
+    const controller = new AbortController()
+    assert.equal(await call(body, 'owner', 'same-origin', undefined, controller), 403)
+    assert.equal(controller.signal.aborted, true)
+    assert.equal(state.reason, undefined)
+    const after = await call()
+    assert.deepEqual(after.exceptions, before.exceptions)
+    assert.deepEqual(after.quota, before.quota)
+    assert.deepEqual(readFileSync(path), saved)
+  }
+  await send(a)
+  assert.equal(adapter.count, 0)
+})
 
 test('owner approval is scoped to one live agent and rechecked before every dispatch', async t => {
   const { ctx, adapter, state, call, a, b, child, send, input, setTime } = await approvalFixture(t)
