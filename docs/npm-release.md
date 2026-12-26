@@ -1,6 +1,6 @@
 # Publish Peak Guard from GitHub Actions
 
-Run [release.yml](https://github.com/0disoft/dsh-peak-guard/actions/workflows/release.yml) on `main`. An ordinary push never publishes. The existing stable Git tag must be an ancestor of the selected commit and its package and build inputs must match. Workflow, release helper, documentation under docs/ and test changes can follow the tag.
+Run [release.yml](https://github.com/0disoft/dsh-peak-guard/actions/workflows/release.yml) on `main`. An ordinary push never publishes. The existing stable Git tag must be an ancestor of the selected commit and its package and build inputs must match. Line-ending attributes, workflow, release helper, documentation under docs/ and test changes can follow the tag.
 
 ## One-time setup
 

@@ -44,7 +44,7 @@ jobs:
         run: |
           node scripts/npm-release.mjs check
           git merge-base --is-ancestor "refs/tags/v$VERSION" HEAD
-          git diff --exit-code "refs/tags/v$VERSION" HEAD -- . ':!docs' ':!.github' ':!scripts/npm-release.mjs' ':!test'
+          git diff --exit-code "refs/tags/v$VERSION" HEAD -- . ':!.gitattributes' ':!docs' ':!.github' ':!scripts/npm-release.mjs' ':!test'
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Typecheck, build and test the packed archive
         run: |

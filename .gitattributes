@@ -1,2 +1,9 @@
 dist/*.js text eol=lf
 dist/*.cjs text eol=lf
+# Preserve the release archive's existing line endings across Windows and Linux.
+src/client/*.css text eol=crlf
+README.md text eol=crlf
+package.json text eol=crlf
+locale/*.json text eol=crlf
+cordis.patch.yml text eol=lf
+icon.svg text eol=lf
