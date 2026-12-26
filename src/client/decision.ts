@@ -54,6 +54,11 @@ export function validateDecision(
 // A broken delta must instead trigger recovery from a fresh full read.
 function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, partial: boolean) {
   const quota = data.quota
+  // A paused ledger cannot authorize a call, even if a stale balance is present.
+  if (quota?.unavailable && quota.remaining !== 0) {
+    if (partial) throw Error('Inconsistent paused balance')
+    quota.remaining = 0
+  }
   if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
     (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
       !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {

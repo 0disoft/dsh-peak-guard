@@ -376,6 +376,10 @@ function validateDecision(data, previous, time, form, partial) {
 }
 function validateOptionalFields(data, previous, partial) {
   const quota = data.quota;
+  if (quota?.unavailable && quota.remaining !== 0) {
+    if (partial) throw Error("Inconsistent paused balance");
+    quota.remaining = 0;
+  }
   if (quota && (![quota.serial, quota.limit, quota.next].every((n) => Number.isSafeInteger(n) && n >= 0) || (quota.remaining === null ? quota.limit !== 0 || quota.unavailable : !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
     if (partial) throw Error("Invalid balance");
     delete data.exceptions;

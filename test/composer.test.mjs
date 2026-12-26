@@ -1607,3 +1607,26 @@ test('invalid grants keep the base denial and never reach the approval list', as
     assert.equal(writes(f), 0)
   } finally { panel.close(); f.dispose() }
 })
+
+test('an unavailable ledger overrides a stale positive balance without losing the pause reason', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const quota = { serial: 1, next: 2, limit: 2, remaining: 1 }
+    await f.response({ ...active, quota })
+    assert.match(f.hint('a'), /Next model call/)
+    const paused = { ...quota, serial: 2, unavailable: true }
+    const before = f.calls()
+    await f.patch({ ...removal, drop: [], count: 1, serial: 1, quota: paused },
+      { ...active, sequence: 2, quota: paused })
+    assert.deepEqual(f.cursors.slice(before), ['test:1', undefined])
+    assert.match(f.cells.get('a').getSnapshot().reason, /Exceptions paused/)
+    assert.match(panel.content(), /Exceptions paused/)
+    assert.doesNotMatch(f.diagnose(0)(), /Next model call/)
+    await f.response({ ...active, sequence: 3, quota: { ...quota, serial: 3 } })
+    assert.equal(f.cells.get('a').getSnapshot(), undefined)
+    assert.match(f.hint('a'), /Next model call/)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
