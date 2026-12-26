@@ -844,3 +844,23 @@ test('only eligible owner requests get bounded mutation reasons without changing
     syncBuiltinESMExports()
   }
 })
+
+test('work previews do not dispatch, spend a grant, or write to the quota ledger', async t => {
+  const { planWork } = await import('../dist/pricing.js')
+  const profile = temporaryProfile(t)
+  const { adapter, call, configure, input, setTime } = await approvalFixture(t, profile)
+  assert.equal(await configure(2), 204)
+  setTime(afternoon)
+  assert.equal(await call(await input('once')), 204)
+  const before = await call()
+  const path = join(profile.dir, 'peak-guard', 'quota.json')
+  const stored = readFileSync(path)
+  for (const id of [...Object.keys(before.actions), 'reference']) {
+    assert.equal(planWork(id, afternoon, 90).overlapMinutes, 90)
+  }
+  assert.equal(adapter.count, 0)
+  assert.deepEqual(readFileSync(path), stored)
+  const after = await call()
+  assert.deepEqual(after.exceptions, before.exceptions)
+  assert.deepEqual(after.quota, before.quota)
+})

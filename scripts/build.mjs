@@ -15,7 +15,7 @@ const licenses = await Promise.all(['cosmokit', 'schemastery'].map(async pkg => 
 }))
 await build({ ...common, entryPoints: ['src/index.ts'], platform: 'node', outfile: 'dist/index.js',
   format: 'esm', banner: { js: licenses.join('\n') } })
-await build({ ...common, entryPoints: ['src/shared/pricing.ts'], outfile: 'dist/pricing.js', format: 'esm' })
+await build({ ...common, entryPoints: ['src/pricing.ts'], outfile: 'dist/pricing.js', format: 'esm' })
 const { calendarYears } = await import('../dist/pricing.js')
 if (String(calendarYears) !== String(years)) throw Error('Register every holiday calendar in src/shared/pricing.ts')
 await build({

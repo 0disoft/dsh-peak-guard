@@ -1,4 +1,23 @@
 {
+  "planner": {
+    "title": "Plan a task",
+    "provider": "Provider",
+    "start": "Local start",
+    "duration": "Duration (minutes)",
+    "invalid": "Enter a valid local time and 1–{max} whole minutes.",
+    "preview": "Check schedule",
+    "finish": "Estimated finish",
+    "first": "First peak overlap",
+    "overlap": "Peak minutes",
+    "candidate": "Earliest off-peak start",
+    "none": "None",
+    "noFit": "No confirmed fit within {days} days",
+    "peak": "Peak",
+    "offPeak": "Off-peak",
+    "unspecified": "Peak Guard checks new calls at dispatch. Overlap measures time only. Actual billing may differ.",
+    "completion": "Alibaba Cloud uses response completion time. A finish at the start of a peak counts as peak, even with zero overlap.",
+    "reference": "DeepSeek schedule for reference only. This provider’s peak rates are unverified."
+  },
   "diagnosis": {
     "title": "Session protection",
     "close": "Close",

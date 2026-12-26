@@ -65,6 +65,12 @@ Select **Peak Guard** beside the composer to check this session’s provider, mo
 - **Mute reminders** hides reminder badges without suppressing confirmed host denials.
 - **Auto** follows the Harness locale, falls back to the browser language when Harness defaults to English without a matching language pack, and otherwise uses English.
 
+## Plan a task
+
+In Settings → Peak Guard, choose a provider, a local start time and 1–1,440 minutes. The preview shows the first peak overlap, total peak minutes and the earliest continuous off-peak slot within 14 days. It runs locally without scheduling a task, spending quota or changing approvals.
+
+Overlap measures time only. For Alibaba Cloud, a response finishing exactly at the start of a peak is billed at the peak rate even with zero overlap. Reminder-only providers use the DeepSeek calendar for comparison.
+
 ## Session exceptions
 
 Available in `enforce` mode during peak hours for an authenticated profile owner on a writable host.

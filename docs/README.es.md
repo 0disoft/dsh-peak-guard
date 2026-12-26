@@ -65,6 +65,12 @@ Elige **Peak Guard** junto al cuadro de texto para consultar el proveedor, el mo
 - **Silenciar recordatorios** oculta los distintivos de aviso sin suprimir las denegaciones confirmadas por el servidor.
 - **Automático** sigue el idioma de Harness; si Harness usa inglés por falta de paquete de idioma coincidente, recurre al idioma del navegador y, en otro caso, al inglés.
 
+## Planificar una tarea
+
+En Ajustes → Peak Guard, elige el proveedor, el inicio local y una duración de 1 a 1440 minutos. La vista previa indica la primera coincidencia, los minutos en hora punta y el primer intervalo continuo disponible fuera de hora punta en los próximos 14 días. El cálculo local no programa tareas, consume cuota ni modifica permisos.
+
+La duración del solapamiento no determina el coste. Alibaba Cloud aplica la tarifa punta si la respuesta termina justo al comenzar la hora punta, incluso con cero minutos de coincidencia. Para proveedores con solo avisos se usa el horario de DeepSeek como referencia.
+
 ## Excepciones por sesión
 
 Disponibles en modo `enforce` durante horas punta para el propietario autenticado del perfil en un servidor con permisos de escritura.

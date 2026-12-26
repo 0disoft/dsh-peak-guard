@@ -208,6 +208,11 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        planField(name, value) {
+          act(() => view.root.findByProps({ name: 'peak-' + name }).props.onChange({ target: { value } }))
+        },
+        result: () => view.root.findAllByProps({ className: 'peak-plan-result' }).flatMap(n =>
+          n.findAllByType('strong').map(s => s.children.join(''))),
         limit(value) { act(() => view.root.findByProps({ type: 'number' }).props.onChange({ target: { value } })) },
         times: () => view.root.findAllByType('time').map(t => t.props.dateTime),
         buttons: () => view.root.findAllByType('button'),
@@ -1450,4 +1455,42 @@ test('render counts across protected providers and independent windows', async t
       }
     } finally { for (const f of windows) f.dispose() }
   }
+})
+
+test('local previews distinguish completion rates without mutating the host, locks or preferences', async () => {
+  const f = await fixture('en', 0, JSON.stringify({ display: 'warn', lockWhenDenied: true, lead: 5 }))
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const lock = f.cells.get('a').getSnapshot()
+    assert.ok(lock)
+    const before = [f.traffic.length, f.saved()]
+    const date = new Date('2026-12-21T08:55:00+08:00')
+    panel.planField('start', new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16))
+    panel.planField('duration', '5')
+    panel.planField('provider', 'alibaba')
+    await clickChange(panel, 'Check schedule')
+    const [start, end, first, minutes, candidate] = panel.result()
+    assert.match(start, /Off-peak/)
+    assert.match(end, /Peak/)
+    assert.equal(first, 'None')
+    assert.equal(minutes, '0')
+    assert.ok(!start.startsWith(candidate))
+    assert.match(panel.content(), /Alibaba Cloud uses response completion/)
+    panel.planField('provider', 'openrouter')
+    assert.deepEqual(panel.result(), [])
+    await clickChange(panel, 'Check schedule')
+    assert.match(panel.content(), /DeepSeek schedule for reference only/)
+    assert.ok(start.startsWith(panel.result()[4]))
+    panel.planField('duration', '1441')
+    assert.deepEqual(panel.result(), [])
+    assert.equal(panel.buttons().find(b => b.children[0] === 'Check schedule').props.disabled, true)
+    assert.deepEqual([f.traffic.length, f.saved()], before)
+    assert.equal(f.cells.get('a').getSnapshot(), lock)
+    await f.online(false)
+    panel.planField('duration', '90')
+    await clickChange(panel, 'Check schedule')
+    assert.equal(panel.result()[3], '85')
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
 })

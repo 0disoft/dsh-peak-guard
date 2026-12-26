@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluatePeak, formatLocal, quotaWindow, commandCodePeak } from '../dist/pricing.js'
+import { planWork, evaluatePeak, formatLocal, quotaWindow, commandCodePeak } from '../dist/pricing.js'
 import { readFileSync } from 'node:fs'
 
 const bj = s => Date.parse(s + '+08:00')
@@ -85,4 +85,54 @@ test('shared Beijing slots use half-open weekday windows independently of tariff
   for (const date of ['2027-02-06', '2027-02-07', '2028-01-01']) {
     assert.equal(quotaWindow(bj(date + 'T10:00')), null)
   }
+})
+
+test('work previews count half-open intervals and search for a continuous gap', () => {
+  const work = (time, minutes, route = 'deepseek-official') => planWork(route, bj('2026-12-21T' + time), minutes)
+  const morning = work('11:30', 90)
+  assert.equal(morning.firstPeak, morning.start)
+  assert.equal(morning.overlapMinutes, 30)
+  assert.equal(morning.candidate, bj('2026-12-21T12:00'))
+  assert.equal(morning.end, bj('2026-12-21T13:00'))
+  assert.equal(work('09:00', 180).overlapMinutes, 180)
+  assert.equal(work('12:00', 120).candidate, bj('2026-12-21T12:00'))
+  assert.equal(work('12:00', 121).candidate, bj('2026-12-21T18:00'))
+  const both = work('08:30', 600)
+  assert.equal(both.firstPeak, bj('2026-12-21T09:00'))
+  assert.equal(both.overlapMinutes, 420)
+  assert.equal(both.candidate, bj('2026-12-21T18:00'))
+  for (const id of ['alibaba', 'alibaba-cn']) {
+    const boundary = work('08:55', 5, id)
+    assert.equal(boundary.firstPeak, null)
+    assert.equal(boundary.overlapMinutes, 0)
+    assert.equal(boundary.atStart, 'offPeak')
+    assert.equal(boundary.atEnd, 'peak')
+    assert.equal(boundary.timing, 'completion')
+    assert.equal(boundary.candidate, bj('2026-12-21T12:00'))
+    assert.equal(work('11:30', 30, id).atEnd, 'offPeak')
+  }
+  assert.equal(work('08:55', 5).candidate, bj('2026-12-21T08:55'))
+})
+
+test('work previews distinguish holiday rules, weekends, unsupported dates and real elapsed time', () => {
+  const start = bj('2027-02-05T09:00')
+  for (const id of ['deepseek-account', 'reference', 'alibaba']) assert.equal(planWork(id, start, 90).overlapMinutes, 0)
+  assert.equal(planWork('reference', start, 90).timing, 'reference')
+  assert.equal(planWork('commandcode', start, 90).overlapMinutes, 90)
+  const sunday = planWork('deepseek-official', bj('2026-12-20T23:00'), 720)
+  assert.equal(sunday.firstPeak, bj('2026-12-21T09:00'))
+  assert.equal(sunday.overlapMinutes, 120)
+  assert.equal(sunday.candidate, bj('2026-12-21T18:00'))
+  const year = planWork('deepseek-official', bj('2027-12-31T23:00'), 90)
+  assert.equal(year.atEnd, 'unknown')
+  assert.equal(year.candidate, null)
+  assert.equal(year.overlapMinutes, null)
+  assert.equal(planWork('commandcode', bj('2028-01-03T09:00'), 30).overlapMinutes, 30)
+  const dst = planWork('deepseek-official', Date.parse('2026-03-08T01:30-05:00'), 60)
+  assert.match(formatLocal(dst.end, 'en', 'America/New_York'), /03:30/)
+  assert.equal(dst.overlapMinutes, 0)
+  assert.equal(planWork('deepseek-official', bj('2026-12-21T09:00'), 1440).candidate, bj('2026-12-25T18:00'))
+  for (const minutes of [0, -1, 1.5, NaN, Infinity, 1441]) assert.throws(() => planWork('reference', start, minutes), RangeError)
+  assert.throws(() => planWork('other', start, 30), RangeError)
+  assert.throws(() => planWork('commandcode', NaN, 30), RangeError)
 })

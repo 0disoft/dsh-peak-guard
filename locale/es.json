@@ -1,4 +1,23 @@
 {
+  "planner": {
+    "title": "Planificar una tarea",
+    "provider": "Proveedor",
+    "start": "Inicio local",
+    "duration": "Duración (minutos)",
+    "invalid": "Introduce una hora local válida y entre 1 y {max} minutos enteros.",
+    "preview": "Consultar horario",
+    "finish": "Fin estimado",
+    "first": "Primera coincidencia con hora punta",
+    "overlap": "Minutos en hora punta",
+    "candidate": "Primer inicio posible fuera de hora punta",
+    "none": "Ninguna",
+    "noFit": "Sin intervalo confirmado en {days} días",
+    "peak": "Hora punta",
+    "offPeak": "Fuera de hora punta",
+    "unspecified": "Peak Guard comprueba cada llamada al enviarla. El tiempo en hora punta no determina la factura real.",
+    "completion": "Alibaba Cloud cobra según el fin de la respuesta. Terminar al inicio de la hora punta cuenta como hora punta aunque coincidan cero minutos.",
+    "reference": "Horario de DeepSeek solo como referencia. Las tarifas punta de este proveedor no están verificadas."
+  },
   "diagnosis": {
     "title": "Protección de la sesión",
     "close": "Cerrar",

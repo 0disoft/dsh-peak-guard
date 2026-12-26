@@ -67,6 +67,8 @@ export function Diagnosis(props: Props) {
         <p>{explain(props)}</p>
         {props.route && props.route !== 'reference' && metered[props.route].timing === 'completion' &&
           <p>{t.alibabaSchedule}</p>}
+        {props.route && props.route !== 'reference' && metered[props.route].timing === 'unspecified' &&
+          props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== 'bypass' && <p>{t.planner.unspecified}</p>}
         <p>{t.mode} · {local}</p>
         {ref && <p>{ref.name} · {prefs.enabled && prefs[ref.id] ? d.referenceOn : t.off}</p>}
         {locked && <p>{t.lockBadge}</p>}

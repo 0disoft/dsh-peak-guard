@@ -65,6 +65,12 @@ Sélectionnez **Peak Guard** près de la zone de saisie pour consulter le fourni
 - **Désactiver les rappels** masque les badges de rappel sans supprimer les refus confirmés par l’hôte.
 - **Auto** suit la langue de Harness, se rabat sur celle du navigateur si Harness utilise l’anglais faute de pack correspondant, puis sur l’anglais.
 
+## Planifier une tâche
+
+Dans Paramètres → Peak Guard, choisissez le fournisseur, le début en heure locale et une durée de 1 à 1 440 minutes. L’aperçu indique le premier chevauchement, les minutes en pointe et le premier créneau continu en heures creuses dans les 14 jours. Le calcul local ne planifie aucune tâche, ne consomme aucun quota et ne modifie aucune autorisation.
+
+La durée en pointe ne détermine pas la facture. Alibaba Cloud applique le tarif de pointe si la réponse se termine au début de la pointe, même sans chevauchement. Pour les fournisseurs avec rappels seuls, les horaires de DeepSeek servent de référence.
+
 ## Dérogations par session
 
 Disponibles en mode `enforce` pendant les heures pleines pour le propriétaire authentifié du profil sur un hôte accessible en écriture.

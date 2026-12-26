@@ -915,6 +915,25 @@ defineMethod("transform", [
 
 // locale/en.json
 var en_default = {
+  planner: {
+    title: "Plan a task",
+    provider: "Provider",
+    start: "Local start",
+    duration: "Duration (minutes)",
+    invalid: "Enter a valid local time and 1–{max} whole minutes.",
+    preview: "Check schedule",
+    finish: "Estimated finish",
+    first: "First peak overlap",
+    overlap: "Peak minutes",
+    candidate: "Earliest off-peak start",
+    none: "None",
+    noFit: "No confirmed fit within {days} days",
+    peak: "Peak",
+    offPeak: "Off-peak",
+    unspecified: "Peak Guard checks new calls at dispatch. Overlap measures time only. Actual billing may differ.",
+    completion: "Alibaba Cloud uses response completion time. A finish at the start of a peak counts as peak, even with zero overlap.",
+    reference: "DeepSeek schedule for reference only. This provider’s peak rates are unverified."
+  },
   diagnosis: {
     title: "Session protection",
     close: "Close",
@@ -1027,6 +1046,25 @@ var en_default = {
 
 // locale/ko.json
 var ko_default = {
+  planner: {
+    title: "작업 시간 미리보기",
+    provider: "공급자",
+    start: "시작 시각(현지)",
+    duration: "예상 소요 시간(분)",
+    invalid: "유효한 현지 시각과 1~{max}분 사이의 정수를 입력하세요.",
+    preview: "시간표 확인",
+    finish: "예상 종료",
+    first: "첫 피크 겹침",
+    overlap: "피크와 겹치는 시간(분)",
+    candidate: "가장 이른 비피크 시작 후보",
+    none: "없음",
+    noFit: "{days}일 내 가능한 구간을 확인할 수 없습니다",
+    peak: "피크",
+    offPeak: "비피크",
+    unspecified: "피크 가드는 새 호출을 전송할 때 차단 여부를 판단합니다. 겹치는 시간만으로 실제 청구액을 알 수 없습니다.",
+    completion: "Alibaba Cloud는 응답 종료 시각을 기준으로 과금합니다. 겹친 시간이 0분이어도 피크 시작 정각에 끝나면 피크 요금이 적용됩니다.",
+    reference: "DeepSeek 공식 시간표를 참고용으로 표시합니다. 이 공급자의 피크 요금은 확인되지 않았습니다."
+  },
   diagnosis: {
     title: "세션 보호 상태",
     close: "닫기",
@@ -1139,6 +1177,25 @@ var ko_default = {
 
 // locale/zh.json
 var zh_default = {
+  planner: {
+    title: "任务时间预览",
+    provider: "服务商",
+    start: "本地开始时间",
+    duration: "预计时长（分钟）",
+    invalid: "请输入有效的本地时间和 1 至 {max} 之间的整数分钟。",
+    preview: "查看时段",
+    finish: "预计结束",
+    first: "首次与高峰重叠",
+    overlap: "重叠分钟数",
+    candidate: "最早可用的非高峰开始时间",
+    none: "无",
+    noFit: "未来 {days} 天内未找到可确认的时段",
+    peak: "高峰",
+    offPeak: "非高峰",
+    unspecified: "插件在发出新请求时判断是否拦截。重叠时长不能用来确定实际费用。",
+    completion: "阿里云按响应结束时间计费。即使重叠为零分钟，在高峰开始时结束也按高峰计费。",
+    reference: "仅供参考，使用 DeepSeek 官方时间表。此服务商的高峰费率尚未确认。"
+  },
   diagnosis: {
     title: "会话保护状态",
     close: "关闭",
@@ -1251,6 +1308,25 @@ var zh_default = {
 
 // locale/hi.json
 var hi_default = {
+  planner: {
+    title: "कार्य की योजना",
+    provider: "प्रदाता",
+    start: "स्थानीय आरंभ समय",
+    duration: "अवधि (मिनट)",
+    invalid: "सही स्थानीय समय और 1 से {max} तक पूरे मिनट दर्ज करें।",
+    preview: "समय सारणी जाँचें",
+    finish: "अनुमानित समाप्ति",
+    first: "पीक से पहला टकराव",
+    overlap: "पीक में मिनट",
+    candidate: "पीक से बाहर सबसे जल्दी शुरुआत",
+    none: "कोई नहीं",
+    noFit: "{days} दिनों में उपयुक्त समय की पुष्टि नहीं हुई",
+    peak: "पीक",
+    offPeak: "पीक से बाहर",
+    unspecified: "Peak Guard नई कॉल भेजते समय जाँच करता है। पीक में बिताए समय से वास्तविक शुल्क तय नहीं होता।",
+    completion: "Alibaba Cloud जवाब समाप्त होने के समय के अनुसार शुल्क लेता है। पीक शुरू होते ही जवाब समाप्त हो तो शून्य मिनट के बावजूद पीक दर लागू होती है।",
+    reference: "केवल संदर्भ के लिए DeepSeek की समय सारणी। इस प्रदाता की पीक दरों की पुष्टि नहीं हुई है।"
+  },
   diagnosis: {
     title: "सत्र की सुरक्षा",
     close: "बंद करें",
@@ -1363,6 +1439,25 @@ var hi_default = {
 
 // locale/es.json
 var es_default = {
+  planner: {
+    title: "Planificar una tarea",
+    provider: "Proveedor",
+    start: "Inicio local",
+    duration: "Duración (minutos)",
+    invalid: "Introduce una hora local válida y entre 1 y {max} minutos enteros.",
+    preview: "Consultar horario",
+    finish: "Fin estimado",
+    first: "Primera coincidencia con hora punta",
+    overlap: "Minutos en hora punta",
+    candidate: "Primer inicio posible fuera de hora punta",
+    none: "Ninguna",
+    noFit: "Sin intervalo confirmado en {days} días",
+    peak: "Hora punta",
+    offPeak: "Fuera de hora punta",
+    unspecified: "Peak Guard comprueba cada llamada al enviarla. El tiempo en hora punta no determina la factura real.",
+    completion: "Alibaba Cloud cobra según el fin de la respuesta. Terminar al inicio de la hora punta cuenta como hora punta aunque coincidan cero minutos.",
+    reference: "Horario de DeepSeek solo como referencia. Las tarifas punta de este proveedor no están verificadas."
+  },
   diagnosis: {
     title: "Protección de la sesión",
     close: "Cerrar",
@@ -1475,6 +1570,25 @@ var es_default = {
 
 // locale/fr.json
 var fr_default = {
+  planner: {
+    title: "Planifier une tâche",
+    provider: "Fournisseur",
+    start: "Début en heure locale",
+    duration: "Durée (minutes)",
+    invalid: "Saisissez une heure locale valide et entre 1 et {max} minutes entières.",
+    preview: "Vérifier les horaires",
+    finish: "Fin prévue",
+    first: "Premier chevauchement avec la pointe",
+    overlap: "Minutes en pointe",
+    candidate: "Premier départ possible en heures creuses",
+    none: "Aucun",
+    noFit: "Aucun créneau confirmé sur {days} jours",
+    peak: "Heure de pointe",
+    offPeak: "Heure creuse",
+    unspecified: "Peak Guard vérifie les appels au moment de l’envoi. Le temps en pointe ne détermine pas la facture réelle.",
+    completion: "Alibaba Cloud facture selon l’heure de fin de la réponse. Une fin au début de la pointe est facturée en pointe, même avec zéro minute de chevauchement.",
+    reference: "Horaires de DeepSeek à titre indicatif. Les tarifs de pointe de ce fournisseur ne sont pas confirmés."
+  },
   diagnosis: {
     title: "Protection de la session",
     close: "Fermer",

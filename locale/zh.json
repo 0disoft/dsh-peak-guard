@@ -1,4 +1,23 @@
 {
+  "planner": {
+    "title": "任务时间预览",
+    "provider": "服务商",
+    "start": "本地开始时间",
+    "duration": "预计时长（分钟）",
+    "invalid": "请输入有效的本地时间和 1 至 {max} 之间的整数分钟。",
+    "preview": "查看时段",
+    "finish": "预计结束",
+    "first": "首次与高峰重叠",
+    "overlap": "重叠分钟数",
+    "candidate": "最早可用的非高峰开始时间",
+    "none": "无",
+    "noFit": "未来 {days} 天内未找到可确认的时段",
+    "peak": "高峰",
+    "offPeak": "非高峰",
+    "unspecified": "插件在发出新请求时判断是否拦截。重叠时长不能用来确定实际费用。",
+    "completion": "阿里云按响应结束时间计费。即使重叠为零分钟，在高峰开始时结束也按高峰计费。",
+    "reference": "仅供参考，使用 DeepSeek 官方时间表。此服务商的高峰费率尚未确认。"
+  },
   "diagnosis": {
     "title": "会话保护状态",
     "close": "关闭",

@@ -1,4 +1,23 @@
 {
+  "planner": {
+    "title": "Planifier une tâche",
+    "provider": "Fournisseur",
+    "start": "Début en heure locale",
+    "duration": "Durée (minutes)",
+    "invalid": "Saisissez une heure locale valide et entre 1 et {max} minutes entières.",
+    "preview": "Vérifier les horaires",
+    "finish": "Fin prévue",
+    "first": "Premier chevauchement avec la pointe",
+    "overlap": "Minutes en pointe",
+    "candidate": "Premier départ possible en heures creuses",
+    "none": "Aucun",
+    "noFit": "Aucun créneau confirmé sur {days} jours",
+    "peak": "Heure de pointe",
+    "offPeak": "Heure creuse",
+    "unspecified": "Peak Guard vérifie les appels au moment de l’envoi. Le temps en pointe ne détermine pas la facture réelle.",
+    "completion": "Alibaba Cloud facture selon l’heure de fin de la réponse. Une fin au début de la pointe est facturée en pointe, même avec zéro minute de chevauchement.",
+    "reference": "Horaires de DeepSeek à titre indicatif. Les tarifs de pointe de ce fournisseur ne sont pas confirmés."
+  },
   "diagnosis": {
     "title": "Protection de la session",
     "close": "Fermer",

@@ -98,11 +98,116 @@ function formatLocal(time, locale, timeZone) {
     timeZoneName: "short"
   }).format(time);
 }
+
+// src/shared/catalog.ts
+var flash = "deepseek-v4.1-flash";
+var dated = flash + "-1214";
+var routed = ["deepseek/" + flash, "deepseek/" + dated];
+var reviewed = "2026-12-26";
+var official = {
+  tier: "protected",
+  calendar: "china",
+  timing: "unspecified",
+  models: null,
+  source: "https://api-docs.deepseek.com/quick_start/pricing/",
+  reviewed
+};
+var alibaba = {
+  tier: "protected",
+  auth: null,
+  calendar: "china",
+  timing: "completion",
+  models: [flash, dated, flash + "-1017"],
+  reviewed
+};
+var metered = {
+  "deepseek-official": { ...official, auth: "api-key" },
+  "deepseek-account": { ...official, auth: "account" },
+  commandcode: {
+    tier: "protected",
+    auth: null,
+    calendar: "weekdays",
+    timing: "unspecified",
+    models: ["deepseek/" + flash],
+    source: "https://commandcode.ai/models/deepseek-v4-1-flash-1214",
+    reviewed
+  },
+  alibaba: { ...alibaba, source: "https://www.alibabacloud.com/help/en/model-studio/model-pricing" },
+  "alibaba-cn": { ...alibaba, source: "https://help.aliyun.com/zh/model-studio/model-pricing" }
+};
+var reference = {
+  tier: "reference",
+  auth: null,
+  calendar: "china",
+  timing: "unspecified",
+  reviewed
+};
+var references = [
+  { ...reference, id: "opencode", source: "https://opencode.ai/console/models", name: "OpenCode Zen", models: [flash, flash + "-fast", flash + "-ultra-fast"] },
+  { ...reference, id: "opencode-go", source: "https://opencode.ai/docs/console/go/", name: "OpenCode Go", models: [flash, flash + "-fast"] },
+  { ...reference, id: "openrouter", source: "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214", name: "OpenRouter", models: routed },
+  { ...reference, id: "vercel", source: "https://vercel.com/ai-gateway/models/deepseek/deepseek-v4.1-flash-1214", name: "Vercel AI Gateway", models: routed },
+  { ...reference, id: "deepinfra", source: "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
+];
+
+// src/shared/billing.ts
+var meteredIds = Object.keys(metered);
+var builtins = meteredIds.filter((id) => metered[id].auth !== null);
+function weekdaysOnly(id) {
+  return id !== "reference" && metered[id].calendar === "weekdays";
+}
+function evaluateFor(id, now) {
+  return weekdaysOnly(id) ? weekdayPeak(now) : evaluatePeak(now);
+}
+
+// src/shared/planner.ts
+var minute = 6e4;
+var day2 = 1440 * minute;
+var maxMinutes = 1440;
+var horizonDays = 14;
+function planWork(route, start, minutes) {
+  if (route !== "reference" && !Object.hasOwn(metered, route) || !Number.isSafeInteger(start) || Math.abs(start) > 864e13 - (horizonDays + 2) * day2 || !Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes) throw RangeError("Invalid work preview");
+  const timing = route === "reference" ? "reference" : metered[route].timing;
+  const duration = minutes * minute;
+  const end = start + duration;
+  const horizon = start + horizonDays * day2;
+  const initial = evaluateFor(route, start);
+  let segment = initial;
+  let cursor = start;
+  let firstPeak = null;
+  let candidate = null;
+  let overlap = 0;
+  for (let step = 0; step < horizonDays * 4 + 2 && cursor < horizon; step++) {
+    const next = segment.nextChange;
+    if (segment.state === "unknown" || next === null || next <= cursor) break;
+    if (segment.state === "peak" && cursor < end) {
+      firstPeak ??= cursor;
+      overlap += Math.min(end, next) - cursor;
+    }
+    if (segment.state === "offPeak" && candidate === null && cursor + duration <= horizon && (timing === "completion" ? cursor + duration < next : cursor + duration <= next)) {
+      candidate = cursor;
+    }
+    cursor = next;
+    if (cursor >= end && candidate !== null) break;
+    segment = evaluateFor(route, cursor);
+  }
+  return {
+    timing,
+    start,
+    end,
+    atStart: initial.state,
+    atEnd: evaluateFor(route, end).state,
+    firstPeak,
+    overlapMinutes: cursor >= end ? overlap / minute : null,
+    candidate
+  };
+}
 export {
   calendarYears,
   commandCodePeak,
   evaluatePeak,
   formatLocal,
+  planWork,
   quotaWindow,
   weekdayPeak
 };

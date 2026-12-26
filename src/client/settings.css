@@ -94,7 +94,7 @@
   border-bottom: 1px solid var(--peak-rule);
 }
 
-.peak-settings :where(button, select, input[type="number"]) {
+.peak-settings :where(button, select, input[type="number"], .peak-planner input) {
   box-sizing: border-box;
   max-width: 100%;
   min-width: 0;
@@ -111,11 +111,11 @@
 }
 
 /* Windows native menus can inherit the label color without its surface. */
-.peak-settings select {
+.peak-settings :is(select, input[type="datetime-local"]) {
   color-scheme: light;
 }
 
-body[data-ds-dark-theme] .peak-settings select {
+body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]) {
   color-scheme: dark;
 }
 
@@ -148,6 +148,7 @@ body[data-ds-dark-theme] .peak-settings select {
   cursor: not-allowed;
 }
 
+.peak-settings input[name="peak-duration"],
 .peak-settings input[type="number"] {
   width: var(--peak-input-width);
   text-align: end;
@@ -468,4 +469,16 @@ body[data-ds-dark-theme] .peak-settings select {
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.peak-settings .peak-planner {
+  border: 0;
+  padding-top: 0;
+}
+.peak-settings .peak-plan-result {
+  display: grid;
+  gap: var(--peak-space-2);
+  margin-top: var(--peak-space-3);
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }

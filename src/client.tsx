@@ -7,6 +7,7 @@ import { languages, translations, type Language } from './shared/language.ts'
 import settingsCss from './client/settings.css'
 import iconUrl from '../icon.svg'
 
+import { Planner } from './client/Planner.tsx'
 import { Rates } from './client/Rates.tsx'
 import { Warning } from './client/Warning.tsx'
 import { useChange } from './client/changes.ts'
@@ -88,6 +89,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
           peakEnd={peakEnd} t={t} lang={lang} />}
       <ChangeNotice change={approvalChange} t={t} />
     </div>}
+    <Planner t={t} lang={lang} />
   </section>
 }
 
