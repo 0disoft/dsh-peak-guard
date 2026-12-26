@@ -2182,9 +2182,14 @@ function Planner({ t, lang }) {
   const [provider, setProvider] = (0, import_react4.useState)(routes[0]);
   const [start, setStart] = (0, import_react4.useState)(() => localInput(new Date(Date.now())));
   const [duration, setDuration] = (0, import_react4.useState)("90");
-  const [result, setResult] = (0, import_react4.useState)();
+  const [requested, setRequested] = (0, import_react4.useState)(false);
   const date = new Date(start);
   const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start && /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes;
+  const startMs = date.getTime();
+  const result = (0, import_react4.useMemo)(
+    () => requested && valid ? planWork(provider.route, startMs, Number(duration)) : void 0,
+    [requested, valid, provider.route, startMs, duration]
+  );
   const time = (ms) => formatLocal(ms, lang);
   const state = (s) => s === "peak" ? p.peak : s === "offPeak" ? p.offPeak : t.unknown;
   const at = (ms, s) => time(ms) + " · " + state(s);
@@ -2197,7 +2202,7 @@ function Planner({ t, lang }) {
           const next = routes.find((item) => item.id === e.target.value);
           if (next) {
             setProvider(next);
-            setResult(void 0);
+            setRequested(false);
           }
         }, children: routes.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: item.id, children: item.name }, item.id)) })
       ] }),
@@ -2205,20 +2210,20 @@ function Planner({ t, lang }) {
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.start }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
           setStart(e.target.value);
-          setResult(void 0);
+          setRequested(false);
         } })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.duration }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", name: "peak-duration", value: duration, onChange: (e) => {
           setDuration(e.target.value);
-          setResult(void 0);
+          setRequested(false);
         } })
       ] })
     ] }),
     !valid && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { role: "alert", children: p.invalid.replace("{max}", String(maxMinutes)) }),
     /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "peak-primary", type: "button", disabled: !valid, onClick: () => {
-      if (valid) setResult(planWork(provider.route, date.getTime(), Number(duration)));
+      if (valid) setRequested(true);
     }, children: p.preview }),
     result && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-result", "aria-live": "polite", children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p[result.timing] }),

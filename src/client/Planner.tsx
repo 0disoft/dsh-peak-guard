@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { references, type DisplayRoute } from '../shared/billing.ts'
 import { formatLocal, type Schedule } from '../shared/pricing.ts'
 import { planWork, maxMinutes, horizonDays } from '../shared/planner.ts'
@@ -20,11 +20,16 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
   const [provider, setProvider] = useState(routes[0])
   const [start, setStart] = useState(() => localInput(new Date(Date.now())))
   const [duration, setDuration] = useState('90')
-  const [result, setResult] = useState<ReturnType<typeof planWork>>()
+  const [requested, setRequested] = useState(false)
   const date = new Date(start)
   // Reject nonexistent local times normalized forward by Date during a DST gap.
   const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start &&
     /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes
+  // A device time-zone change can move the same local input to a different instant.
+  const startMs = date.getTime()
+  const result = useMemo(() => requested && valid
+    ? planWork(provider.route, startMs, Number(duration)) : undefined,
+  [requested, valid, provider.route, startMs, duration])
   const time = (ms: number) => formatLocal(ms, lang)
   const state = (s: Schedule['state']) => s === 'peak' ? p.peak : s === 'offPeak' ? p.offPeak : t.unknown
   const at = (ms: number, s: Schedule['state']) => time(ms) + ' · ' + state(s)
@@ -35,7 +40,7 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
         <span>{p.provider}</span>
         <select name="peak-provider" value={provider.id} onChange={e => {
           const next = routes.find(item => item.id === e.target.value)
-          if (next) { setProvider(next); setResult(undefined) }
+          if (next) { setProvider(next); setRequested(false) }
         }}>
           {routes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
@@ -43,19 +48,19 @@ export function Planner({ t, lang }: { t: Labels; lang: string }) {
       <label className="peak-row">
         <span>{p.start}</span>
         <input type="datetime-local" name="peak-start" value={start} onChange={e => {
-          setStart(e.target.value); setResult(undefined)
+          setStart(e.target.value); setRequested(false)
         }} />
       </label>
       <label className="peak-row">
         <span>{p.duration}</span>
         <input type="text" inputMode="numeric" name="peak-duration" value={duration} onChange={e => {
-          setDuration(e.target.value); setResult(undefined)
+          setDuration(e.target.value); setRequested(false)
         }} />
       </label>
     </div>
     {!valid && <small role="alert">{p.invalid.replace('{max}', String(maxMinutes))}</small>}
     <button className="peak-primary" type="button" disabled={!valid} onClick={() => {
-      if (valid) setResult(planWork(provider.route, date.getTime(), Number(duration)))
+      if (valid) setRequested(true)
     }}>{p.preview}</button>
     {result && <div className="peak-plan-result" aria-live="polite">
       <small>{p[result.timing]}</small>
