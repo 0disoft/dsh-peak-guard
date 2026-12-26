@@ -1036,6 +1036,44 @@ test('language selection survives a storage failure for the life of the window',
   f.dispose()
 })
 
+test('balance updates reuse approval rows until their display or revocation state changes', async () => {
+  let formats = 0
+  const DateTimeFormat = new Proxy(Intl.DateTimeFormat, {
+    construct(target, args) {
+      const fmt = new target(...args)
+      if (args[1]?.second) {
+        const format = fmt.format
+        Object.defineProperty(fmt, 'format', { value(ms) { formats++; return format(ms) } })
+      }
+      return fmt
+    },
+  })
+  const f = await fixture('en', 0, null, false, false, [], undefined, 'en', [], false, { DateTimeFormat })
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const grants = Array.from({ length: 100 }, (_, i) => ({ ...approval, sessionId: 'approval-' + i }))
+    const exceptions = { version: 1, serial: 1, grants, once: [] }
+    const update = serial => f.response({ exceptions, quota: { serial, limit: 21, next: 21, remaining: 21 - serial } })
+    await update(0)
+    assert.equal(formats, 100)
+    for (let i = 1; i <= 20; i++) await update(i)
+    assert.equal(formats, 100)
+    assert.equal(panel.buttons().filter(b => b.children[0] === 'Revoke').length, 100)
+    await update(21)
+    assert.match(panel.content(), /Exceptions paused/)
+    exceptions.serial++
+    exceptions.grants = grants.slice(1)
+    await update(21)
+    assert.equal(panel.buttons().filter(b => b.children[0] === 'Revoke').length, 99)
+    await clickChange(panel, 'Revoke')
+    const body = JSON.parse(f.traffic.find(([, method]) => method === 'POST')[2])
+    assert.equal(body.serial, 2)
+    assert.equal(body.sessionId, 'approval-1')
+    assert.equal(panel.buttons().filter(b => b.children[0] === 'Revoke').length, 98)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('composers share the end-time formatter across debits and replace it on zone or language changes', async () => {
   let zone = 'Asia/Seoul'
   let created = 0

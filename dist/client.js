@@ -301,7 +301,7 @@ function useChange(changes, key2) {
   return {
     busy: !!state?.busy,
     notice: state?.notice,
-    submit: (input) => changes.submit(key2, input),
+    submit: (0, import_react.useCallback)((input) => changes.submit(key2, input), [changes, key2]),
     dismiss: () => changes.dismiss(key2)
   };
 }
@@ -3190,7 +3190,13 @@ function QuotaControl({ change, data, quota, t }) {
 // src/client/ApprovalList.tsx
 var import_react13 = require("react");
 var import_jsx_runtime8 = require("react/jsx-runtime");
-function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
+function sameGrants(a = [], b = []) {
+  return a === b || a.length === b.length && a.every((grant, i) => {
+    const other = b[i];
+    return grant === other || grant.sessionId === other.sessionId && grant.provider === other.provider && grant.model === other.model && grant.until === other.until;
+  });
+}
+var ApprovalList = (0, import_react13.memo)(function ApprovalList2({ change, data, extra, peakEnd, t, lang, zone }) {
   const [confirm, setConfirm] = (0, import_react13.useState)();
   const { busy } = change;
   const { generation, revision } = data;
@@ -3200,7 +3206,7 @@ function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
     ...(extra.once ?? []).map((grant) => ({ grant, kind: t.onceOption })),
     ...extra.grants.map((grant) => ({ grant, kind: t.timed }))
   ].sort((a, b) => a.grant.until - b.grant.until);
-  const time = new Intl.DateTimeFormat(lang, { hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const time = new Intl.DateTimeFormat(lang, { timeZone: zone, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
   async function revoke(grant) {
     if (busy || !grant && confirm !== key2) return;
     setConfirm(void 0);
@@ -3250,7 +3256,7 @@ function ApprovalList({ change, data, extra, peakEnd, t, lang }) {
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
     ] })
   ] });
-}
+}, (a, b) => a.t === b.t && a.lang === b.lang && a.zone === b.zone && a.peakEnd === b.peakEnd && a.change.busy === b.change.busy && a.change.submit === b.change.submit && a.data.generation === b.data.generation && a.data.revision === b.data.revision && a.data.revokeAll === b.data.revokeAll && a.data.quota?.remaining === 0 === (b.data.quota?.remaining === 0) && a.extra.serial === b.extra.serial && sameGrants(a.extra.grants, b.extra.grants) && sameGrants(a.extra.once, b.extra.once));
 
 // src/client/Protection.tsx
 var import_react14 = require("react");
@@ -3384,6 +3390,7 @@ function Panel({ context, clock }) {
         ApprovalList,
         {
           change: approvalChange,
+          zone: reading.zone,
           data: reading.data,
           extra: reading.data.exceptions,
           peakEnd,

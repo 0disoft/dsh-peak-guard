@@ -77,7 +77,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
         change={quotaChange} data={reading.data} quota={reading.data.quota} t={t} />}
       <ChangeNotice change={quotaChange} t={t} />
       {reading?.data.exceptions && peakEnd != null &&
-        <ApprovalList change={approvalChange} data={reading.data} extra={reading.data.exceptions}
+        <ApprovalList change={approvalChange} zone={reading.zone} data={reading.data} extra={reading.data.exceptions}
           peakEnd={peakEnd} t={t} lang={lang} />}
       <ChangeNotice change={approvalChange} t={t} />
     </div>}

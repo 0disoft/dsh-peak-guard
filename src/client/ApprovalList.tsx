@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { Exceptions, Grant, Snapshot } from '../shared/target.ts'
 import type { useChange } from './changes.ts'
 
-export function ApprovalList({ change, data, extra, peakEnd, t, lang }: {
+function sameGrants(a: Grant[] = [], b: Grant[] = []) {
+  return a === b || (a.length === b.length && a.every((grant, i) => {
+    const other = b[i]
+    return grant === other || (grant.sessionId === other.sessionId && grant.provider === other.provider &&
+      grant.model === other.model && grant.until === other.until)
+  }))
+}
+
+export const ApprovalList = memo(function ApprovalList({ change, data, extra, peakEnd, t, lang, zone }: {
+  zone?: string
   change: ReturnType<typeof useChange>; data: Snapshot; extra: Exceptions; peakEnd: number
   t: typeof import('../../locale/en.json'); lang: string
 }) {
@@ -15,7 +24,7 @@ export function ApprovalList({ change, data, extra, peakEnd, t, lang }: {
     ...(extra.once ?? []).map(grant => ({ grant, kind: t.onceOption })),
     ...extra.grants.map(grant => ({ grant, kind: t.timed })),
   ].sort((a, b) => a.grant.until - b.grant.until)
-  const time = new Intl.DateTimeFormat(lang, { hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const time = new Intl.DateTimeFormat(lang, { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit', second: '2-digit' })
   async function revoke(grant?: Grant) {
     if (busy || (!grant && confirm !== key)) return
     setConfirm(undefined)
@@ -59,4 +68,8 @@ export function ApprovalList({ change, data, extra, peakEnd, t, lang }: {
           </div>)}
     </>}
   </section>
-}
+}, (a, b) => a.t === b.t && a.lang === b.lang && a.zone === b.zone && a.peakEnd === b.peakEnd &&
+  a.change.busy === b.change.busy && a.change.submit === b.change.submit &&
+  a.data.generation === b.data.generation && a.data.revision === b.data.revision &&
+  a.data.revokeAll === b.data.revokeAll && (a.data.quota?.remaining === 0) === (b.data.quota?.remaining === 0) &&
+  a.extra.serial === b.extra.serial && sameGrants(a.extra.grants, b.extra.grants) && sameGrants(a.extra.once, b.extra.once))

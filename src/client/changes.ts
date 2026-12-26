@@ -101,7 +101,7 @@ export function useChange(changes: ReturnType<typeof createChanges>, key: string
   const state = useSyncExternalStore(subscribe, () => changes.get(key), () => undefined)
   return {
     busy: !!state?.busy, notice: state?.notice,
-    submit: (input: Mutation) => changes.submit(key, input),
+    submit: useCallback((input: Mutation) => changes.submit(key, input), [changes, key]),
     dismiss: () => changes.dismiss(key),
   }
 }
