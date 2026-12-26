@@ -76,9 +76,13 @@ export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels
       }
     }
     sync()
+    window.addEventListener('focus', tick)
+    window.addEventListener('pageshow', tick)
     document.addEventListener('visibilitychange', sync)
     return () => {
       window.clearTimeout(timer)
+      window.removeEventListener('focus', tick)
+      window.removeEventListener('pageshow', tick)
       document.removeEventListener('visibilitychange', sync)
     }
   }, [reading, boundary, refresh])

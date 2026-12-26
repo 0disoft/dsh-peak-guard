@@ -2325,9 +2325,13 @@ function Rates({ reading, t, lang }) {
       }
     }
     sync2();
+    window.addEventListener("focus", tick);
+    window.addEventListener("pageshow", tick);
     document.addEventListener("visibilitychange", sync2);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener("focus", tick);
+      window.removeEventListener("pageshow", tick);
       document.removeEventListener("visibilitychange", sync2);
     };
   }, [reading, boundary, refresh]);

@@ -1635,6 +1635,30 @@ test('an unavailable ledger overrides a stale positive balance without losing th
   } finally { panel.close(); f.dispose() }
 })
 
+test('offline daily rates use the new device time zone on focus', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'Asia/Seoul'
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await f.focus('2026-12-21T03:59:00Z')
+    await f.online(false)
+    assert.match(panel.content(), /10:00–13:00/)
+    process.env.TZ = 'UTC'
+    await f.focus('2026-12-21T03:59:01Z')
+    assert.match(panel.content(), /01:00–04:00/)
+    assert.doesNotMatch(panel.content(), /10:00–13:00/)
+    assert.equal(panel.tracks()[0].spans[0].left, 100 / 24 + '%')
+    assert.ok(f.timers.size > 0)
+    assert.ok([...f.timers.values()].includes(59000))
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('an open preview follows the same wall-clock input after a device time-zone change', async t => {
   const original = process.env.TZ
   t.after(() => {
