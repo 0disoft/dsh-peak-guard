@@ -28,6 +28,7 @@ function nextTick(data: Snapshot, time: number) {
 export function createClock(host: Host) {
   let reading: Reading | null = null
   let request: AbortController | undefined
+  let focusLoading = false
   let timer: number | undefined
   let remove: (() => void) | undefined
   let previous: Snapshot | undefined
@@ -61,12 +62,18 @@ export function createClock(host: Host) {
     window.clearTimeout(timer)
     request?.abort()
     request = undefined
+    focusLoading = false
   }
   function refresh(event?: Event, retain = false) {
+    // Only duplicate focus reads can share an in-flight request. Mutations,
+    // cross-window notifications and invalidations must supersede it.
+    if (event?.type === 'focus' && focusLoading && !request?.signal.aborted &&
+      !document.hidden && navigator.onLine !== false && Date.now() < expires) return
     stop()
     if ((!retain && event?.type !== 'focus') || Date.now() >= expires || document.hidden || navigator.onLine === false) publish(null)
     if (!listeners.size || event?.type === 'offline' || document.hidden || navigator.onLine === false) return
-    void load(!retain && event?.type !== 'focus')
+    focusLoading = event?.type === 'focus'
+    void load(!retain && !focusLoading)
   }
   async function load(forceFull = false, recovering = false) {
     const base = previous
@@ -139,6 +146,8 @@ export function createClock(host: Host) {
       publish(null)
       changes.settle()
       timer = window.setTimeout(refresh, 15000)
+    } finally {
+      if (request === controller) focusLoading = false
     }
   }
   function subscribe(fn: () => void) {

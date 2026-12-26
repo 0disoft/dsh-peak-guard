@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createUpdates } from '../src/host/updates.ts'
+import { metered } from '../src/shared/catalog.ts'
 import { cursor, merge } from '../src/shared/updates.ts'
 
 const start = Date.parse('2026-12-21T01:00Z')
@@ -51,4 +52,58 @@ test('a shadow mismatch turns off partial responses without dropping grants', ()
   const fallback = JSON.parse(encode(snapshot(1, [b, a], 2), cursor(first)))
   assert.deepEqual(fallback, snapshot(1, [b, a], 2))
   assert.equal(encode(snapshot(2, [b, a], 2), cursor(first)), JSON.stringify(snapshot(2, [b, a], 2)))
+})
+
+test('three windows share two revisions of grants without reusing incompatible or guest state', () => {
+  const encode = createUpdates()
+  const providers = Object.keys(metered)
+  const grants = Array.from({ length: 100 }, (_, i) => {
+    const provider = providers[i % providers.length]
+    return Object.freeze({ ...target(i), provider, model: metered[provider].models?.[0] ?? 'deepseek-flash' })
+  })
+  function view(step) {
+    const data = snapshot(step, grants, step)
+    data.exceptions.once = data.exceptions.grants.splice(50)
+    data.actions = Object.fromEntries(providers.map(id => [id, 'deny']))
+    return data
+  }
+  const first = JSON.parse(encode(view(0)))
+  grants[51] = Object.freeze({ ...grants[51], model: 'deepseek-v4.1-flash' })
+  let second
+  for (let i = 0; i < 3; i++) {
+    const data = view(1)
+    const patch = JSON.parse(encode(data, cursor(first)))
+    assert.equal(patch.delta, 1)
+    second = merge(first, patch)
+    assert.deepEqual(second, data)
+  }
+  const guest = view(1)
+  delete guest.exceptions
+  delete guest.quota
+  assert.deepEqual(JSON.parse(encode(guest, cursor(second))), guest)
+  grants.splice(55, 1)
+  const third = view(2)
+  assert.deepEqual(merge(second, JSON.parse(encode(third, cursor(second)))), third)
+  assert.equal(JSON.parse(encode(view(2), cursor(first))).delta, undefined)
+  const changed = view(2)
+  changed.actions.commandcode = 'allow'
+  assert.deepEqual(JSON.parse(encode(changed, cursor(third))), changed)
+})
+
+test('large shadow comparisons reject changed order, list membership and untracked metadata', () => {
+  const grants = Array.from({ length: 100 }, (_, i) => Object.freeze(target(i)))
+  for (const breakProjection of [
+    data => data.exceptions.grants.reverse(),
+    data => data.exceptions.once.push(data.exceptions.grants.pop()),
+    data => { data.scope = 'other' },
+  ]) {
+    const encode = createUpdates()
+    const first = JSON.parse(encode(snapshot(0, grants, 1)))
+    const next = snapshot(0, grants, 1)
+    breakProjection(next)
+    const result = JSON.parse(encode(next, cursor(first)))
+    assert.equal(result.sequence, undefined)
+    assert.deepEqual(result, next)
+    assert.equal(JSON.parse(encode(snapshot(1, grants, 2), cursor(first))).sequence, undefined)
+  }
 })

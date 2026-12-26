@@ -402,6 +402,7 @@ function nextTick(data, time) {
 function createClock(host) {
   let reading = null;
   let request;
+  let focusLoading = false;
   let timer;
   let remove;
   let previous;
@@ -426,12 +427,15 @@ function createClock(host) {
     window.clearTimeout(timer);
     request?.abort();
     request = void 0;
+    focusLoading = false;
   }
   function refresh(event, retain = false) {
+    if (event?.type === "focus" && focusLoading && !request?.signal.aborted && !document.hidden && navigator.onLine !== false && Date.now() < expires) return;
     stop();
     if (!retain && event?.type !== "focus" || Date.now() >= expires || document.hidden || navigator.onLine === false) publish2(null);
     if (!listeners2.size || event?.type === "offline" || document.hidden || navigator.onLine === false) return;
-    void load(!retain && event?.type !== "focus");
+    focusLoading = event?.type === "focus";
+    void load(!retain && !focusLoading);
   }
   async function load(forceFull = false, recovering = false) {
     const base = previous;
@@ -499,6 +503,8 @@ function createClock(host) {
       publish2(null);
       changes.settle();
       timer = window.setTimeout(refresh, 15e3);
+    } finally {
+      if (request === controller) focusLoading = false;
     }
   }
   function subscribe(fn) {

@@ -1892,7 +1892,7 @@ function createExceptions() {
       const until = once || minutes === "peak" ? end : Math.min(end, now + minutes * 6e4);
       const timer = setTimeout(() => invalidate(sessionId), until - now);
       timer.unref();
-      entries.set(sessionId, { session, timer, once, start: now, revision, grant: { sessionId, provider, model, until } });
+      entries.set(sessionId, { session, timer, once, start: now, revision, grant: Object.freeze({ sessionId, provider, model, until }) });
       serial++;
     }
     return 204;
@@ -1956,29 +1956,53 @@ function signature(data) {
     data.revokeAll
   ]);
 }
-function index(data) {
+function index(frame) {
+  if (frame.index) return frame.index;
   const map = /* @__PURE__ */ new Map();
-  for (const g of data.exceptions.grants) map.set(g.sessionId, g);
-  for (const g of data.exceptions.once) map.set(g.sessionId, g);
-  return map;
+  const extra2 = frame.data.exceptions;
+  for (const g of extra2.grants) map.set(g.sessionId, g);
+  for (const g of extra2.once) map.set(g.sessionId, g);
+  return frame.index = map;
 }
-function difference(base, data) {
-  const old = index(base);
-  const next = index(data);
-  const additions = (list) => Array.from(list.entries()).filter(([, g]) => old.get(g.sessionId) !== g);
-  return {
+function difference(base, current) {
+  const data = current.data;
+  const extra2 = data.exceptions;
+  const patch = {
     delta: 1,
-    base: cursor(base),
+    base: cursor(base.data),
     sequence: data.sequence,
     issuedAt: data.issuedAt,
     validUntil: data.validUntil,
     quota: data.quota,
-    serial: data.exceptions.serial,
-    count: next.size,
-    drop: [...old.keys()].filter((id) => old.get(id) !== next.get(id)),
-    grants: additions(data.exceptions.grants),
-    once: additions(data.exceptions.once)
+    serial: extra2.serial,
+    count: extra2.grants.length + extra2.once.length,
+    drop: [],
+    grants: [],
+    once: []
   };
+  if (base.data.exceptions?.serial === extra2.serial) return patch;
+  const old = index(base);
+  const next = index(current);
+  for (const [id, grant] of old) if (grant !== next.get(id)) patch.drop.push(id);
+  function additions(list, added) {
+    for (let i = 0; i < list.length; i++) {
+      const grant = list[i];
+      if (old.get(grant.sessionId) !== grant) added.push([i, grant]);
+    }
+  }
+  additions(extra2.grants, patch.grants);
+  additions(extra2.once, patch.once);
+  return patch;
+}
+function equivalent(merged, data) {
+  function same(a2, b2) {
+    return a2.length === b2.length && a2.every((g, i) => g === b2[i]);
+  }
+  function metadata(s) {
+    return JSON.stringify({ ...s, exceptions: { ...s.exceptions, grants: [], once: [] } });
+  }
+  const a = merged.exceptions, b = data.exceptions;
+  return same(a.grants, b.grants) && same(a.once, b.once) && metadata(merged) === metadata(data);
 }
 function createUpdates() {
   let latest;
@@ -1988,22 +2012,25 @@ function createUpdates() {
   return (data, token) => {
     if (disabled || !data.exceptions?.once) return JSON.stringify(data);
     const previous = latest;
-    if (!latest || signature(latest) !== signature(data)) {
+    const key = signature(data);
+    const compatible = previous?.signature === key;
+    if (!compatible) {
       prior = void 0;
       sequence++;
-    } else if (data.exceptions.serial !== latest.exceptions?.serial || JSON.stringify(data.quota) !== JSON.stringify(latest.quota)) {
+    } else if (data.exceptions.serial !== previous.data.exceptions?.serial || JSON.stringify(data.quota) !== JSON.stringify(previous.data.quota)) {
       prior = latest;
       sequence++;
     }
     data.sequence = sequence;
-    latest = data;
+    latest = { data, signature: key };
     const full = JSON.stringify(data);
     if (!token) return full;
-    const base = token === cursor(previous) && signature(previous) === signature(data) ? previous : token === cursor(prior) ? prior : void 0;
+    const base = compatible && token === cursor(previous.data) ? previous : token === cursor(prior?.data) ? prior : void 0;
     if (!base) return full;
     try {
-      const patch = difference(base, data);
-      if (JSON.stringify(merge2(base, patch)) === full) {
+      const patch = difference(base, latest);
+      const merged = merge2(base.data, patch);
+      if (patch.count > 20 ? equivalent(merged, data) : JSON.stringify(merged) === full) {
         const compact = JSON.stringify(patch);
         return compact.length < full.length ? compact : full;
       }

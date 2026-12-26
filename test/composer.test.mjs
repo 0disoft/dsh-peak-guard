@@ -1,3 +1,4 @@
+import { metered } from '../src/shared/catalog.ts'
 import { evaluatePeak } from '../dist/pricing.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -1375,4 +1376,78 @@ test('POST timeout and failed reconciliation leave no replay on reconnect', asyn
     assert.match(f.hint('a'), /blocks/)
     assert.equal(writes(f), 1)
   } finally { f.dispose() }
+})
+
+test('overlapping focus reads share one GET but a completed mutation supersedes it', async () => {
+  const f = await fixture('en')
+  try {
+    await f.policy('enforce')
+    await f.response({ exceptions: { version: 1, serial: 0, grants: [], once: [] } })
+    const before = f.calls()
+    const release = f.hold()
+    for (let i = 0; i < 5; i++) await f.focus('2026-12-21T03:18:31Z')
+    assert.equal(f.calls(), before + 1)
+    const finish = release()
+    await clickChange(f, 'Allow one call')
+    assert.equal(f.calls(), before + 2)
+    assert.match(f.hint('a'), /Next model call only/)
+    await act(async () => finish())
+    assert.match(f.hint('a'), /Next model call only/)
+    assert.equal(f.timers.size, 1)
+    await f.focus('2026-12-21T03:18:32Z')
+    assert.equal(f.calls(), before + 3)
+  } finally { f.dispose() }
+})
+
+test('render counts across protected providers and independent windows', async t => {
+  const providers = Object.keys(metered)
+  for (const count of [1, 20, 100]) {
+    const windows = []
+    try {
+      for (let w = 0; w < 3; w++) {
+        const f = await fixture('en', count)
+        windows.push(f)
+        await f.policy('enforce')
+        const grants = Array.from({ length: count }, (_, i) => {
+          const provider = providers[i % providers.length]
+          return { ...approval, sessionId: 'session-' + i, provider, model: metered[provider].models?.[0] ?? 'deepseek-flash' }
+        })
+        act(() => {
+          for (const { sessionId, provider, model } of grants) {
+            f.models[sessionId].set({ ...f.selection(), current: { provider, model } })
+          }
+        })
+        const actions = Object.fromEntries(providers.map(id => [id, 'deny']))
+        const commandcode = evaluatePeak(issuedAt)
+        const exceptions = { version: 1, serial: 0, grants, once: [] }
+        const refresh = () => f.response({ exceptions, actions, commandcode })
+        const measure = async expected => {
+          f.commits.clear()
+          await refresh()
+          const commits = [...f.commits.values()].reduce((a, b) => a + b, 0)
+          assert.equal(commits, expected)
+          return commits
+        }
+        const counts = []
+        for (let i = 0; i < 6; i++) {
+          exceptions.grants = grants
+          exceptions.serial++
+          await refresh()
+          const same = await measure(0)
+          exceptions.grants = grants.slice(1)
+          exceptions.serial++
+          const one = await measure(1)
+          assert.ok(f.commits.has('session-0'))
+          exceptions.grants = grants
+          exceptions.serial++
+          await refresh()
+          exceptions.grants = []
+          exceptions.serial++
+          const clear = await measure(count)
+          if (i) counts.push([same, one, clear])
+        }
+        t.diagnostic(JSON.stringify({ count, window: w + 1, rounds: counts.length, commitsPerRound: counts[0] }))
+      }
+    } finally { for (const f of windows) f.dispose() }
+  }
 })

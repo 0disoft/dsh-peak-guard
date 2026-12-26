@@ -82,7 +82,7 @@ export function createExceptions() {
       const until = once || minutes === 'peak' ? end : Math.min(end, now + minutes * 60000)
       const timer = setTimeout(() => invalidate(sessionId), until - now)
       timer.unref()
-      entries.set(sessionId, { session, timer, once, start: now, revision, grant: { sessionId, provider, model, until } })
+      entries.set(sessionId, { session, timer, once, start: now, revision, grant: Object.freeze({ sessionId, provider, model, until }) })
       serial++
     }
     return 204
