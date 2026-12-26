@@ -484,6 +484,33 @@ test('a shared peak budget survives restarts, policy saves, clock reversal and c
   })
 })
 
+test('a linked quota directory pauses exceptions and leaves the redirected ledger untouched', async t => {
+  const profile = temporaryProfile(t)
+  const dir = join(profile.dir, 'peak-guard')
+  const other = join(temporaryProfile(t).dir, 'ledger')
+  const path = join(other, 'quota.json')
+  await t.test('recheck the directory even if the record is unchanged', async t => {
+    const { call, configure, input, send, a, adapter } = await approvalFixture(t, profile)
+    assert.equal(await configure(2), 204)
+    assert.equal(await call(await input('once')), 204)
+    fs.renameSync(dir, other)
+    fs.symlinkSync(other, dir, process.platform === 'win32' ? 'junction' : 'dir')
+    const saved = readFileSync(path)
+    await send(a)
+    assert.equal(adapter.count, 0)
+    assert.equal((await call()).quota.unavailable, true)
+    assert.equal(await configure(3), 503)
+    assert.deepEqual(readFileSync(path), saved)
+  })
+  await t.test('reject the linked directory on startup', async t => {
+    const { call, configure } = await approvalFixture(t, profile)
+    const saved = readFileSync(path)
+    assert.equal((await call()).quota.unavailable, true)
+    assert.equal(await configure(4), 503)
+    assert.deepEqual(readFileSync(path), saved)
+  })
+})
+
 test('quota storage mismatch pauses only exceptions and preserves the corrupted record', async t => {
   const profile = temporaryProfile(t)
   const path = join(profile.dir, 'peak-guard', 'quota.json')

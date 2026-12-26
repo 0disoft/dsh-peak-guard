@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmdirSync, lstatSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { quotaWindow } from '../shared/pricing.ts'
 import type { Quota } from '../shared/target.ts'
@@ -32,8 +32,11 @@ export function createQuota(profile: Profile) {
 
   function disk() {
     // A directory without its ledger is not a fresh installation.
-    if (!statSync(dir, { throwIfNoEntry: false })) return
-    if (statSync(path).size > 4096) throw Error('Invalid quota size')
+    const directory = lstatSync(dir, { throwIfNoEntry: false })
+    if (!directory) return
+    if (!directory.isDirectory()) throw Error('Invalid quota directory')
+    const ledger = lstatSync(path)
+    if (!ledger.isFile() || ledger.size > 4096) throw Error('Invalid quota file')
     return readFileSync(path, 'utf8')
   }
   try {
@@ -59,7 +62,7 @@ export function createQuota(profile: Profile) {
     try {
       writeFileSync(temp, data, { flag: 'wx', mode: 0o600, flush: true })
       if (staging) {
-        if (statSync(dir, { throwIfNoEntry: false })) throw Error('Quota directory appeared during setup')
+        if (lstatSync(dir, { throwIfNoEntry: false })) throw Error('Quota directory appeared during setup')
         renameSync(staging, dir)
       } else renameSync(temp, path)
     } catch (error) {
@@ -74,7 +77,6 @@ export function createQuota(profile: Profile) {
   }
 
   function inspect(now: number): Quota {
-    if (!failed && saved === undefined) return { serial: 0, next: 0, limit: 0, remaining: null }
     const end = quotaWindow(now)?.end ?? null
     const unavailable = (): Quota => ({ serial: state.serial, next: state.next, limit: 0, remaining: 0, unavailable: true })
     if (failed || (state.end > now && state.end !== end)) return unavailable()
