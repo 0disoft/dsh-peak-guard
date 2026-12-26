@@ -211,6 +211,9 @@ var approvalDurations = ["once", ...timedMinutes, "peak"];
 function grantExpiry(minutes, now, peakEnd) {
   return typeof minutes === "number" ? Math.min(peakEnd, now + minutes * 6e4) : peakEnd;
 }
+function decisionDeadline(issuedAt, schedules) {
+  return Math.min(issuedAt + 6e4, schedules.nextChange ?? Infinity, schedules.commandcode?.nextChange ?? Infinity);
+}
 function referenceFor(route) {
   return route && references.find((r) => r.id === route.provider && r.models.some((id) => id === route.model));
 }
@@ -378,13 +381,14 @@ function decodeDecision(reply, base, requestedDelta) {
 }
 function validateDecision(data, previous, time, form, partial) {
   const schedule2 = evaluatePeak(time);
-  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || data.validUntil > data.issuedAt + 6e4 || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !builtins.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule2.state || data.nextChange !== schedule2.nextChange || data.reason !== schedule2.reason || data.nextChange !== null && data.validUntil > data.nextChange || builtins.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
+  if (data.protocol !== 1 || typeof data.generation !== "string" || !data.generation || data.scope !== "profile" || !Number.isSafeInteger(data.revision) || !Number.isSafeInteger(data.issuedAt) || !Number.isSafeInteger(data.validUntil) || data.validUntil <= time || !["observe", "enforce"].includes(data.mode) || !form || form.status !== "ready" || form.revision !== data.revision || form.value?.policy?.schema !== 1 || form.value.policy.mode !== data.mode || previous?.generation === data.generation && previous.revision > data.revision || !builtins.every((p) => ["allow", "deny", "unknown", "bypass"].includes(data.actions[p])) || data.state !== schedule2.state || data.nextChange !== schedule2.nextChange || data.reason !== schedule2.reason || builtins.some((p) => data.actions[p] === "deny" && (data.mode !== "enforce" || data.state !== "peak"))) {
     throw Error("stale decision");
   }
   if (data.commandcode !== void 0 || data.actions.commandcode !== void 0) {
     const cc = weekdayPeak(time);
-    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode === void 0 || data.validUntil > (cc.nextChange ?? Infinity)) throw Error("Invalid Command Code decision");
+    if (data.commandcode?.state !== cc.state || data.commandcode.nextChange !== cc.nextChange || data.commandcode.reason !== cc.reason || data.actions.commandcode === void 0) throw Error("Invalid Command Code decision");
   }
+  if (data.validUntil > decisionDeadline(data.issuedAt, data)) throw Error("stale decision");
   for (const id of meteredIds) {
     const action = data.actions[id];
     if (action === void 0 || builtins.some((p) => p === id)) continue;

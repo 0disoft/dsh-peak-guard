@@ -1945,6 +1945,9 @@ function isChangeMinutes(value) {
 function grantExpiry(minutes, now, peakEnd) {
   return typeof minutes === "number" ? Math.min(peakEnd, now + minutes * 6e4) : peakEnd;
 }
+function decisionDeadline(issuedAt, schedules) {
+  return Math.min(issuedAt + 6e4, schedules.nextChange ?? Infinity, schedules.commandcode?.nextChange ?? Infinity);
+}
 
 // src/host/exceptions.ts
 function match(agents, target) {
@@ -2393,7 +2396,7 @@ function registerPolicy(ctx, read, bind) {
         issuedAt,
         scope: "profile",
         ...schedules,
-        validUntil: Math.min(issuedAt + 6e4, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
+        validUntil: decisionDeadline(issuedAt, schedules),
         actions
       };
       if (change) {

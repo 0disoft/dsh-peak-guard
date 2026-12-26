@@ -47,6 +47,10 @@ export type Snapshot = Schedule & {
   commandcode?: Schedule
 }
 
+export function decisionDeadline(issuedAt: number, schedules: Pick<Snapshot, 'nextChange' | 'commandcode'>) {
+  return Math.min(issuedAt + 60_000, schedules.nextChange ?? Infinity, schedules.commandcode?.nextChange ?? Infinity)
+}
+
 export function referenceFor(route: Selection['current']) {
   return route && references.find(r => r.id === route.provider && r.models.some(id => id === route.model))
 }

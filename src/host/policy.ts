@@ -4,7 +4,7 @@ import { weekdayPeak, quotaWindow, evaluatePeak } from '../shared/pricing.ts'
 import { createExceptions, type Agents } from './exceptions.ts'
 import { createUpdates } from './updates.ts'
 import { createQuota, type Profile } from './quota.ts'
-import { isChangeMinutes, type Action, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
+import { decisionDeadline, isChangeMinutes, type Action, type Mutation, type Policy, type Snapshot } from '../shared/target.ts'
 import { decide, type Permit, type Request, type Routes } from './guard.ts'
 
 export interface WebScope {
@@ -122,7 +122,7 @@ export function registerPolicy(ctx: WebScope, read: () => Policy, bind: (check?:
       requireBuiltins(actions)
       const data: Snapshot = {
         protocol: 1, generation, revision, mode, issuedAt, scope: 'profile', ...schedules,
-        validUntil: Math.min(issuedAt + 60_000, price.nextChange ?? Infinity, commandcode.nextChange ?? Infinity),
+        validUntil: decisionDeadline(issuedAt, schedules),
         actions,
       }
       if (change) {
