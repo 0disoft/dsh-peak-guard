@@ -20,6 +20,11 @@ function inspect(text, rollback = false) {
   const entry = entries[0]
   if (!entry) return null
   if (!isMap(entry) || entry.get('id') !== 'peak-guard') throw Error('Expected an explicit Peak Guard entry')
+  for (const { key } of entry.items) {
+    if (isAlias(key) && ['id', 'name', 'config'].some(field => matches(key, field))) {
+      throw Error('Expected explicit Peak Guard entry keys')
+    }
+  }
   if (entry.has('name') && entry.get('name') !== '@0disoft/dsh-peak-guard') throw Error('Unexpected plugin name')
   const config = entry.get('config', true)
   if (!config) return null

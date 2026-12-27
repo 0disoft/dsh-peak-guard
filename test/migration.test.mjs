@@ -100,6 +100,28 @@ test('aliased duplicate plugins stop migration before the patch or receipt chang
   assert.equal(p.read(), original)
 })
 
+test('aliased entry keys cannot redirect migration or hide an explicit override', t => {
+  const p = profile(t, 'protectCalls: true')
+  for (const field of ['id', 'name', 'config']) {
+    const original = [
+      '- id: source', '  config: {field: &key ' + field + '}', '- id: peak-guard',
+      ...(field === 'config' ? [] : ['  *key : other-plugin']),
+      field === 'config' ? '  *key : {protectCalls: true}' : '  config: {protectCalls: true}', '',
+    ].join('\n')
+    writeFileSync(p.path, original)
+    for (const command of ['check', 'apply', 'rollback']) {
+      assert.match(p.run(command, false), /Expected explicit Peak Guard entry keys/)
+      assert.equal(p.read(), original)
+      assert.deepEqual(readdirSync(p.dir), ['cordis.patch.yml'])
+    }
+  }
+  const unrelated = '- id: source\n  config: {field: &key label}\n- id: peak-guard\n  *key : demo\n  config: {protectCalls: true}\n'
+  writeFileSync(p.path, unrelated)
+  p.run('apply')
+  p.run('rollback')
+  assert.equal(p.read(), unrelated)
+})
+
 test('aliased policy keys cannot mask mixed or duplicate protection settings', t => {
   const p = profile(t, 'protectCalls: true')
   for (const [key, value] of [['policy', '{schema: 1, mode: observe}'], ['protectCalls', 'false']]) {
