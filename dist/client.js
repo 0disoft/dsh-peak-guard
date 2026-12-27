@@ -2394,8 +2394,10 @@ function localInput(date) {
 }
 var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onProvider, hostZone }) {
   const p = t.planner;
-  const [start, setStart] = (0, import_react4.useState)(() => localInput(new Date(Date.now())));
-  const [exactStart, setExactStart] = (0, import_react4.useState)();
+  const [{ start, exactStart }, setStart] = (0, import_react4.useState)(() => {
+    const exactStart2 = Math.floor(Date.now() / 6e4) * 6e4;
+    return { start: localInput(new Date(exactStart2)), exactStart: exactStart2 };
+  });
   const [duration, setDuration] = (0, import_react4.useState)("90");
   const [previewRoute, setPreviewRoute] = (0, import_react4.useState)();
   const requested = previewRoute === provider.id;
@@ -2422,8 +2424,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
     return peaks && { start: midnight, end: tomorrow, peaks };
   }, [provider.route, midnight, tomorrow]);
   function move(ms) {
-    setExactStart(ms);
-    setStart(localInput(new Date(ms)));
+    setStart({ start: localInput(new Date(ms)), exactStart: ms });
     setPreviewRoute(provider.id);
   }
   const zone = (0, import_react4.useMemo)(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [refresh, hostZone]);
@@ -2447,8 +2448,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
       /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "peak-row", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.start }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
-          setExactStart(void 0);
-          setStart(e.target.value);
+          setStart({ start: e.target.value });
           setPreviewRoute(void 0);
         } })
       ] }),

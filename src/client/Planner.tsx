@@ -13,8 +13,10 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
   t: Labels; lang: string; hostZone?: string; provider: PlannerRoute; onProvider: (provider: PlannerRoute) => void
 }) {
   const p = t.planner
-  const [start, setStart] = useState(() => localInput(new Date(Date.now())))
-  const [exactStart, setExactStart] = useState<number>()
+  const [{ start, exactStart }, setStart] = useState<{ start: string; exactStart?: number }>(() => {
+    const exactStart = Math.floor(Date.now() / 60000) * 60000
+    return { start: localInput(new Date(exactStart)), exactStart }
+  })
   const [duration, setDuration] = useState('90')
   const [previewRoute, setPreviewRoute] = useState<string>()
   const requested = previewRoute === provider.id
@@ -46,8 +48,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
     return peaks && { start: midnight, end: tomorrow, peaks }
   }, [provider.route, midnight, tomorrow])
   function move(ms: number) {
-    setExactStart(ms)
-    setStart(localInput(new Date(ms)))
+    setStart({ start: localInput(new Date(ms)), exactStart: ms })
     setPreviewRoute(provider.id)
   }
   const zone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [refresh, hostZone])
@@ -70,7 +71,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
       <label className="peak-row">
         <span>{p.start}</span>
         <input type="datetime-local" name="peak-start" value={start} onChange={e => {
-          setExactStart(undefined); setStart(e.target.value); setPreviewRoute(undefined)
+          setStart({ start: e.target.value }); setPreviewRoute(undefined)
         }} />
       </label>
       <label className="peak-row">

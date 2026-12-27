@@ -1807,6 +1807,27 @@ test('the start slider can move back after the task crosses the calendar boundar
   } finally { panel.close(); f.dispose() }
 })
 
+test('default planner time preserves both occurrences of a repeated minute before any edits', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'America/New_York'
+  for (const [hour, finish] of [['05', '02:00'], ['06', '03:00']]) {
+    const f = await fixture('en')
+    await f.focus('2026-11-01T' + hour + ':30:45.123Z')
+    const panel = f.panel()
+    try {
+      await clickChange(panel, 'Planner')
+      await clickChange(panel, 'Check schedule')
+      assert.equal(panel.slider().value, Date.parse('2026-11-01T' + hour + ':30:00Z'))
+      assert.ok(panel.result()[1].includes(finish))
+      assert.equal(writes(f), 0)
+    } finally { panel.close(); f.dispose() }
+  }
+})
+
 test('planner slider spans the local DST day and retains the second occurrence of a repeated time', async t => {
   const original = process.env.TZ
   t.after(() => {
