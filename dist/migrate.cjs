@@ -7377,6 +7377,7 @@ var require_dist = __commonJS({
 
 // scripts/migrate.mjs
 var import_node_fs = require("node:fs");
+var import_node_buffer = require("node:buffer");
 var import_node_path = require("node:path");
 var import_node_crypto = require("node:crypto");
 var import_yaml = __toESM(require_dist(), 1);
@@ -7472,7 +7473,9 @@ function run() {
   if (!["check", "apply", "rollback"].includes(command) || !file || extra.length || (0, import_node_path.basename)(file) !== "cordis.patch.yml")
     throw Error("Usage: node dist/migrate.cjs check|apply|rollback <profile>/cordis.patch.yml");
   if (!(0, import_node_fs.lstatSync)(file).isFile()) throw Error("Expected regular patch file");
-  const original = (0, import_node_fs.readFileSync)(file, "utf8");
+  const bytes = (0, import_node_fs.readFileSync)(file);
+  if (!(0, import_node_buffer.isUtf8)(bytes)) throw Error("Expected a UTF-8 patch file");
+  const original = bytes.toString("utf8");
   const state = inspect(original, command === "rollback");
   if (!state) {
     console.log("No explicit override. Default is observe.");
@@ -7493,9 +7496,9 @@ function run() {
   if (!result || result.old === old || result.mode !== mode) throw Error("Conversion failed validation");
   const temp = stage(file, updated);
   try {
-    if ((0, import_node_fs.readFileSync)(file, "utf8") !== original) throw Error("Concurrent edit detected");
+    if (!(0, import_node_fs.readFileSync)(file).equals(bytes)) throw Error("Concurrent edit detected");
     if (old) saveReceipt(receipt, saved);
-    if (old && (0, import_node_fs.readFileSync)(file, "utf8") !== original) throw Error("Concurrent edit detected");
+    if (old && !(0, import_node_fs.readFileSync)(file).equals(bytes)) throw Error("Concurrent edit detected");
     (0, import_node_fs.renameSync)(temp, file);
   } catch (error) {
     cleanup(temp);

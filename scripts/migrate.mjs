@@ -1,4 +1,5 @@
 import { constants, copyFileSync, linkSync, readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync } from 'node:fs'
+import { isUtf8 } from 'node:buffer'
 import { basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parseDocument, isAlias, isMap, isSeq, isScalar, visit } from 'yaml'
@@ -100,7 +101,9 @@ function run() {
   if (!['check','apply','rollback'].includes(command) || !file || extra.length || basename(file) !== 'cordis.patch.yml')
     throw Error('Usage: node dist/migrate.cjs check|apply|rollback <profile>/cordis.patch.yml')
   if (!lstatSync(file).isFile()) throw Error('Expected regular patch file')
-  const original = readFileSync(file, 'utf8')
+  const bytes = readFileSync(file)
+  if (!isUtf8(bytes)) throw Error('Expected a UTF-8 patch file')
+  const original = bytes.toString('utf8')
   const state = inspect(original, command === 'rollback')
   if (!state) { console.log('No explicit override. Default is observe.'); return }
   const { old, mode, start, end } = state
@@ -118,9 +121,9 @@ function run() {
   if (!result || result.old === old || result.mode !== mode) throw Error('Conversion failed validation')
   const temp = stage(file, updated)
   try {
-    if (readFileSync(file, 'utf8') !== original) throw Error('Concurrent edit detected')
+    if (!readFileSync(file).equals(bytes)) throw Error('Concurrent edit detected')
     if (old) saveReceipt(receipt, saved)
-    if (old && readFileSync(file, 'utf8') !== original) throw Error('Concurrent edit detected')
+    if (old && !readFileSync(file).equals(bytes)) throw Error('Concurrent edit detected')
     renameSync(temp, file)
   } catch (error) { cleanup(temp); throw error }
   console.log('Applied', command)

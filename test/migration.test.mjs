@@ -47,6 +47,31 @@ for (const receipt of [true, false]) test('partial ' + (receipt ? 'receipt' : 'p
   assert.equal(p.read(), original)
 })
 
+test('invalid UTF-8 stops conversion without rewriting unrelated plugin bytes', t => {
+  const p = profile(t, 'protectCalls: true')
+  const original = Buffer.concat([
+    Buffer.from(p.read().replace('value: 9 }', 'value: "').trimEnd()),
+    Buffer.from('c7d1b1db', 'hex'), // CP949
+    Buffer.from('" }\n'),
+  ])
+  writeFileSync(p.path, original)
+  for (const command of ['check', 'apply', 'rollback']) {
+    assert.match(p.run(command, false), /UTF-8/)
+    assert.deepEqual(readFileSync(p.path), original)
+    assert.deepEqual(readdirSync(p.dir), ['cordis.patch.yml'])
+  }
+})
+
+test('valid UTF-8 preserves BOM, Korean text and literal replacement characters', t => {
+  const p = profile(t, 'protectCalls: true')
+  const original = '\uFEFF' + p.read().replace('value: 9', 'value: "\uD55C\uAE00\uFFFD"')
+  writeFileSync(p.path, original)
+  p.run('apply')
+  assert.equal(p.read(), original.replace('protectCalls: true', 'policy: { schema: 1, mode: enforce }'))
+  p.run('rollback')
+  assert.deepEqual(readFileSync(p.path), Buffer.from(original))
+})
+
 test('exclusive receipt fallback allows repeat migration but preserves conflicting records', t => {
   const p = profile(t, 'protectCalls: false')
   const hook = join(p.dir, 'no-links.cjs')
