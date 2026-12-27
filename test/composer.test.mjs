@@ -1782,6 +1782,31 @@ test('incomplete calendar coverage never looks like an all-off-peak day in a wor
   } finally { panel.close(); f.dispose() }
 })
 
+test('the start slider can move back after the task crosses the calendar boundary', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'UTC'
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await clickChange(panel, 'Planner')
+    panel.planField('start', '2027-12-31T14:30')
+    await clickChange(panel, '90 min')
+    const start = panel.slider().value
+    assert.equal(panel.result()[3], '0')
+    act(() => panel.slider().onChange({ currentTarget: { valueAsNumber: start + 60000 } }))
+    assert.equal(panel.result()[3], require('../locale/en.json').unknown)
+    assert.equal(panel.slider().value, start + 60000)
+    act(() => panel.slider().onChange({ currentTarget: { valueAsNumber: start } }))
+    assert.equal(panel.result()[3], '0')
+    assert.equal(panel.slider().value, start)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('planner slider spans the local DST day and retains the second occurrence of a repeated time', async t => {
   const original = process.env.TZ
   t.after(() => {

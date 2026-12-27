@@ -2482,7 +2482,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
     ] }),
     result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-plan-result", children: [
       /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: p[result.timing] }),
-      result.overlapMinutes !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-scrub", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-scrub", children: [
         /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "peak-kv", children: [
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.ui.adjust }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: time(result.start) })

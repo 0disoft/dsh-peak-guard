@@ -94,13 +94,13 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
     </div>
     {result && <div className="peak-plan-result">
       <small>{p[result.timing]}</small>
-      {result.overlapMinutes !== null && <div className="peak-scrub">
+      <div className="peak-scrub">
         <span className="peak-kv"><span>{t.ui.adjust}</span><b>{time(result.start)}</b></span>
         {day && <Track day={day} now={result.start} finish={result.end} />}
         <input type="range" min={midnight} max={tomorrow - 60000} step={60000}
           value={result.start} aria-label={t.ui.adjust} aria-valuetext={time(result.start)}
           onChange={e => move(e.currentTarget.valueAsNumber)} />
-      </div>}
+      </div>
       <div className="peak-kv"><span>{p.start}</span><strong>{at(result.start, result.atStart)}</strong></div>
       <div className="peak-kv"><span>{p.finish}</span>
         <strong className={result.timing === 'completion' && result.atEnd === 'peak' ? 'peak-inline-danger' : undefined}>
