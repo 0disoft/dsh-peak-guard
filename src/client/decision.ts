@@ -8,7 +8,7 @@ import { weekdayPeak, evaluatePeak } from '../shared/pricing.ts'
 // Only an actual serial can establish that a record went backwards.
 function regressed(record: { serial: number } | undefined, previous = 0) {
   if (record === undefined) return previous > 0
-  return Number.isSafeInteger(record?.serial) && record.serial < previous
+  return Number.isSafeInteger(record?.serial) && record.serial >= 0 && record.serial < previous
 }
 
 export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean,
@@ -75,7 +75,7 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
     delete data.quota
   }
   const extra = data.exceptions
-  if (extra !== undefined && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
+  if (extra !== undefined && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) || extra.serial < 0 ||
     (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
     !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
     !validGrants(extra, data))) {

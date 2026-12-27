@@ -765,6 +765,28 @@ test('a consumed approval relocks from a patch and reconnect requests one fresh 
   f.dispose()
 })
 
+test('negative optional serials preserve denial across host restarts and numbered reads', async () => {
+  for (const field of ['quota', 'exceptions']) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+    try {
+      await f.policy('enforce')
+      const quota = { serial: 2, next: 2, limit: 2, remaining: 1 }
+      const valid = { ...active, generation: 'restart', quota }
+      const invalid = structuredClone(valid)
+      invalid[field].serial = -1
+      for (const sequence of [1, 3]) {
+        await f.response({ ...invalid, sequence })
+        assert.ok(f.blocks.storeFor('a').getSnapshot(), field)
+        assert.doesNotMatch(f.hint('a') ?? '', /Next model call only/)
+        await f.response({ ...valid, sequence: sequence + 1 })
+        assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+        assert.match(f.hint('a'), /Next model call only/)
+      }
+      assert.equal(writes(f), 0)
+    } finally { f.dispose() }
+  }
+})
+
 test('malformed optional serials in a newer full decision preserve the denial after numbered reads', async () => {
   for (const field of ['quota', 'exceptions']) {
     const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')

@@ -377,7 +377,7 @@ function merge(base, patch) {
 // src/client/decision.ts
 function regressed(record, previous = 0) {
   if (record === void 0) return previous > 0;
-  return Number.isSafeInteger(record?.serial) && record.serial < previous;
+  return Number.isSafeInteger(record?.serial) && record.serial >= 0 && record.serial < previous;
 }
 function decodeDecision(reply, base, requestedDelta, serials) {
   let data;
@@ -418,7 +418,7 @@ function validateOptionalFields(data, previous, partial) {
     delete data.quota;
   }
   const extra = data.exceptions;
-  if (extra !== void 0 && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || !validGrants(extra, data))) {
+  if (extra !== void 0 && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) || extra.serial < 0 || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || !validGrants(extra, data))) {
     if (partial) throw Error("Invalid exception");
     delete data.exceptions;
   }
