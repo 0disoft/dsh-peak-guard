@@ -23,9 +23,14 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider }: 
   // Offline, the host clock can stay null across focus changes.
   const [, refreshLocalTime] = useReducer((tick: number) => tick + 1, 0)
   useEffect(() => {
+    function onVisibility() {
+      if (!document.hidden) refreshLocalTime()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('focus', refreshLocalTime)
     window.addEventListener('pageshow', refreshLocalTime)
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('focus', refreshLocalTime)
       window.removeEventListener('pageshow', refreshLocalTime)
     }

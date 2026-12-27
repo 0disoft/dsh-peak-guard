@@ -2412,9 +2412,14 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
   const requested = previewRoute === provider.id;
   const [, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
   (0, import_react4.useEffect)(() => {
+    function onVisibility() {
+      if (!document.hidden) refreshLocalTime();
+    }
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", refreshLocalTime);
     window.addEventListener("pageshow", refreshLocalTime);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", refreshLocalTime);
       window.removeEventListener("pageshow", refreshLocalTime);
     };
