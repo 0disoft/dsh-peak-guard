@@ -1489,6 +1489,55 @@ test('lost replies require a fresh full read and never replay an approval', asyn
   }
 })
 
+test('a confirmed limit cannot be resubmitted while the new quota serial is in flight', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    const quota = { serial: 1, limit: 2, next: 2, remaining: 2 }
+    await f.response({ quota })
+    f.interceptPost(input => {
+      if (input.quotaSerial !== quota.serial) return { status: 409 }
+      quota.next = input.nextLimit
+      quota.serial++
+      return { status: 204 }
+    })
+    const save = () => panel.buttons().find(b => b.children[0] === 'Save shared limit')
+    panel.limit('5')
+    const resume = f.hold()
+    await clickChange(panel, 'Save shared limit')
+    assert.equal(quota.next, 5)
+    assert.equal(save().props.disabled, true)
+    const finish = resume()
+    await act(async () => finish())
+    panel.limit('6')
+    await clickChange(panel, 'Save shared limit')
+    assert.equal(quota.next, 6)
+    assert.equal(writes(f), 2)
+    assert.doesNotMatch(panel.content(), /Change unconfirmed/)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('one-call approval stays busy until an authoritative delta replaces the stale controls', async () => {
+  const f = await fixture('en')
+  try {
+    await f.policy('enforce')
+    const exceptions = { version: 1, serial: 1, grants: [], once: [] }
+    await f.response({ sequence: 1, exceptions })
+    const resume = f.hold()
+    await clickChange(f, 'Allow one call')
+    assert.equal(exceptions.serial, 2)
+    assert.equal(f.buttons().find(b => b.children[0] === 'Allow this session').props.disabled, true)
+    const finish = resume()
+    const before = f.calls()
+    await f.patch({ ...removal, drop: [], count: 1, once: [[0, exceptions.once[0]]] }, { sequence: 2, exceptions })
+    assert.deepEqual(f.cursors.slice(before), ['test:1'])
+    await act(async () => finish())
+    assert.equal(f.buttons().find(b => b.children[0] === 'Revoke').props.disabled, false)
+    assert.equal(writes(f), 1)
+    assert.deepEqual(f.notices(), [])
+  } finally { f.dispose() }
+})
+
 test('lost quota and revocation responses survive control remount and match the latest state', async () => {
   const f = await fixture('en')
   const panel = f.panel()

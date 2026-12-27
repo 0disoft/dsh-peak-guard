@@ -148,7 +148,7 @@ export function createClock(host: Host) {
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
       publish({ data, time })
-      if (!partial) changes.settle(data)
+      changes.settle(data, partial)
       // One timer per window, even when several sessions share the balance.
       const spending = data.quota?.limit && data.exceptions?.grants.length
       const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length)

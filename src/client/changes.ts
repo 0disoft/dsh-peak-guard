@@ -8,7 +8,7 @@ const reasons = {
 } as const
 type Notice = typeof reasons[keyof typeof reasons] | 'changeError' | 'changeChecking' | 'changeUnknown' | 'changeMatched'
 type Pending = { input: Mutation; hostTime?: number }
-type State = { notice?: Notice; busy: boolean; pending?: Pending }
+type State = { notice?: Notice; busy: boolean; awaitingRead?: true; pending?: Pending }
 
 function rejection(response: Response): Notice {
   const code = response.headers?.get('X-Peak-Guard-Reason')
@@ -65,7 +65,8 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
       if (controller.signal.aborted) throw Error('Timed out')
       if (response.status === 204) {
         confirmed = input
-        update(key)
+        // The rendered controls still carry the pre-write serial until the next read.
+        update(key, { busy: true, awaitingRead: true })
       } else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
       else throw Error('Unexpected response')
     } catch {
@@ -91,9 +92,10 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
     get: (key: string) => states.get(key),
     dismiss(key: string) { if (!states.get(key)?.busy) update(key) },
     needsFull: () => [...states.values()].some(s => s.pending),
-    settle(data?: Snapshot) {
+    settle(data?: Snapshot, partial = false) {
       for (const [key, state] of states) {
-        if (state.pending) update(key, { busy: false, notice: data ? reconcile(state.pending, data) : 'changeUnknown' })
+        if (state.awaitingRead) update(key)
+        else if (state.pending && !partial) update(key, { busy: false, notice: data ? reconcile(state.pending, data) : 'changeUnknown' })
       }
     },
   }

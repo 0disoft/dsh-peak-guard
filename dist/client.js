@@ -290,7 +290,7 @@ function createChanges(hostTime, refresh) {
       if (controller.signal.aborted) throw Error("Timed out");
       if (response.status === 204) {
         confirmed = input;
-        update(key2);
+        update(key2, { busy: true, awaitingRead: true });
       } else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
       else throw Error("Unexpected response");
     } catch {
@@ -318,9 +318,10 @@ function createChanges(hostTime, refresh) {
       if (!states.get(key2)?.busy) update(key2);
     },
     needsFull: () => [...states.values()].some((s) => s.pending),
-    settle(data) {
+    settle(data, partial = false) {
       for (const [key2, state] of states) {
-        if (state.pending) update(key2, { busy: false, notice: data ? reconcile(state.pending, data) : "changeUnknown" });
+        if (state.awaitingRead) update(key2);
+        else if (state.pending && !partial) update(key2, { busy: false, notice: data ? reconcile(state.pending, data) : "changeUnknown" });
       }
     }
   };
@@ -559,7 +560,7 @@ function createClock(host) {
       expires = start + data.validUntil - data.issuedAt;
       window.clearTimeout(timer);
       publish2({ data, time });
-      if (!partial) changes.settle(data);
+      changes.settle(data, partial);
       const spending = data.quota?.limit && data.exceptions?.grants.length;
       const pollAt = data.quota?.remaining !== 0 && (spending || data.exceptions?.once?.length) ? Date.now() + 2e3 : Infinity;
       const advance = () => {
