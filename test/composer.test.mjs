@@ -765,6 +765,55 @@ test('a consumed approval relocks from a patch and reconnect requests one fresh 
   f.dispose()
 })
 
+test('malformed optional serials in a newer full decision preserve the denial after numbered reads', async () => {
+  for (const field of ['quota', 'exceptions']) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+    try {
+      await f.policy('enforce')
+      const quota = { serial: 3, next: 2, limit: 2, remaining: 1 }
+      const lock = () => f.blocks.storeFor('a').getSnapshot()
+      await f.response({ ...consumed, quota })
+      assert.ok(lock())
+      const before = f.calls()
+      const next = structuredClone({ ...active, sequence: 3, quota })
+      next.exceptions.serial = 3
+      delete next[field].serial
+      await f.response(next)
+      assert.ok(lock(), field)
+      assert.equal(f.buttons().length, 0)
+      assert.equal(f.calls(), before + 1)
+      const stale = structuredClone({ ...active, sequence: 4, quota })
+      stale.exceptions.serial = 4
+      stale[field].serial = 1
+      await f.response(stale)
+      assert.doesNotMatch(f.hint('a') ?? '', /Next model call only/)
+      assert.equal(f.buttons().length, 0)
+      await f.response({ ...active, sequence: 5, quota, exceptions: { ...active.exceptions, serial: 4 } })
+      assert.equal(lock(), undefined)
+      assert.match(f.hint('a'), /Next model call only/)
+      assert.equal(writes(f), 0)
+    } finally { f.dispose() }
+  }
+})
+
+test('numbered decisions still reject actual serial rollback and recover with a full read', async () => {
+  for (const field of ['quota', 'exceptions']) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+    try {
+      await f.policy('enforce')
+      const current = { ...consumed, quota: { serial: 2, next: 2, limit: 2, remaining: 1 } }
+      await f.response(current)
+      const older = structuredClone({ ...current, sequence: 3 })
+      older[field].serial = 0
+      const before = f.calls()
+      await f.patch(older, current)
+      assert.deepEqual(f.cursors.slice(before), ['test:2', undefined])
+      assert.ok(f.blocks.storeFor('a').getSnapshot())
+      assert.equal(writes(f), 0)
+    } finally { f.dispose() }
+  }
+})
+
 test('invalid quota on a delta retries once, then a malformed full quota retains only the base denial', async () => {
   const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true,"lead":0}')
   try {

@@ -4,7 +4,15 @@ import { decisionDeadline, type Exceptions, type Snapshot } from '../shared/targ
 import { merge, type Delta } from '../shared/updates.ts'
 import { weekdayPeak, evaluatePeak } from '../shared/pricing.ts'
 
-export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean) {
+// An explicit malformed record is discarded by validateOptionalFields.
+// Only an actual serial can establish that a record went backwards.
+function regressed(record: { serial: number } | undefined, previous = 0) {
+  if (record === undefined) return previous > 0
+  return Number.isSafeInteger(record?.serial) && record.serial < previous
+}
+
+export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefined, requestedDelta: boolean,
+  serials: { quota?: number; exceptions?: number }) {
   let data: Snapshot
   if ('delta' in reply) {
     if (!base || !requestedDelta) throw Error('Missing base')
@@ -12,8 +20,8 @@ export function decodeDecision(reply: Snapshot | Delta, base: Snapshot | undefin
   } else data = reply
   if (data.sequence !== undefined && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 ||
     (base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) ||
-      (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) ||
-      (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0))))) throw Error('Out of order')
+      regressed(data.quota, serials.quota) ||
+      regressed(data.exceptions, serials.exceptions))))) throw Error('Out of order')
   return { data, partial: 'delta' in reply }
 }
 

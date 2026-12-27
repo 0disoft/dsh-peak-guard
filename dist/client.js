@@ -375,13 +375,17 @@ function merge(base, patch) {
 }
 
 // src/client/decision.ts
-function decodeDecision(reply, base, requestedDelta) {
+function regressed(record, previous = 0) {
+  if (record === void 0) return previous > 0;
+  return Number.isSafeInteger(record?.serial) && record.serial < previous;
+}
+function decodeDecision(reply, base, requestedDelta, serials) {
   let data;
   if ("delta" in reply) {
     if (!base || !requestedDelta) throw Error("Missing base");
     data = merge(base, reply);
   } else data = reply;
-  if (data.sequence !== void 0 && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 || base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) || (data.quota?.serial ?? 0) < (base.quota?.serial ?? 0) || (data.exceptions?.serial ?? 0) < (base.exceptions?.serial ?? 0)))) throw Error("Out of order");
+  if (data.sequence !== void 0 && (!Number.isSafeInteger(data.sequence) || data.sequence < 1 || base?.generation === data.generation && (data.sequence < (base.sequence ?? 0) || regressed(data.quota, serials.quota) || regressed(data.exceptions, serials.exceptions)))) throw Error("Out of order");
   return { data, partial: "delta" in reply };
 }
 function validateDecision(data, previous, time, form, partial) {
@@ -452,6 +456,7 @@ function createClock(host) {
   let timer;
   let remove;
   let previous;
+  let serials = {};
   let fullOnly = false;
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let expires = 0;
@@ -528,12 +533,15 @@ function createClock(host) {
       const reply = await response.json();
       if (request !== controller) return;
       if (controller.signal.aborted) throw Error("Timed out");
-      const { data, partial } = decodeDecision(reply, base, !!token);
+      const { data, partial } = decodeDecision(reply, base, !!token, serials);
       const form = host.configForms.get?.("peak-guard")?.getSnapshot();
       const time = data.issuedAt + Math.max(0, Date.now() - start);
       if (!recovering && Number.isSafeInteger(data.issuedAt) && Number.isSafeInteger(data.validUntil) && data.issuedAt < data.validUntil && data.validUntil <= time) return retryExpiredLease();
       if (controller.signal.aborted) throw Error("stale decision");
       validateDecision(data, previous, time, form, partial);
+      if (base?.generation !== data.generation || data.sequence === void 0) serials = {};
+      serials.quota = data.quota?.serial ?? serials.quota;
+      serials.exceptions = data.exceptions?.serial ?? serials.exceptions;
       previous = data;
       expires = start + data.validUntil - data.issuedAt;
       window.clearTimeout(timer);
@@ -595,6 +603,7 @@ function createClock(host) {
         stop();
         reading = null;
         previous = void 0;
+        serials = {};
         changes.settle();
       };
       refresh();

@@ -32,6 +32,7 @@ export function createClock(host: Host) {
   let timer: number | undefined
   let remove: (() => void) | undefined
   let previous: Snapshot | undefined
+  let serials: { quota?: number; exceptions?: number } = {}
   let fullOnly = false
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
@@ -112,7 +113,7 @@ export function createClock(host: Host) {
       const reply: Snapshot | Delta = await response.json()
       if (request !== controller) return
       if (controller.signal.aborted) throw Error('Timed out')
-      const { data, partial } = decodeDecision(reply, base, !!token)
+      const { data, partial } = decodeDecision(reply, base, !!token, serials)
       const form = host.configForms.get?.('peak-guard')?.getSnapshot()
       const time = data.issuedAt + Math.max(0, Date.now() - start)
       // A short lease can expire in transit at a price or grant boundary.
@@ -121,6 +122,11 @@ export function createClock(host: Host) {
         data.issuedAt < data.validUntil && data.validUntil <= time) return retryExpiredLease()
       if (controller.signal.aborted) throw Error('stale decision')
       validateDecision(data, previous, time, form, partial)
+      // A discarded optional record must not erase the last verified serial
+      // or reintroduce an old approval into the delta base.
+      if (base?.generation !== data.generation || data.sequence === undefined) serials = {}
+      serials.quota = data.quota?.serial ?? serials.quota
+      serials.exceptions = data.exceptions?.serial ?? serials.exceptions
       previous = data
       expires = start + data.validUntil - data.issuedAt
       window.clearTimeout(timer)
@@ -184,6 +190,7 @@ export function createClock(host: Host) {
         stop()
         reading = null
         previous = undefined
+        serials = {}
         changes.settle()
       }
       refresh()
