@@ -2575,12 +2575,12 @@ var Rates = (0, import_react5.memo)(function Rates2({ reading, t, lang, onPlan }
     if (reading) return;
     let timer;
     function sync2() {
-      window.clearTimeout(timer);
-      if (!document.hidden && Number.isFinite(boundary)) {
-        timer = window.setTimeout(tick, Math.max(1, boundary - Date.now()));
-      }
+      if (document.hidden) window.clearTimeout(timer);
+      else tick();
     }
-    sync2();
+    if (!document.hidden && Number.isFinite(boundary)) {
+      timer = window.setTimeout(tick, Math.max(1, boundary - Date.now()));
+    }
     window.addEventListener("focus", tick);
     window.addEventListener("pageshow", tick);
     document.addEventListener("visibilitychange", sync2);

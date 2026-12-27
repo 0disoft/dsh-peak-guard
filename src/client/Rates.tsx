@@ -47,12 +47,12 @@ export const Rates = memo(function Rates({ reading, t, lang, onPlan }: {
     if (reading) return
     let timer: number | undefined
     function sync() {
-      window.clearTimeout(timer)
-      if (!document.hidden && Number.isFinite(boundary)) {
-        timer = window.setTimeout(tick, Math.max(1, boundary - Date.now()))
-      }
+      if (document.hidden) window.clearTimeout(timer)
+      else tick()
     }
-    sync()
+    if (!document.hidden && Number.isFinite(boundary)) {
+      timer = window.setTimeout(tick, Math.max(1, boundary - Date.now()))
+    }
     window.addEventListener('focus', tick)
     window.addEventListener('pageshow', tick)
     document.addEventListener('visibilitychange', sync)

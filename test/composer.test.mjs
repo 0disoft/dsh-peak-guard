@@ -1884,6 +1884,24 @@ test('offline rates clear weekend labels at Beijing midnight before the next pea
   assert.equal(f.timers.size, 0)
 })
 
+test('offline rates recompute on visibility alone after a clock correction crosses a peak', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await f.focus('2026-12-21T04:01:00Z')
+    await f.online(false)
+    assert.deepEqual(panel.times(), ['2026-12-21T06:00:00.000Z'])
+    await f.visible('2026-12-21T04:01:01Z', false)
+    assert.equal(f.timers.size, 0)
+    await f.visible('2026-12-21T03:59:00Z', true)
+    assert.deepEqual(panel.times(), ['2026-12-21T04:00:00.000Z'])
+    assert.ok([...f.timers.values()].includes(60000))
+    assert.match(panel.content(), /Host decision unconfirmed/)
+    assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+  } finally { panel.close(); f.dispose() }
+  assert.equal(f.timers.size, 0)
+})
+
 test('offline daily rates use the new device time zone on focus', async t => {
   const original = process.env.TZ
   t.after(() => {
