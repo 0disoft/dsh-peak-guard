@@ -951,6 +951,39 @@ test('settings can manage approvals without the composer and invalidate stale co
 const languageChoices = ['한국어', 'EN', '简体中文', 'हिन्दी', 'Español', 'Français']
 const localeButtons = panel => panel.buttons().filter(b => b.props['aria-pressed'] !== undefined)
 
+test('the first returning subscriber restores saved protection after a failed read without an edit', async () => {
+  const saved = '{"display":"warn","lockWhenDenied":true,"lead":10}'
+  const f = await fixture('en', 0, saved, false, false, [], undefined, 'en', [], true)
+  f.dispose()
+  f.restoreStorage()
+  const p = f.panel()
+  try {
+    assert.equal(p.fields()[0].props.value, 'block')
+    assert.equal(p.fields()[1].props.value, 10)
+    assert.equal(p.message(), require('../locale/en.json').local)
+    assert.equal(f.saved(), saved)
+  } finally { p.close() }
+})
+
+test('resubscribing merges temporary edits without treating missing storage as a reset', async () => {
+  for (const remote of [null, '{"display":"warn","lead":30}']) {
+    const f = await fixture('en', 0, null, true)
+    const first = f.panel()
+    first.change(0, 'block')
+    first.close()
+    f.dispose()
+    f.restoreStorage()
+    f.writeBeforeStorageEvent(remote)
+    const p = f.panel()
+    try {
+      assert.equal(p.fields()[0].props.value, 'block')
+      assert.equal(p.fields()[1].props.value, remote ? 30 : 0)
+      assert.equal(p.message(), require('../locale/en.json').temporary)
+      assert.equal(JSON.parse(f.saved()).lockWhenDenied, remote ? undefined : false)
+    } finally { p.close() }
+  }
+})
+
 test('a recovered read restores saved lock and lead before applying a language edit', async () => {
   const saved = '{"display":"warn","lockWhenDenied":true,"lead":10}'
   const f = await fixture('en', 0, saved, false, false, [], undefined, 'en', [], true)

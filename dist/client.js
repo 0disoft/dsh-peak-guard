@@ -1570,10 +1570,10 @@ function read(forEdit = false) {
 var initial = read();
 var current = { ...initial.prefs, temporary: initial.temporary };
 var pending = {};
-function reload() {
+function reload(fromStorageEvent) {
   const { prefs, stored, temporary } = read();
   if (temporary) return publish(current, true);
-  if (!stored) pending = {};
+  if (fromStorageEvent && !stored) pending = {};
   if (pending.enabled === prefs.enabled && pending.block === prefs.block) {
     delete pending.enabled;
     delete pending.block;
@@ -1589,13 +1589,13 @@ function publish(prefs, temporary) {
   for (const notify of listeners) notify();
 }
 function sync(event) {
-  if (event.key === key || event.key === null) reload();
+  if (event.key === key || event.key === null) reload(true);
 }
 function subscribePreferences(notify) {
   listeners.add(notify);
   if (listeners.size === 1) {
     window.addEventListener("storage", sync);
-    if (!current.temporary) reload();
+    reload(false);
   }
   return () => {
     listeners.delete(notify);

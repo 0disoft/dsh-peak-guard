@@ -53,12 +53,12 @@ function read(forEdit = false) {
 const initial = read()
 let current = { ...initial.prefs, temporary: initial.temporary }
 let pending: Partial<Preferences> = {}
-function reload() {
+function reload(fromStorageEvent: boolean) {
   const { prefs, stored, temporary } = read()
   if (temporary) return publish(current, true)
   // A storage event is not confirmation that this window's edits were saved.
   // Clear local overrides on reset, or when the stored values catch up.
-  if (!stored) pending = {}
+  if (fromStorageEvent && !stored) pending = {}
   if (pending.enabled === prefs.enabled && pending.block === prefs.block) {
     delete pending.enabled
     delete pending.block
@@ -74,13 +74,13 @@ function publish(prefs: Preferences, temporary: boolean) {
   for (const notify of listeners) notify()
 }
 function sync(event: StorageEvent) {
-  if (event.key === key || event.key === null) reload()
+  if (event.key === key || event.key === null) reload(true)
 }
 export function subscribePreferences(notify: () => void) {
   listeners.add(notify)
   if (listeners.size === 1) {
     window.addEventListener('storage', sync)
-    if (!current.temporary) reload()
+    reload(false)
   }
   return () => {
     listeners.delete(notify)
