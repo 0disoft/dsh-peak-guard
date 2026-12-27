@@ -58,7 +58,8 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
     if (partial) throw Error('Inconsistent paused balance')
     quota.remaining = 0
   }
-  if (quota && (![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
+  if (quota !== undefined && (quota === null ||
+    ![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
     (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
       !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
     if (partial) throw Error('Invalid balance')
@@ -66,7 +67,7 @@ function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, 
     delete data.quota
   }
   const extra = data.exceptions
-  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
+  if (extra !== undefined && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) ||
     (previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial) ||
     !Array.isArray(extra.grants) || (extra.once !== undefined && !Array.isArray(extra.once)) ||
     !validGrants(extra, data))) {

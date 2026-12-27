@@ -1659,6 +1659,32 @@ test('local timeline positions the host clock inside a peak and hides the marker
   } finally { panel.close(); f.dispose() }
 })
 
+test('malformed optional fields cannot unlock a denied composer or discard a valid host decision', async () => {
+  const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    const quota = { serial: 1, limit: 2, next: 2, remaining: 1 }
+    const lock = () => f.blocks.storeFor('a').getSnapshot()
+    for (const invalid of [false, 0, '', null]) {
+      await f.response({ quota, exceptions: invalid })
+      assert.ok(lock())
+      assert.match(panel.content(), /1 of 2 shared calls left/)
+      assert.equal(f.buttons().length, 0)
+
+      await f.response({ quota: invalid, exceptions: active.exceptions })
+      assert.ok(lock())
+      assert.doesNotMatch(panel.content(), /Session approvals/)
+      assert.equal(f.buttons().length, 0)
+    }
+    // Hosts without quota support omit the field; their approvals remain valid.
+    await f.response(active)
+    assert.equal(lock(), undefined)
+    assert.match(f.hint('a'), /Next model call only/)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('invalid grants keep the base denial and never reach the approval list', async () => {
   const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
   const panel = f.panel()

@@ -408,13 +408,13 @@ function validateOptionalFields(data, previous, partial) {
     if (partial) throw Error("Inconsistent paused balance");
     quota.remaining = 0;
   }
-  if (quota && (![quota.serial, quota.limit, quota.next].every((n) => Number.isSafeInteger(n) && n >= 0) || (quota.remaining === null ? quota.limit !== 0 || quota.unavailable : !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
+  if (quota !== void 0 && (quota === null || ![quota.serial, quota.limit, quota.next].every((n) => Number.isSafeInteger(n) && n >= 0) || (quota.remaining === null ? quota.limit !== 0 || quota.unavailable : !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {
     if (partial) throw Error("Invalid balance");
     delete data.exceptions;
     delete data.quota;
   }
   const extra = data.exceptions;
-  if (extra && (extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || !validGrants(extra, data))) {
+  if (extra !== void 0 && (extra === null || extra.version !== 1 || !Number.isSafeInteger(extra.serial) || previous?.generation === data.generation && (previous.exceptions?.serial ?? 0) > extra.serial || !Array.isArray(extra.grants) || extra.once !== void 0 && !Array.isArray(extra.once) || !validGrants(extra, data))) {
     if (partial) throw Error("Invalid exception");
     delete data.exceptions;
   }
