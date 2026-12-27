@@ -56,7 +56,7 @@ var require_identity = __commonJS({
     var SCALAR = /* @__PURE__ */ Symbol.for("yaml.scalar");
     var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
-    var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
+    var isAlias2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
@@ -91,7 +91,7 @@ var require_identity = __commonJS({
     exports2.SCALAR = SCALAR;
     exports2.SEQ = SEQ;
     exports2.hasAnchor = hasAnchor;
-    exports2.isAlias = isAlias;
+    exports2.isAlias = isAlias2;
     exports2.isCollection = isCollection;
     exports2.isDocument = isDocument;
     exports2.isMap = isMap2;
@@ -7383,10 +7383,19 @@ var import_yaml = __toESM(require_dist(), 1);
 function inspect(text, rollback = false) {
   const doc = (0, import_yaml.parseDocument)(text, { prettyErrors: false });
   if (doc.errors.length || !(0, import_yaml.isSeq)(doc.contents)) throw Error("Expected a valid Harness patch list");
-  const entries = doc.contents.items.filter((n) => (0, import_yaml.isMap)(n) && n.get("id") === "peak-guard");
+  const resolve = (node) => (0, import_yaml.isAlias)(node) ? node.resolve(doc) : node;
+  const matches = (node, value) => {
+    const scalar = resolve(node);
+    return (0, import_yaml.isScalar)(scalar) && scalar.value === value;
+  };
+  const entries = doc.contents.items.filter((item) => {
+    const mapping = resolve(item);
+    return (0, import_yaml.isMap)(mapping) && mapping.items.some((pair2) => matches(pair2.key, "id") && matches(pair2.value, "peak-guard"));
+  });
   if (entries.length > 1) throw Error("Duplicate Peak Guard entries");
   const entry = entries[0];
   if (!entry) return null;
+  if (!(0, import_yaml.isMap)(entry) || entry.get("id") !== "peak-guard") throw Error("Expected an explicit Peak Guard entry");
   if (entry.has("name") && entry.get("name") !== "@0disoft/dsh-peak-guard") throw Error("Unexpected plugin name");
   const config = entry.get("config", true);
   if (!config) return null;

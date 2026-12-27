@@ -1,15 +1,25 @@
 import { constants, copyFileSync, linkSync, readFileSync, writeFileSync, renameSync, lstatSync, unlinkSync } from 'node:fs'
 import { basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { parseDocument, isMap, isSeq, isScalar, visit } from 'yaml'
+import { parseDocument, isAlias, isMap, isSeq, isScalar, visit } from 'yaml'
 
 function inspect(text, rollback = false) {
   const doc = parseDocument(text, { prettyErrors: false })
   if (doc.errors.length || !isSeq(doc.contents)) throw Error('Expected a valid Harness patch list')
-  const entries = doc.contents.items.filter(n => isMap(n) && n.get('id') === 'peak-guard')
+  const resolve = node => isAlias(node) ? node.resolve(doc) : node
+  const matches = (node, value) => {
+    const scalar = resolve(node)
+    return isScalar(scalar) && scalar.value === value
+  }
+  const entries = doc.contents.items.filter(item => {
+    const mapping = resolve(item)
+    return isMap(mapping) && mapping.items.some(pair =>
+      matches(pair.key, 'id') && matches(pair.value, 'peak-guard'))
+  })
   if (entries.length > 1) throw Error('Duplicate Peak Guard entries')
   const entry = entries[0]
   if (!entry) return null
+  if (!isMap(entry) || entry.get('id') !== 'peak-guard') throw Error('Expected an explicit Peak Guard entry')
   if (entry.has('name') && entry.get('name') !== '@0disoft/dsh-peak-guard') throw Error('Unexpected plugin name')
   const config = entry.get('config', true)
   if (!config) return null

@@ -81,6 +81,25 @@ for (const enabled of [true, false]) test('dry run, repeat and rollback for prot
   assert.equal(p.read(), original)
 })
 
+test('aliased duplicate plugins stop migration before the patch or receipt changes', t => {
+  const p = profile(t, 'protectCalls: true')
+  for (const duplicate of ['- *plugin', '- id: *key\n  config: { protectCalls: false }',
+    '- *field : peak-guard\n  config: { protectCalls: false }']) {
+    const original = '- &plugin\n  &field id: &key peak-guard\n  config: { protectCalls: true }\n' + duplicate + '\n'
+    writeFileSync(p.path, original)
+    for (const command of ['check', 'apply', 'rollback']) {
+      assert.match(p.run(command, false), /Duplicate Peak Guard entries/)
+      assert.equal(p.read(), original)
+      assert.deepEqual(readdirSync(p.dir), ['cordis.patch.yml'])
+    }
+  }
+  p.write('protectCalls: true\n- id: &key other\n- id: *key')
+  const original = p.read()
+  p.run('apply')
+  p.run('rollback')
+  assert.equal(p.read(), original)
+})
+
 test('mixed or invalid policy and changed mode preserve the original document', t => {
   const p = profile(t, 'protectCalls: true')
   p.run('apply')
