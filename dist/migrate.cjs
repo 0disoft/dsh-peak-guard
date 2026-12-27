@@ -7486,9 +7486,10 @@ function run() {
   if (command === "check" || old === (command === "rollback")) return;
   const receipt = file + ".peak-guard-v1.json";
   const saved = JSON.stringify({ version: 1, previous: mode === "enforce", mode });
-  if (!old) {
+  function verifyReceipt() {
     if ((0, import_node_fs.readFileSync)(receipt, "utf8") !== saved) throw Error("Policy differs from migration record. Review manually.");
   }
+  if (!old) verifyReceipt();
   const field = old ? "policy: { schema: 1, mode: " + mode + " }" : "protectCalls: " + (mode === "enforce");
   const lineEnd = original.slice(start, end).match(/\r?\n$/)?.[0] ?? "";
   const updated = original.slice(0, start) + field + lineEnd + original.slice(end);
@@ -7496,9 +7497,12 @@ function run() {
   if (!result || result.old === old || result.mode !== mode) throw Error("Conversion failed validation");
   const temp = stage(file, updated);
   try {
+    if (old) {
+      if (!(0, import_node_fs.readFileSync)(file).equals(bytes)) throw Error("Concurrent edit detected");
+      saveReceipt(receipt, saved);
+    }
+    verifyReceipt();
     if (!(0, import_node_fs.readFileSync)(file).equals(bytes)) throw Error("Concurrent edit detected");
-    if (old) saveReceipt(receipt, saved);
-    if (old && !(0, import_node_fs.readFileSync)(file).equals(bytes)) throw Error("Concurrent edit detected");
     (0, import_node_fs.renameSync)(temp, file);
   } catch (error) {
     cleanup(temp);

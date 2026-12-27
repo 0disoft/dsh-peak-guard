@@ -72,6 +72,35 @@ test('valid UTF-8 preserves BOM, Korean text and literal replacement characters'
   assert.deepEqual(readFileSync(p.path), Buffer.from(original))
 })
 
+for (const command of ['apply', 'rollback']) test(command + ' stops if the receipt changes during staging', t => {
+  const p = profile(t, 'protectCalls: true')
+  if (command === 'rollback') p.run('apply')
+  const original = p.read()
+  const receipt = p.path + '.peak-guard-v1.json'
+  const conflict = JSON.stringify({ version: 1, previous: false, mode: 'observe' })
+  const hook = join(p.dir, 'edit.cjs')
+  writeFileSync(hook, `
+    const fs = require('node:fs')
+    const patch = process.argv.at(-1)
+    const receipt = patch + '.peak-guard-v1.json'
+    const applying = process.argv.at(-2) === 'apply'
+    const method = applying ? 'unlinkSync' : 'writeFileSync'
+    const write = fs.writeFileSync
+    const original = fs[method]
+    fs[method] = (path, ...args) => {
+      const result = original(path, ...args)
+      if (path.startsWith((applying ? receipt : patch) + '.peak-guard-')) {
+        write(receipt, ${JSON.stringify(conflict)})
+      }
+      return result
+    }
+  `)
+  assert.match(p.run(command, false, hook), /Policy differs from migration record/)
+  assert.equal(p.read(), original)
+  assert.equal(readFileSync(receipt, 'utf8'), conflict)
+  assert.deepEqual(readdirSync(p.dir).sort(), ['cordis.patch.yml', 'cordis.patch.yml.peak-guard-v1.json', 'edit.cjs'])
+})
+
 test('exclusive receipt fallback allows repeat migration but preserves conflicting records', t => {
   const p = profile(t, 'protectCalls: false')
   const hook = join(p.dir, 'no-links.cjs')
