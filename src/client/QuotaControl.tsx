@@ -1,12 +1,11 @@
 import { quotaWindow } from '../shared/pricing.ts'
-import { useState } from 'react'
 import type { Quota, Snapshot } from '../shared/target.ts'
 import type { useChange } from './changes.ts'
 
-export function QuotaControl({ change, data, quota, t }: {
+export function QuotaControl({ change, data, quota, t, value, setValue }: {
+  value: string; setValue: (value: string) => void
   change: ReturnType<typeof useChange>; data: Snapshot; quota: Quota; t: typeof import('../../locale/en.json')
 }) {
-  const [value, setValue] = useState(String(quota.next))
   const { busy } = change
   const nextLimit = Number(value)
   const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit)

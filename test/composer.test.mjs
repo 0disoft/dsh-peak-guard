@@ -224,6 +224,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
         },
         result: () => view.root.findAllByProps({ className: 'peak-plan-result' }).flatMap(n =>
           n.findAllByType('strong').map(s => s.children.join(''))),
+        limitValue: () => view.root.findByProps({ type: 'number' }).props.value,
         limit(value) { act(() => view.root.findByProps({ type: 'number' }).props.onChange({ target: { value } })) },
         times: () => view.root.findAllByType('time').map(t => t.props.dateTime),
         buttons: () => view.root.findAllByType('button'),
@@ -1519,6 +1520,28 @@ test('composer and settings serialize revocation of the same approval in either 
       assert.doesNotMatch(panel.content(), /Change unconfirmed/)
     } finally { panel.close(); f.dispose() }
   }
+})
+
+test('limit drafts survive a hidden tab but never carry over to a changed limit or host', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    const quota = { serial: 1, limit: 2, remaining: 2, next: 2 }
+    await f.response({ quota })
+    await clickChange(panel, 'Approvals & limit')
+    panel.limit('5')
+    await f.visible('2026-12-21T03:18:31Z', false)
+    assert.equal(panel.buttons().some(b => b.children[0] === 'Save shared limit'), false)
+    await f.visible('2026-12-21T03:18:32Z', true)
+    assert.equal(panel.activePage(), 'Approvals & limit')
+    assert.equal(panel.limitValue(), '5')
+    await f.response({ quota: { ...quota, serial: 2, next: 3 } })
+    assert.equal(panel.limitValue(), '3')
+    panel.limit('7')
+    await f.response({ generation: 'restart', quota: { ...quota, next: 3 } })
+    assert.equal(panel.limitValue(), '3')
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
 })
 
 test('a quota conflict blocks stale retries until refresh and preserves the draft and notice', async () => {

@@ -41,6 +41,12 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   const approvalChange = useChange(clock.changes, 'approvals')
   const peakEnd = reading && quotaWindow(reading.time)?.end
   const quota = reading?.data.quota
+  // A hidden tab temporarily loses its reading. Only a confirmed change of
+  // host, access or configured limit invalidates the unsaved input.
+  const [draft, setDraft] = useState<{ generation: string; next: number; value: string }>()
+  if (reading && draft && (draft.generation !== reading.data.generation || draft.next !== quota?.next)) {
+    setDraft(undefined)
+  }
   const hasAccess = !!(quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice)
   const current = page === 'access' && !hasAccess ? 'rates' : page
   return <section lang={lang} className="peak-settings">
@@ -116,8 +122,9 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
       </div>
     </div>
     {hasAccess && <div className="peak-exceptions" hidden={current !== 'access'}>
-      {reading?.data.quota && <QuotaControl key={reading.data.generation + ':' + reading.data.quota.next}
-        change={quotaChange} data={reading.data} quota={reading.data.quota} t={t} />}
+      {reading && quota && <QuotaControl change={quotaChange} data={reading.data} quota={quota} t={t}
+        value={draft?.value ?? String(quota.next)}
+        setValue={value => setDraft({ generation: reading.data.generation, next: quota.next, value })} />}
       {reading?.data.exceptions && peakEnd != null &&
         <ApprovalList change={approvalChange} zone={reading.zone} data={reading.data} extra={reading.data.exceptions}
           peakEnd={peakEnd} t={t} lang={lang} />}

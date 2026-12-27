@@ -205,7 +205,7 @@ function scheduleFor(data, id) {
 }
 
 // src/client.tsx
-var import_react15 = require("react");
+var import_react14 = require("react");
 
 // src/client/changes.ts
 var import_react = require("react");
@@ -3483,10 +3483,8 @@ function Warning({ clock, host, sessionId, language: language2 }) {
 }
 
 // src/client/QuotaControl.tsx
-var import_react12 = require("react");
 var import_jsx_runtime8 = require("react/jsx-runtime");
-function QuotaControl({ change, data, quota, t }) {
-  const [value, setValue] = (0, import_react12.useState)(String(quota.next));
+function QuotaControl({ change, data, quota, t, value, setValue }) {
   const { busy } = change;
   const nextLimit = Number(value);
   const valid = /^\d+$/.test(value) && Number.isSafeInteger(nextLimit);
@@ -3537,7 +3535,7 @@ function QuotaControl({ change, data, quota, t }) {
 }
 
 // src/client/ApprovalList.tsx
-var import_react13 = require("react");
+var import_react12 = require("react");
 var import_jsx_runtime9 = require("react/jsx-runtime");
 function sameGrants(a = [], b = []) {
   return a === b || a.length === b.length && a.every((grant, i) => {
@@ -3545,8 +3543,8 @@ function sameGrants(a = [], b = []) {
     return grant === other || grant.sessionId === other.sessionId && grant.provider === other.provider && grant.model === other.model && grant.until === other.until;
   });
 }
-var ApprovalList = (0, import_react13.memo)(function ApprovalList2({ change, data, extra, peakEnd, t, lang, zone }) {
-  const [confirm, setConfirm] = (0, import_react13.useState)();
+var ApprovalList = (0, import_react12.memo)(function ApprovalList2({ change, data, extra, peakEnd, t, lang, zone }) {
+  const [confirm, setConfirm] = (0, import_react12.useState)();
   const { busy } = change;
   const { generation, revision } = data;
   const version = { generation, revision, peakEnd, serial: extra.serial };
@@ -3614,16 +3612,16 @@ var ApprovalList = (0, import_react13.memo)(function ApprovalList2({ change, dat
 }, (a, b) => a.t === b.t && a.lang === b.lang && a.zone === b.zone && a.peakEnd === b.peakEnd && a.change.busy === b.change.busy && a.change.submit === b.change.submit && a.data.generation === b.data.generation && a.data.revision === b.data.revision && a.data.revokeAll === b.data.revokeAll && a.data.quota?.remaining === 0 === (b.data.quota?.remaining === 0) && a.extra.serial === b.extra.serial && sameGrants(a.extra.grants, b.extra.grants) && sameGrants(a.extra.once, b.extra.once));
 
 // src/client/Protection.tsx
-var import_react14 = require("react");
+var import_react13 = require("react");
 var import_jsx_runtime10 = require("react/jsx-runtime");
 function Protection({ host, t }) {
   const form = host.configForms?.get?.("peak-guard");
   return form ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.unavailable });
 }
 function Control({ form, t }) {
-  const state = (0, import_react14.useSyncExternalStore)((0, import_react14.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
-  const [pending2, setPending] = (0, import_react14.useState)(false);
-  const [error, setError] = (0, import_react14.useState)(false);
+  const state = (0, import_react13.useSyncExternalStore)((0, import_react13.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
+  const [pending2, setPending] = (0, import_react13.useState)(false);
+  const [error, setError] = (0, import_react13.useState)(false);
   async function save(value) {
     setPending(true);
     setError(false);
@@ -3668,14 +3666,14 @@ var inject = ["slots", "locale", "configForms"];
 var styles2 = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: settings_default + notice_default });
 function Panel({ context, clock }) {
   const host = context.locale;
-  const lang = (0, import_react15.useSyncExternalStore)((0, import_react15.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
+  const lang = (0, import_react14.useSyncExternalStore)((0, import_react14.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
   const prefs = usePreferences();
   const t = translations[lang];
   const reading = useReading(clock);
-  const [page, setPage] = (0, import_react15.useState)("rates");
-  const [provider, setProvider] = (0, import_react15.useState)(routes[0]);
-  const plannerLink = (0, import_react15.useRef)(null);
-  const planWith = (0, import_react15.useCallback)((next) => {
+  const [page, setPage] = (0, import_react14.useState)("rates");
+  const [provider, setProvider] = (0, import_react14.useState)(routes[0]);
+  const plannerLink = (0, import_react14.useRef)(null);
+  const planWith = (0, import_react14.useCallback)((next) => {
     setProvider(next);
     setPage("plan");
     plannerLink.current?.focus();
@@ -3684,6 +3682,10 @@ function Panel({ context, clock }) {
   const approvalChange = useChange(clock.changes, "approvals");
   const peakEnd = reading && quotaWindow(reading.time)?.end;
   const quota = reading?.data.quota;
+  const [draft, setDraft] = (0, import_react14.useState)();
+  if (reading && draft && (draft.generation !== reading.data.generation || draft.next !== quota?.next)) {
+    setDraft(void 0);
+  }
   const hasAccess = !!(quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice);
   const current2 = page === "access" && !hasAccess ? "rates" : page;
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { lang, className: "peak-settings", children: [
@@ -3791,15 +3793,16 @@ function Panel({ context, clock }) {
       ] })
     ] }),
     hasAccess && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-exceptions", hidden: current2 !== "access", children: [
-      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      reading && quota && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         QuotaControl,
         {
           change: quotaChange,
           data: reading.data,
-          quota: reading.data.quota,
-          t
-        },
-        reading.data.generation + ":" + reading.data.quota.next
+          quota,
+          t,
+          value: draft?.value ?? String(quota.next),
+          setValue: (value) => setDraft({ generation: reading.data.generation, next: quota.next, value })
+        }
       ),
       reading?.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         ApprovalList,
