@@ -985,6 +985,24 @@ test('resubscribing merges temporary edits without treating missing storage as a
   }
 })
 
+test('repairing malformed storage with a language edit keeps the active lock and reminders', async () => {
+  const saved = { display: 'warn', lockWhenDenied: true, lead: 10, openrouter: true }
+  const f = await fixture('en', 0, JSON.stringify(saved))
+  const panel = f.panel()
+  try {
+    await f.policy('enforce')
+    f.sync('{"display":')
+    assert.ok(f.blocks.storeFor('a').getSnapshot())
+    assert.equal(f.saved(), '{"display":')
+    act(() => localeButtons(panel)[1].props.onClick())
+    assert.deepEqual(JSON.parse(f.saved()), { ...saved, language: 'ko' })
+    assert.equal(panel.fields()[0].props.value, 'block')
+    assert.equal(panel.fields()[1].props.value, 10)
+    assert.match(f.blocks.storeFor('a').getSnapshot().reason, /다시 입력/)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('a recovered read restores saved lock and lead before applying a language edit', async () => {
   const saved = '{"display":"warn","lockWhenDenied":true,"lead":10}'
   const f = await fixture('en', 0, saved, false, false, [], undefined, 'en', [], true)

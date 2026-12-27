@@ -1575,14 +1575,14 @@ function normalize(input) {
 function encode(prefs) {
   return JSON.stringify({ display: prefs.enabled ? "warn" : "quiet", lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language, ...reminders(prefs) });
 }
-function read(forEdit = false) {
+function read(editFallback) {
   let prefs = defaults;
   let stored = false;
   try {
     const raw = window.localStorage.getItem(key);
     if (raw === null) {
       prefs = normalize(JSON.parse(window.localStorage.getItem(legacyKey) ?? "null"));
-      if (!forEdit) window.localStorage.setItem(key, encode(prefs));
+      if (!editFallback) window.localStorage.setItem(key, encode(prefs));
     } else {
       const value = JSON.parse(raw);
       stored = value?.display === "warn" || value?.display === "quiet";
@@ -1590,7 +1590,10 @@ function read(forEdit = false) {
     }
     return { prefs, stored, temporary: false };
   } catch (error) {
-    return { prefs, stored, temporary: !(forEdit && error instanceof SyntaxError) };
+    if (editFallback && error instanceof SyntaxError) {
+      return { prefs: editFallback, stored, temporary: false };
+    }
+    return { prefs, stored, temporary: true };
   }
 }
 var initial = read();
@@ -1629,7 +1632,7 @@ function subscribePreferences(notify) {
   };
 }
 function setPreference(change) {
-  const latest = read(true);
+  const latest = read(current);
   pending = { ...pending, ...change };
   const prefs = normalize({ ...latest.temporary ? current : latest.prefs, ...pending });
   if (latest.temporary) return publish(prefs, true);

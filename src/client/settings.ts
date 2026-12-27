@@ -29,7 +29,7 @@ function encode(prefs: Preferences) {
   return JSON.stringify({ display: prefs.enabled ? 'warn' : 'quiet', lockWhenDenied: prefs.block, lead: prefs.lead, language: prefs.language, ...reminders(prefs) })
 }
 
-function read(forEdit = false) {
+function read(editFallback?: Preferences) {
   let prefs = defaults
   let stored = false
   try {
@@ -37,7 +37,7 @@ function read(forEdit = false) {
     if (raw === null) {
       prefs = normalize(JSON.parse(window.localStorage.getItem(legacyKey) ?? 'null'))
       // Leave the old key intact for rollback. Never publish a host setting here.
-      if (!forEdit) window.localStorage.setItem(key, encode(prefs))
+      if (!editFallback) window.localStorage.setItem(key, encode(prefs))
     } else {
       const value = JSON.parse(raw)
       stored = value?.display === 'warn' || value?.display === 'quiet'
@@ -46,7 +46,10 @@ function read(forEdit = false) {
     return { prefs, stored, temporary: false }
   } catch (error) {
     // An explicit edit can replace malformed JSON, but never an unreadable value.
-    return { prefs, stored, temporary: !(forEdit && error instanceof SyntaxError) }
+    if (editFallback && error instanceof SyntaxError) {
+      return { prefs: editFallback, stored, temporary: false }
+    }
+    return { prefs, stored, temporary: true }
   }
 }
 
@@ -91,7 +94,7 @@ export function subscribePreferences(notify: () => void) {
 export function setPreference(change: Partial<Preferences>) {
   // A different window's write is visible before its storage event arrives.
   // Merge only the edited fields, keeping unsaved window-local choices intact.
-  const latest = read(true)
+  const latest = read(current)
   pending = { ...pending, ...change }
   const prefs = normalize({ ...(latest.temporary ? current : latest.prefs), ...pending })
   if (latest.temporary) return publish(prefs, true)
