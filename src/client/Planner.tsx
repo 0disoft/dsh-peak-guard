@@ -5,6 +5,7 @@ import type { Schedule } from '../shared/pricing.ts'
 import { planWork, maxMinutes, horizonDays } from '../shared/planner.ts'
 
 type Labels = typeof import('../../locale/en.json')
+const maxInputYear = 9999
 function localInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
@@ -39,7 +40,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider }: 
   const date = exactStart !== undefined && localInput(new Date(exactStart)) === start
     ? new Date(exactStart) : new Date(start)
   // Reject nonexistent local times normalized forward by Date during a DST gap.
-  const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start &&
+  const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= maxInputYear && localInput(date) === start &&
     /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes
   // A device time-zone change can move the same local input to a different instant.
   const startMs = date.getTime()
@@ -119,7 +120,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider }: 
       <div className="peak-kv" role="status"><span>{p.overlap}</span><strong>{result.overlapMinutes ?? t.unknown}</strong></div>
       <div className="peak-kv"><span>{p.candidate}</span><strong data-fit={result.candidate !== null}>{result.candidate !== null ? time(result.candidate)
         : p.noFit.replace('{days}', String(horizonDays))}</strong></div>
-      {candidate != null && candidate > result.start &&
+      {candidate != null && candidate > result.start && new Date(candidate).getFullYear() <= maxInputYear &&
         <button type="button" className="peak-use" onClick={() => move(candidate)}>{t.ui.use}</button>}
     </div>}
   </section>

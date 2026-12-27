@@ -2424,6 +2424,7 @@ function planWork(route, start, minutes) {
 
 // src/client/Planner.tsx
 var import_jsx_runtime2 = require("react/jsx-runtime");
+var maxInputYear = 9999;
 function localInput(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 }
@@ -2451,7 +2452,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
     };
   }, []);
   const date = exactStart !== void 0 && localInput(new Date(exactStart)) === start ? new Date(exactStart) : new Date(start);
-  const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start && /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes;
+  const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= maxInputYear && localInput(date) === start && /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes;
   const startMs = date.getTime();
   const result = (0, import_react4.useMemo)(
     () => requested && valid ? planWork(provider.route, startMs, Number(duration)) : void 0,
@@ -2562,7 +2563,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.candidate }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { "data-fit": result.candidate !== null, children: result.candidate !== null ? time(result.candidate) : p.noFit.replace("{days}", String(horizonDays)) })
       ] }),
-      candidate != null && candidate > result.start && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "peak-use", onClick: () => move(candidate), children: t.ui.use })
+      candidate != null && candidate > result.start && new Date(candidate).getFullYear() <= maxInputYear && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "peak-use", onClick: () => move(candidate), children: t.ui.use })
     ] })
   ] });
 });
