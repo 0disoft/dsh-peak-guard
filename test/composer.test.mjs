@@ -1536,6 +1536,48 @@ test('POST timeout and failed reconciliation leave no replay on reconnect', asyn
   } finally { f.dispose() }
 })
 
+test('revocation after the last subscriber leaves refreshes the other window and releases the channel', async () => {
+  const channels = new Set()
+  class Channel {
+    constructor(name) { this.name = name; channels.add(this) }
+    postMessage(data) {
+      for (const other of channels) {
+        if (other !== this && other.name === this.name) other.onmessage({ data })
+      }
+    }
+    close() { channels.delete(this) }
+  }
+  const open = () => fixture('en', 0, '{"display":"warn","lockWhenDenied":true}',
+    false, false, [], undefined, 'en', [], false, Intl, Channel)
+  const a = await open()
+  const b = await open()
+  const exceptions = { version: 1, serial: 1, grants: [approval], once: [] }
+  try {
+    for (const f of [a, b]) {
+      await f.policy('enforce')
+      await f.response({ exceptions })
+      assert.match(f.hint('a'), /allowed in this session/)
+    }
+    const done = Promise.withResolvers()
+    a.interceptPost(() => done.promise)
+    const before = b.calls()
+    act(() => { a.buttons().find(n => n.children[0] === 'Revoke').props.onClick() })
+    a.dispose()
+    assert.equal(channels.size, 1)
+    exceptions.grants = []
+    exceptions.serial++
+    await act(async () => { done.resolve({ status: 204 }) })
+    assert.equal(writes(a), 1)
+    assert.equal(a.timers.size, 0)
+    assert.equal(b.calls(), before + 1)
+    assert.ok(b.blocks.storeFor('a').getSnapshot())
+    assert.equal(b.hint('a'), undefined)
+    assert.equal(writes(b), 0)
+    assert.equal(channels.size, 1)
+  } finally { b.dispose() }
+  assert.equal(channels.size, 0)
+})
+
 test('channel failures do not interrupt local approval, refresh or disposal', async t => {
   for (const failure of ['open', 'post', 'close']) {
     await t.test(failure, async () => {

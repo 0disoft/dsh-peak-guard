@@ -36,6 +36,7 @@ export function createClock(host: Host) {
   let fullOnly = false
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   let expires = 0
+  const channelName = 'peak-guard-v1'
   let channel: BroadcastChannel | undefined
   // Cross-window notifications are optional. Host reads remain authoritative.
   function closeChannel() {
@@ -45,7 +46,12 @@ export function createClock(host: Host) {
   }
   const changes = createChanges(() => previous?.issuedAt, () => {
     refresh(undefined, true)
-    try { channel?.postMessage('refresh') } catch { closeChannel() }
+    // The last subscriber may have left while the POST was in flight.
+    try {
+      if (!listeners.size && typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(channelName)
+      channel?.postMessage('refresh')
+    } catch { closeChannel() }
+    finally { if (!listeners.size) closeChannel() }
   })
   const listeners = new Set<() => void>()
   function publish(next: Reading | null) {
@@ -177,7 +183,7 @@ export function createClock(host: Host) {
       document.addEventListener('visibilitychange', refresh)
       try {
         if (typeof BroadcastChannel !== 'undefined') {
-          channel = new BroadcastChannel('peak-guard-v1')
+          channel = new BroadcastChannel(channelName)
           channel.onmessage = () => refresh(undefined, true)
         }
       } catch { closeChannel() }

@@ -460,6 +460,7 @@ function createClock(host) {
   let fullOnly = false;
   let zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   let expires = 0;
+  const channelName = "peak-guard-v1";
   let channel;
   function closeChannel() {
     const current2 = channel;
@@ -472,9 +473,12 @@ function createClock(host) {
   const changes = createChanges(() => previous?.issuedAt, () => {
     refresh(void 0, true);
     try {
+      if (!listeners2.size && typeof BroadcastChannel !== "undefined") channel = new BroadcastChannel(channelName);
       channel?.postMessage("refresh");
     } catch {
       closeChannel();
+    } finally {
+      if (!listeners2.size) closeChannel();
     }
   });
   const listeners2 = /* @__PURE__ */ new Set();
@@ -588,7 +592,7 @@ function createClock(host) {
       document.addEventListener("visibilitychange", refresh);
       try {
         if (typeof BroadcastChannel !== "undefined") {
-          channel = new BroadcastChannel("peak-guard-v1");
+          channel = new BroadcastChannel(channelName);
           channel.onmessage = () => refresh(void 0, true);
         }
       } catch {
