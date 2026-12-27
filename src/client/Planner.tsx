@@ -9,7 +9,7 @@ function localInput(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
-export const Planner = memo(function Planner({ t, lang, provider, onProvider, hostZone }: {
+export const Planner = memo(function Planner({ t, lang, provider, onProvider }: {
   t: Labels; lang: string; hostZone?: string; provider: PlannerRoute; onProvider: (provider: PlannerRoute) => void
 }) {
   const p = t.planner
@@ -21,7 +21,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
   const [previewRoute, setPreviewRoute] = useState<string>()
   const requested = previewRoute === provider.id
   // Offline, the host clock can stay null across focus changes.
-  const [refresh, refreshLocalTime] = useReducer((tick: number) => tick + 1, 0)
+  const [, refreshLocalTime] = useReducer((tick: number) => tick + 1, 0)
   useEffect(() => {
     window.addEventListener('focus', refreshLocalTime)
     window.addEventListener('pageshow', refreshLocalTime)
@@ -51,7 +51,8 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
     setStart({ start: localInput(new Date(ms)), exactStart: ms })
     setPreviewRoute(provider.id)
   }
-  const zone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [refresh, hostZone])
+  // Local input parsing already uses the device zone, even before a focus or host update.
+  const zone = result ? Intl.DateTimeFormat().resolvedOptions().timeZone : undefined
   const time = useMemo(() => localFormatter(lang, zone).format, [lang, zone])
   const candidate = result?.candidate
   const state = (s: Schedule['state']) => s === 'peak' ? p.peak : s === 'offPeak' ? p.offPeak : t.unknown

@@ -2401,7 +2401,7 @@ var import_jsx_runtime2 = require("react/jsx-runtime");
 function localInput(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 }
-var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onProvider, hostZone }) {
+var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onProvider }) {
   const p = t.planner;
   const [{ start, exactStart }, setStart] = (0, import_react4.useState)(() => {
     const exactStart2 = Math.floor(Date.now() / 6e4) * 6e4;
@@ -2410,7 +2410,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
   const [duration, setDuration] = (0, import_react4.useState)("90");
   const [previewRoute, setPreviewRoute] = (0, import_react4.useState)();
   const requested = previewRoute === provider.id;
-  const [refresh, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
+  const [, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
   (0, import_react4.useEffect)(() => {
     window.addEventListener("focus", refreshLocalTime);
     window.addEventListener("pageshow", refreshLocalTime);
@@ -2436,7 +2436,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
     setStart({ start: localInput(new Date(ms)), exactStart: ms });
     setPreviewRoute(provider.id);
   }
-  const zone = (0, import_react4.useMemo)(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [refresh, hostZone]);
+  const zone = result ? Intl.DateTimeFormat().resolvedOptions().timeZone : void 0;
   const time = (0, import_react4.useMemo)(() => localFormatter(lang, zone).format, [lang, zone]);
   const candidate = result?.candidate;
   const state = (s) => s === "peak" ? p.peak : s === "offPeak" ? p.offPeak : t.unknown;
