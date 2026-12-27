@@ -213,6 +213,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       return {
         fields,
         activePage: () => view.root.findByType('nav').findByProps({ 'aria-current': 'page' }).children[0],
+        planTracks: () => view.root.findByProps({ className: 'peak-plan-result' }).findAllByProps({ className: 'peak-track' }),
         slider: () => view.root.findByProps({ type: 'range' }).props,
         tracks: () => view.root.findAllByProps({ className: 'peak-track' }).map(track => ({
           spans: track.findAllByType('span').map(n => n.props.style),
@@ -1752,6 +1753,32 @@ test('comparison rows carry the provider into a local plan and preserve edits ac
     assert.equal(panel.slider().value, +start)
     assert.equal(panel.result()[3], '90')
     assert.equal(f.traffic.length, before)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('incomplete calendar coverage never looks like an all-off-peak day in a work preview', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'UTC'
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await clickChange(panel, 'Planner')
+    panel.planField('start', '2027-12-31T02:10')
+    await clickChange(panel, '90 min')
+    assert.equal(panel.result()[3], '90')
+    assert.equal(panel.planTracks().length, 0)
+    panel.planField('provider', 'commandcode')
+    await clickChange(panel, 'Check schedule')
+    assert.equal(panel.planTracks()[0].findAllByType('span').length, 2)
+    panel.planField('provider', 'deepseek')
+    panel.planField('start', '2027-12-26T02:10')
+    await clickChange(panel, 'Check schedule')
+    assert.equal(panel.result()[3], '0')
+    assert.equal(panel.planTracks()[0].findAllByType('span').length, 0)
   } finally { panel.close(); f.dispose() }
 })
 

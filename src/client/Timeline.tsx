@@ -17,7 +17,7 @@ export function dailyPeaks(route: DisplayRoute, start: number, end: number) {
   const peaks = []
   for (let time = start; time < end;) {
     const slot = evaluateFor(route, time)
-    if (!slot.nextChange || slot.nextChange <= time) return []
+    if (slot.nextChange === null || slot.nextChange <= time) return null
     const until = Math.min(slot.nextChange, end)
     if (slot.state === 'peak') peaks.push({ time, until })
     time = until
@@ -25,7 +25,7 @@ export function dailyPeaks(route: DisplayRoute, start: number, end: number) {
   return peaks
 }
 
-export type Day = { start: number; end: number; peaks: ReturnType<typeof dailyPeaks> }
+export type Day = { start: number; end: number; peaks: NonNullable<ReturnType<typeof dailyPeaks>> }
 
 export function Track({ day, now, finish }: { day: Day; now?: number; finish?: number }) {
   const { start, end, peaks } = day

@@ -41,9 +41,10 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
   [requested, valid, provider.route, startMs, duration])
   const midnight = new Date(startMs).setHours(0, 0, 0, 0)
   const tomorrow = new Date(midnight).setHours(24)
-  const day = useMemo(() => ({
-    start: midnight, end: tomorrow, peaks: dailyPeaks(provider.route, midnight, tomorrow),
-  }), [provider.route, midnight, tomorrow])
+  const day = useMemo(() => {
+    const peaks = dailyPeaks(provider.route, midnight, tomorrow)
+    return peaks && { start: midnight, end: tomorrow, peaks }
+  }, [provider.route, midnight, tomorrow])
   function move(ms: number) {
     setExactStart(ms)
     setStart(localInput(new Date(ms)))
@@ -95,7 +96,7 @@ export const Planner = memo(function Planner({ t, lang, provider, onProvider, ho
       <small>{p[result.timing]}</small>
       {result.overlapMinutes !== null && <div className="peak-scrub">
         <span className="peak-kv"><span>{t.ui.adjust}</span><b>{time(result.start)}</b></span>
-        <Track day={day} now={result.start} finish={result.end} />
+        {day && <Track day={day} now={result.start} finish={result.end} />}
         <input type="range" min={midnight} max={tomorrow - 60000} step={60000}
           value={result.start} aria-label={t.ui.adjust} aria-valuetext={time(result.start)}
           onChange={e => move(e.currentTarget.valueAsNumber)} />

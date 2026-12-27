@@ -61,8 +61,8 @@ export const Rates = memo(function Rates({ reading, t, lang, onPlan }: {
   const start = new Date(now).setHours(0, 0, 0, 0)
   const end = new Date(start).setHours(24)
   const [china, weekday] = useMemo(() => [
-    { start, end, peaks: dailyPeaks('deepseek-official', start, end) },
-    { start, end, peaks: dailyPeaks('commandcode', start, end) },
+    { start, end, peaks: dailyPeaks('deepseek-official', start, end) ?? [] },
+    { start, end, peaks: dailyPeaks('commandcode', start, end) ?? [] },
   ], [start, end])
   // After a weekday holiday both routes can share tomorrow's boundary but
   // still have different peak periods in today's local day.

@@ -2324,7 +2324,7 @@ function dailyPeaks(route, start, end) {
   const peaks = [];
   for (let time = start; time < end; ) {
     const slot = evaluateFor(route, time);
-    if (!slot.nextChange || slot.nextChange <= time) return [];
+    if (slot.nextChange === null || slot.nextChange <= time) return null;
     const until = Math.min(slot.nextChange, end);
     if (slot.state === "peak") peaks.push({ time, until });
     time = until;
@@ -2417,11 +2417,10 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
   );
   const midnight = new Date(startMs).setHours(0, 0, 0, 0);
   const tomorrow = new Date(midnight).setHours(24);
-  const day3 = (0, import_react4.useMemo)(() => ({
-    start: midnight,
-    end: tomorrow,
-    peaks: dailyPeaks(provider.route, midnight, tomorrow)
-  }), [provider.route, midnight, tomorrow]);
+  const day3 = (0, import_react4.useMemo)(() => {
+    const peaks = dailyPeaks(provider.route, midnight, tomorrow);
+    return peaks && { start: midnight, end: tomorrow, peaks };
+  }, [provider.route, midnight, tomorrow]);
   function move(ms) {
     setExactStart(ms);
     setStart(localInput(new Date(ms)));
@@ -2488,7 +2487,7 @@ var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onP
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.ui.adjust }),
           /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: time(result.start) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Track, { day: day3, now: result.start, finish: result.end }),
+        day3 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Track, { day: day3, now: result.start, finish: result.end }),
         /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
           "input",
           {
@@ -2578,8 +2577,8 @@ var Rates = (0, import_react5.memo)(function Rates2({ reading, t, lang, onPlan }
   const start = new Date(now).setHours(0, 0, 0, 0);
   const end = new Date(start).setHours(24);
   const [china, weekday] = (0, import_react5.useMemo)(() => [
-    { start, end, peaks: dailyPeaks("deepseek-official", start, end) },
-    { start, end, peaks: dailyPeaks("commandcode", start, end) }
+    { start, end, peaks: dailyPeaks("deepseek-official", start, end) ?? [] },
+    { start, end, peaks: dailyPeaks("commandcode", start, end) ?? [] }
   ], [start, end]);
   const same = cc.state === official2.state && cc.nextChange === official2.nextChange && china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) => time === weekday.peaks[i].time && until === weekday.peaks[i].until);
   const year = new Date(now + 8 * 36e5).getUTCFullYear();
