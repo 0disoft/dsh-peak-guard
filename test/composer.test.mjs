@@ -1860,6 +1860,30 @@ test('an unavailable ledger overrides a stale positive balance without losing th
   } finally { panel.close(); f.dispose() }
 })
 
+test('offline rates clear weekend labels at Beijing midnight before the next peak', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'Asia/Seoul'
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await f.focus('2026-12-20T15:59:00Z')
+    await f.online(false)
+    const calls = f.calls()
+    assert.match(panel.content(), /"Weekend"/)
+    assert.deepEqual([...f.timers.values()], [60000])
+    await f.fire('2026-12-20T16:00:00Z')
+    assert.doesNotMatch(panel.content(), /"Weekend"/)
+    assert.ok(panel.times().includes('2026-12-21T01:00:00.000Z'))
+    assert.deepEqual([...f.timers.values()], [9 * 3600000])
+    assert.equal(f.calls(), calls)
+  } finally { panel.close(); f.dispose() }
+  assert.equal(f.timers.size, 0)
+})
+
 test('offline daily rates use the new device time zone on focus', async t => {
   const original = process.env.TZ
   t.after(() => {

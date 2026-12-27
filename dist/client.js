@@ -2562,7 +2562,15 @@ var Rates = (0, import_react5.memo)(function Rates2({ reading, t, lang, onPlan }
   const official2 = reading?.data ?? evaluatePeak(now);
   const cc = reading?.data.commandcode ?? weekdayPeak(now);
   const [refresh, tick] = (0, import_react5.useReducer)((n) => n + 1, 0);
-  const boundary = Math.min(official2.nextChange ?? Infinity, cc.nextChange ?? Infinity, new Date(now).setHours(24, 0, 0, 0));
+  const offset2 = 8 * 36e5;
+  const beijing = new Date(now + offset2);
+  const year = beijing.getUTCFullYear();
+  const boundary = Math.min(
+    official2.nextChange ?? Infinity,
+    cc.nextChange ?? Infinity,
+    new Date(now).setHours(24, 0, 0, 0),
+    beijing.setUTCHours(24, 0, 0, 0) - offset2
+  );
   (0, import_react5.useEffect)(() => {
     if (reading) return;
     let timer;
@@ -2590,7 +2598,6 @@ var Rates = (0, import_react5.memo)(function Rates2({ reading, t, lang, onPlan }
     { start, end, peaks: dailyPeaks("commandcode", start, end) ?? [] }
   ], [start, end]);
   const same = cc.state === official2.state && cc.nextChange === official2.nextChange && china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) => time === weekday.peaks[i].time && until === weekday.peaks[i].until);
-  const year = new Date(now + 8 * 36e5).getUTCFullYear();
   const zone = reading?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [full, format] = (0, import_react5.useMemo)(() => [
     localFormatter(lang, zone),

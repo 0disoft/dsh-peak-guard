@@ -37,7 +37,12 @@ export const Rates = memo(function Rates({ reading, t, lang, onPlan }: {
   const official = reading?.data ?? evaluatePeak(now)
   const cc = reading?.data.commandcode ?? weekdayPeak(now)
   const [refresh, tick] = useReducer((n: number) => n + 1, 0)
-  const boundary = Math.min(official.nextChange ?? Infinity, cc.nextChange ?? Infinity, new Date(now).setHours(24, 0, 0, 0))
+  // Weekend and holiday labels can change before the next price transition.
+  const offset = 8 * 3600000
+  const beijing = new Date(now + offset)
+  const year = beijing.getUTCFullYear()
+  const boundary = Math.min(official.nextChange ?? Infinity, cc.nextChange ?? Infinity,
+    new Date(now).setHours(24, 0, 0, 0), beijing.setUTCHours(24, 0, 0, 0) - offset)
   useEffect(() => {
     if (reading) return
     let timer: number | undefined
@@ -69,7 +74,6 @@ export const Rates = memo(function Rates({ reading, t, lang, onPlan }: {
   const same = cc.state === official.state && cc.nextChange === official.nextChange &&
     china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) =>
       time === weekday.peaks[i].time && until === weekday.peaks[i].until)
-  const year = new Date(now + 8 * 3600000).getUTCFullYear()
   const zone = reading?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
   const [full, format] = useMemo(() => [
     localFormatter(lang, zone),
