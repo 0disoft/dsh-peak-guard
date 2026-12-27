@@ -1521,6 +1521,41 @@ test('composer and settings serialize revocation of the same approval in either 
   }
 })
 
+test('a quota conflict blocks stale retries until refresh and preserves the draft and notice', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    const quota = { serial: 1, limit: 2, next: 2, remaining: 2 }
+    await f.response({ quota })
+    panel.limit('5')
+    quota.serial++
+    quota.remaining--
+    const attempts = []
+    f.interceptPost(input => {
+      attempts.push([input.quotaSerial, input.nextLimit])
+      if (input.quotaSerial !== quota.serial) return { status: 409, headers: { get: () => 'conflict' } }
+      quota.serial++
+      quota.next = input.nextLimit
+      return { status: 204 }
+    })
+    const save = () => panel.buttons().find(b => b.children[0] === 'Save shared limit')
+    const queued = save().props.onClick
+    const resume = f.hold()
+    await clickChange(panel, 'Save shared limit')
+    assert.match(panel.content(), /Review the latest state/)
+    assert.equal(save().props.disabled, true)
+    await act(async () => queued())
+    assert.deepEqual(attempts, [[1, 5]])
+    await act(async () => resume()())
+    assert.match(panel.content(), /Review the latest state/)
+    assert.equal(writes(f), 1)
+    await clickChange(panel, 'Save shared limit')
+    assert.deepEqual(attempts, [[1, 5], [2, 5]])
+    assert.doesNotMatch(panel.content(), /Review the latest state/)
+    assert.equal(quota.next, 5)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('a confirmed limit cannot be resubmitted while the new quota serial is in flight', async () => {
   const f = await fixture('en')
   const panel = f.panel()

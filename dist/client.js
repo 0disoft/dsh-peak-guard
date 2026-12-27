@@ -299,7 +299,9 @@ function createChanges(hostTime, refresh) {
       if (response.status === 204) {
         confirmed = input;
         update(key2, { busy: true, awaitingRead: true });
-      } else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
+      } else if (response.status === 409) {
+        update(key2, { busy: true, awaitingRead: true, notice: rejection(response) });
+      } else if ([400, 403, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
       else throw Error("Unexpected response");
     } catch {
       update(key2, { busy: true, notice: "changeChecking", pending: pending2 });
@@ -329,7 +331,7 @@ function createChanges(hostTime, refresh) {
     needsFull: () => [...states.values()].some((s) => s.pending),
     settle(data, partial = false) {
       for (const [key2, state] of states) {
-        if (state.awaitingRead) update(key2);
+        if (state.awaitingRead) update(key2, state.notice ? { busy: false, notice: state.notice } : void 0);
         else if (state.pending && !partial) update(key2, { busy: false, notice: data ? reconcile(state.pending, data) : "changeUnknown" });
       }
     }

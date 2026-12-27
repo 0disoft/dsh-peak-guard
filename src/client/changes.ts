@@ -76,7 +76,9 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
         confirmed = input
         // The rendered controls still carry the pre-write serial until the next read.
         update(key, { busy: true, awaitingRead: true })
-      } else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
+      } else if (response.status === 409) {
+        update(key, { busy: true, awaitingRead: true, notice: rejection(response) })
+      } else if ([400, 403, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
       else throw Error('Unexpected response')
     } catch {
       update(key, { busy: true, notice: 'changeChecking', pending })
@@ -104,7 +106,7 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
     needsFull: () => [...states.values()].some(s => s.pending),
     settle(data?: Snapshot, partial = false) {
       for (const [key, state] of states) {
-        if (state.awaitingRead) update(key)
+        if (state.awaitingRead) update(key, state.notice ? { busy: false, notice: state.notice } : undefined)
         else if (state.pending && !partial) update(key, { busy: false, notice: data ? reconcile(state.pending, data) : 'changeUnknown' })
       }
     },
