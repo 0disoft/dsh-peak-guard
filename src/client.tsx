@@ -47,7 +47,7 @@ function Panel({ context, clock }: { context: Host; clock: Clock }) {
   if (reading && draft && (draft.generation !== reading.data.generation || draft.next !== quota?.next)) {
     setDraft(undefined)
   }
-  const hasAccess = !!(quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice)
+  const hasAccess = !!(quota || (reading?.data.exceptions && peakEnd != null))
   const current = page === 'access' && !hasAccess ? 'rates' : page
   return <section lang={lang} className="peak-settings">
     {styles}

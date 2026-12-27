@@ -1544,6 +1544,36 @@ test('limit drafts survive a hidden tab but never carry over to a changed limit 
   } finally { panel.close(); f.dispose() }
 })
 
+test('permission loss closes an empty access page without losing the rejection notice', async () => {
+  for (const action of ['Revoke', 'Save shared limit']) {
+    const f = await fixture('en')
+    const panel = f.panel()
+    try {
+      await f.policy('enforce')
+      const quota = { serial: 1, limit: 2, remaining: 2, next: 2 }
+      const exceptions = { version: 1, serial: 1, grants: [approval], once: [] }
+      await f.response({ quota, exceptions })
+      await clickChange(panel, 'Approvals & limit')
+      assert.equal(panel.activePage(), 'Approvals & limit')
+      f.interceptPost((input, snapshot) => {
+        delete snapshot.exceptions
+        delete snapshot.quota
+        return { status: 403, headers: { get: () => 'permission' } }
+      })
+      if (action === 'Save shared limit') panel.limit('5')
+      await clickChange(panel, action)
+      assert.equal(panel.activePage(), 'Rates')
+      assert.equal(panel.buttons().some(b => b.children[0] === 'Approvals & limit'), false)
+      assert.match(panel.content(), /Check profile owner and write permissions/)
+      await clickChange(panel, 'Close')
+      assert.doesNotMatch(panel.content(), /Check profile owner and write permissions/)
+      await f.response({ quota })
+      assert.equal(panel.limitValue(), '2')
+      assert.equal(writes(f), 1)
+    } finally { panel.close(); f.dispose() }
+  }
+})
+
 test('a quota conflict blocks stale retries until refresh and preserves the draft and notice', async () => {
   const f = await fixture('en')
   const panel = f.panel()

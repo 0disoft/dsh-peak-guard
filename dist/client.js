@@ -3686,7 +3686,7 @@ function Panel({ context, clock }) {
   if (reading && draft && (draft.generation !== reading.data.generation || draft.next !== quota?.next)) {
     setDraft(void 0);
   }
-  const hasAccess = !!(quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice);
+  const hasAccess = !!(quota || reading?.data.exceptions && peakEnd != null);
   const current2 = page === "access" && !hasAccess ? "rates" : page;
   return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { lang, className: "peak-settings", children: [
     styles2,
