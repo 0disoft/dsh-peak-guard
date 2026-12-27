@@ -62,11 +62,12 @@ export function validateDecision(
 function validateOptionalFields(data: Snapshot, previous: Snapshot | undefined, partial: boolean) {
   const quota = data.quota
   // A paused ledger cannot authorize a call, even if a stale balance is present.
-  if (quota?.unavailable && quota.remaining !== 0) {
+  if (quota?.unavailable === true && quota.remaining !== 0) {
     if (partial) throw Error('Inconsistent paused balance')
     quota.remaining = 0
   }
   if (quota !== undefined && (quota === null ||
+    (quota.unavailable !== undefined && typeof quota.unavailable !== 'boolean') ||
     ![quota.serial, quota.limit, quota.next].every(n => Number.isSafeInteger(n) && n >= 0) ||
     (quota.remaining === null ? quota.limit !== 0 || quota.unavailable :
       !Number.isSafeInteger(quota.remaining) || quota.remaining < 0 || quota.remaining > quota.limit))) {

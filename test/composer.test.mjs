@@ -1781,6 +1781,29 @@ test('invalid grants keep the base denial and never reach the approval list', as
   } finally { panel.close(); f.dispose() }
 })
 
+test('malformed optional availability flags cannot authorize grants on delta or full reads', async () => {
+  for (const unavailable of [0, null, '', 'false']) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+    try {
+      await f.policy('enforce')
+      const quota = { serial: 1, next: 2, limit: 2, remaining: 1, unavailable: false }
+      await f.response({ ...active, quota })
+      assert.match(f.hint('a'), /Next model call only/)
+      const bad = { ...quota, serial: 2, unavailable }
+      const before = f.calls()
+      await f.patch({ ...removal, drop: [], count: 1, serial: 1, quota: bad },
+        { ...active, sequence: 2, quota: bad })
+      assert.deepEqual(f.cursors.slice(before), ['test:1', undefined])
+      assert.ok(f.blocks.storeFor('a').getSnapshot())
+      assert.equal(f.buttons().length, 0)
+      await f.response({ ...active, sequence: 3, quota: { ...quota, serial: 3 } })
+      assert.equal(f.blocks.storeFor('a').getSnapshot(), undefined)
+      assert.match(f.hint('a'), /Next model call only/)
+      assert.equal(writes(f), 0)
+    } finally { f.dispose() }
+  }
+})
+
 test('an unavailable ledger overrides a stale positive balance without losing the pause reason', async () => {
   const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
   const panel = f.panel()
