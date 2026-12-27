@@ -1,4 +1,19 @@
 {
+  "ui": {
+    "estimate": "Expiration estimée · {time}",
+    "rates": "Tarifs",
+    "reminders": "Alertes",
+    "access": "Accès et plafond",
+    "plan": "Planifier",
+    "price": "Tarif actuel",
+    "next": "Prochain changement",
+    "use": "Choisir ce début",
+    "adjust": "Ajuster le début",
+    "session": "Session",
+    "on": "Protection activée",
+    "off": "Protection désactivée",
+    "withProvider": "Planifier avec ce fournisseur"
+  },
   "planner": {
     "title": "Planifier une tâche",
     "provider": "Fournisseur",

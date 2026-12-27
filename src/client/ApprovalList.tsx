@@ -46,19 +46,19 @@ export const ApprovalList = memo(function ApprovalList({ change, data, extra, pe
       <ul className="peak-approval-list">
         {rows.map(({ grant, kind }) => <li key={grant.sessionId}>
           <div className="peak-approval-info">
+            <code className="peak-session-id"><span>{t.ui.session} · </span>{grant.sessionId}</code>
             <div className="peak-approval-top">
               <span>{kind}</span>
               <time className="peak-num" dateTime={new Date(grant.until).toISOString()}>{t.expiresAt.replace('{time}', time.format(grant.until))}</time>
             </div>
             <small className="peak-meta">{grant.provider} · {grant.model}</small>
-            <code className="peak-session-id">{grant.sessionId}</code>
           </div>
           <button type="button" disabled={busy} aria-label={t.revoke + ' · ' + grant.sessionId}
             onClick={() => revoke(grant)}>{t.revoke}</button>
         </li>)}
       </ul>
       {data.revokeAll === true && rows.length > 1 && (confirm === key
-        ? <div className="peak-confirm-row">
+        ? <div className="peak-confirm-row" role="group" aria-label={t.revokeAll}>
             <span role="status">{t.confirmAll.replace('{n}', String(rows.length))}</span>
             <button type="button" onClick={() => setConfirm(undefined)}>{t.cancel}</button>
             <button type="button" className="peak-btn-danger" disabled={busy} onClick={() => revoke()}>{t.revokeAll}</button>

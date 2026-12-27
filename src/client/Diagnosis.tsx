@@ -63,15 +63,15 @@ export function Diagnosis(props: Props) {
     {open && <dialog className="peak-session-report" ref={dialog} aria-label={d.title} onClose={() => setOpen(false)}>
       <div className="peak-dialog-head">
         <strong>{d.title}</strong>
-        {current && <div className="peak-dialog-target">{current.provider} · {current.model}</div>}
       </div>
       <div aria-live="polite">
-        <p>{explain(props)}</p>
+        <p className="peak-decision">{explain(props)}</p>
+        {current && <div className="peak-dialog-target">{current.provider} · {current.model}</div>}
+        <p className="peak-diagnosis-mode">{t.mode} · {local}</p>
         {props.route && props.route !== 'reference' && metered[props.route].timing === 'completion' &&
           <p><strong>Alibaba Cloud</strong> · {t.alibabaSchedule}</p>}
         {props.route && props.route !== 'reference' && metered[props.route].timing === 'unspecified' &&
           props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== 'bypass' && <p>{t.planner.unspecified}</p>}
-        <p>{t.mode} · {local}</p>
         {ref && <p>{ref.name} · {prefs.enabled && prefs[ref.id] ? d.referenceOn : t.off}</p>}
         {locked && <p>{t.lockBadge}</p>}
         {external && <p>{d.external}</p>}

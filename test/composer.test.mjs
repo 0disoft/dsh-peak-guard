@@ -212,6 +212,8 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       const fields = () => view.root.findAllByType('select')
       return {
         fields,
+        activePage: () => view.root.findByType('nav').findByProps({ 'aria-current': 'page' }).children[0],
+        slider: () => view.root.findByProps({ type: 'range' }).props,
         tracks: () => view.root.findAllByProps({ className: 'peak-track' }).map(track => ({
           spans: track.findAllByType('span').map(n => n.props.style),
           marker: track.findAllByType('i')[0]?.props.style.left,
@@ -1725,6 +1727,82 @@ test('offline daily rates use the new device time zone on focus', async t => {
     assert.ok(f.timers.size > 0)
     assert.ok([...f.timers.values()].includes(59000))
     assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('comparison rows carry the provider into a local plan and preserve edits across pages', async () => {
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    const before = f.traffic.length
+    assert.equal(panel.activePage(), 'Rates')
+    await clickChange(panel, 'Alibaba Cloud')
+    assert.equal(panel.activePage(), 'Planner')
+    assert.equal(panel.fields().find(n => n.props.name === 'peak-provider').props.value, 'alibaba')
+    const start = new Date('2026-12-21T02:10:00Z')
+    panel.planField('start', new Date(+start - start.getTimezoneOffset() * 60000).toISOString().slice(0, 16))
+    await clickChange(panel, '90 min')
+    assert.equal(panel.result()[3], '90')
+    await clickChange(panel, 'Use this start')
+    assert.equal(panel.result()[3], '0')
+    assert.equal(panel.slider().value, Date.parse('2026-12-21T04:00:00Z'))
+    act(() => panel.slider().onChange({ currentTarget: { valueAsNumber: +start } }))
+    await clickChange(panel, 'Reminders')
+    await clickChange(panel, 'Planner')
+    assert.equal(panel.slider().value, +start)
+    assert.equal(panel.result()[3], '90')
+    assert.equal(f.traffic.length, before)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('planner slider spans the local DST day and retains the second occurrence of a repeated time', async t => {
+  const original = process.env.TZ
+  t.after(() => {
+    if (original === undefined) delete process.env.TZ
+    else process.env.TZ = original
+  })
+  process.env.TZ = 'America/New_York'
+  const f = await fixture('en')
+  const panel = f.panel()
+  try {
+    await clickChange(panel, 'Planner')
+    for (const [start, length] of [['2026-03-08T01:30', 23], ['2026-11-01T01:30', 25]]) {
+      panel.planField('start', start)
+      await clickChange(panel, 'Check schedule')
+      const { min, max, step } = panel.slider()
+      assert.equal(max - min + step, length * 3600000)
+    }
+    const second = Date.parse('2026-11-01T06:30:00Z')
+    act(() => panel.slider().onChange({ currentTarget: { valueAsNumber: second } }))
+    assert.equal(panel.slider().value, second)
+    assert.equal(writes(f), 0)
+  } finally { panel.close(); f.dispose() }
+})
+
+test('quota-only updates do not reformat the entire provider comparison', async () => {
+  let count = 0
+  const DateTimeFormat = new Proxy(Intl.DateTimeFormat, {
+    construct(target, args) {
+      const formatter = new target(...args)
+      if (args[1]?.weekday) {
+        const format = formatter.format
+        Object.defineProperty(formatter, 'format', { value(ms) { count++; return format(ms) } })
+      }
+      return formatter
+    },
+  })
+  const f = await fixture('en', 0, null, false, false, [], undefined, 'en', [], false, { DateTimeFormat })
+  const panel = f.panel()
+  try {
+    const initial = count
+    assert.ok(initial > 0)
+    for (let serial = 1; serial <= 20; serial++) {
+      await f.response({ quota: { serial, next: 21, limit: 21, remaining: 21 - serial } })
+    }
+    assert.equal(count, initial)
+    assert.match(panel.content(), /1 of 21 shared calls left/)
+    await f.focus('2026-12-21T04:00:00Z')
+    assert.ok(count > initial)
   } finally { panel.close(); f.dispose() }
 })
 

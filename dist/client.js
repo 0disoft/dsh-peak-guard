@@ -77,6 +77,20 @@ var references = [
   { ...reference, id: "deepinfra", source: "https://deepinfra.com/deepseek-ai/DeepSeek-V4.1-Flash-1214", name: "DeepInfra", models: ["deepseek-ai/DeepSeek-V4.1-Flash", "deepseek-ai/DeepSeek-V4.1-Flash-1214"] }
 ];
 
+// src/shared/localTime.ts
+function localFormatter(locale, timeZone) {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+    timeZoneName: "short"
+  });
+}
+
 // data/holidays/2026.json
 var __default = {
   year: 2026,
@@ -165,16 +179,7 @@ function schedule(now, useCalendar) {
   }
 }
 function formatLocal(time, locale, timeZone) {
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-    timeZoneName: "short"
-  }).format(time);
+  return localFormatter(locale, timeZone).format(time);
 }
 
 // src/shared/billing.ts
@@ -621,6 +626,21 @@ var import_react3 = require("react");
 
 // locale/en.json
 var en_default = {
+  ui: {
+    estimate: "Estimated expiry · {time}",
+    rates: "Rates",
+    reminders: "Reminders",
+    access: "Approvals & limit",
+    plan: "Planner",
+    price: "Current rate",
+    next: "Next change",
+    use: "Use this start",
+    adjust: "Adjust start time",
+    session: "Session",
+    on: "Protection on",
+    off: "Protection off",
+    withProvider: "Plan with this provider"
+  },
   planner: {
     title: "Plan a task",
     provider: "Provider",
@@ -753,6 +773,21 @@ var en_default = {
 
 // locale/ko.json
 var ko_default = {
+  ui: {
+    estimate: "예상 만료 · {time}",
+    rates: "요금 비교",
+    reminders: "알림 설정",
+    access: "예외와 한도",
+    plan: "작업 계획",
+    price: "현재 요금",
+    next: "다음 전환",
+    use: "이 시각으로 변경",
+    adjust: "시작 시각 이동",
+    session: "세션",
+    on: "호출 보호 켜짐",
+    off: "호출 보호 꺼짐",
+    withProvider: "이 공급자로 작업 시간 확인"
+  },
   planner: {
     title: "작업 시간 미리보기",
     provider: "공급자",
@@ -885,6 +920,21 @@ var ko_default = {
 
 // locale/zh.json
 var zh_default = {
+  ui: {
+    estimate: "预计到期 · {time}",
+    rates: "费率对比",
+    reminders: "提醒设置",
+    access: "例外与限额",
+    plan: "任务规划",
+    price: "当前费率",
+    next: "下次变化",
+    use: "使用此开始时间",
+    adjust: "调整开始时间",
+    session: "会话",
+    on: "保护已开启",
+    off: "保护已关闭",
+    withProvider: "使用此供应商规划任务"
+  },
   planner: {
     title: "任务时间预览",
     provider: "服务商",
@@ -1017,6 +1067,21 @@ var zh_default = {
 
 // locale/hi.json
 var hi_default = {
+  ui: {
+    estimate: "अनुमानित समाप्ति · {time}",
+    rates: "दरें",
+    reminders: "सूचनाएँ",
+    access: "अनुमति और सीमा",
+    plan: "योजना",
+    price: "मौजूदा दर",
+    next: "अगला बदलाव",
+    use: "इस समय से शुरू करें",
+    adjust: "शुरू होने का समय बदलें",
+    session: "सत्र",
+    on: "सुरक्षा चालू",
+    off: "सुरक्षा बंद",
+    withProvider: "इस प्रदाता के साथ योजना बनाएँ"
+  },
   planner: {
     title: "कार्य की योजना",
     provider: "प्रदाता",
@@ -1149,6 +1214,21 @@ var hi_default = {
 
 // locale/es.json
 var es_default = {
+  ui: {
+    estimate: "Caducidad prevista · {time}",
+    rates: "Tarifas",
+    reminders: "Avisos",
+    access: "Permisos y límite",
+    plan: "Planificar",
+    price: "Tarifa actual",
+    next: "Próximo cambio",
+    use: "Usar este inicio",
+    adjust: "Ajustar inicio",
+    session: "Sesión",
+    on: "Protección activa",
+    off: "Protección inactiva",
+    withProvider: "Planificar con este proveedor"
+  },
   planner: {
     title: "Planificar una tarea",
     provider: "Proveedor",
@@ -1281,6 +1361,21 @@ var es_default = {
 
 // locale/fr.json
 var fr_default = {
+  ui: {
+    estimate: "Expiration estimée · {time}",
+    rates: "Tarifs",
+    reminders: "Alertes",
+    access: "Accès et plafond",
+    plan: "Planifier",
+    price: "Tarif actuel",
+    next: "Prochain changement",
+    use: "Choisir ce début",
+    adjust: "Ajuster le début",
+    session: "Session",
+    on: "Protection activée",
+    off: "Protection désactivée",
+    withProvider: "Planifier avec ce fournisseur"
+  },
   planner: {
     title: "Planifier une tâche",
     provider: "Fournisseur",
@@ -1515,6 +1610,9 @@ function setPreference(change) {
 var preferences = () => current;
 var usePreferences = () => (0, import_react3.useSyncExternalStore)(subscribePreferences, preferences, preferences);
 
+// src/client/notice.css
+var notice_default = ".peak-change-notice {\r\n  display: inline-flex;\r\n  align-items: center;\r\n  gap: 0.5rem;\r\n  max-width: min(46ch, 100%);\r\n  line-height: 1.55;\r\n  overflow-wrap: anywhere;\r\n}\r\n.peak-change-notice button {\r\n  background: transparent;\r\n  border: none;\r\n  color: inherit;\r\n  text-decoration: underline;\r\n  cursor: pointer;\r\n}\r\n";
+
 // src/client/settings.css
 var settings_default = `.peak-settings {\r
   --peak-font: 'Geist Sans', 'Noto Sans KR', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\r
@@ -1565,7 +1663,7 @@ var settings_default = `.peak-settings {\r
 \r
   display: grid;\r
   grid-template-columns: minmax(0, 1fr);\r
-  gap: var(--peak-space-section);\r
+  gap: 1rem;\r
   text-wrap: pretty;\r
   max-width: 46rem;\r
   container-type: inline-size;\r
@@ -1676,7 +1774,6 @@ body[data-ds-dark-theme] .peak-settings :is(select, input[type="datetime-local"]
   width: var(--peak-check-size);\r
   height: var(--peak-check-size);\r
   margin: 0;\r
-  margin-top: 0;\r
   accent-color: var(--peak-accent);\r
 }\r
 \r
@@ -1710,64 +1807,77 @@ body[data-ds-dark-theme] .peak-settings {\r
   --peak-calm: #76d5bf;\r
 }\r
 \r
-.peak-rates, .peak-conditions, .peak-policy-control, .peak-mode {\r
+.peak-settings > :is(div, small)[hidden] { display: none; }\r
+.peak-page, .peak-conditions, .peak-policy-control, .peak-mode {\r
   display: grid;\r
   gap: var(--peak-space-2);\r
   min-width: 0;\r
 }\r
-\r
-.peak-rates { gap: var(--peak-space-5); }\r
-\r
-.peak-rate-main, .peak-transition, .peak-ranges {\r
+.peak-page { gap: var(--peak-space-section); }\r
+.peak-navigation, .peak-overview {\r
   display: flex;\r
   flex-wrap: wrap;\r
-  align-items: baseline;\r
-  gap: 0 var(--peak-space-3);\r
+  align-items: center;\r
+  gap: .35rem 1rem;\r
 }\r
-\r
-.peak-rate-main > strong {\r
-  font-size: 1.125rem;\r
-  letter-spacing: -.02em;\r
-  color: var(--peak-calm);\r
-}\r
-\r
-.peak-rate[data-state="peak"] .peak-rate-main > strong { color: var(--peak-tone-danger); }\r
-.peak-rate[data-state="unknown"] .peak-rate-main > strong { color: inherit; }\r
-\r
-.peak-transition {\r
-  margin-inline-start: auto;\r
-  gap: 0 var(--peak-space-2);\r
-}\r
-\r
-.peak-transition time { font-weight: 600; }\r
-.peak-transition span, .peak-ranges, .peak-providers, .peak-reason {\r
-  font-size: var(--peak-text-small);\r
+.peak-navigation { border-bottom: 1px solid var(--peak-rule); }\r
+.peak-settings .peak-navigation button {\r
+  padding: .55rem 0;\r
+  font-size: var(--peak-text-base);\r
+  border-radius: 0;\r
+  background: transparent;\r
+  border-bottom: 2px solid transparent;\r
   color: var(--peak-fg-secondary);\r
 }\r
-\r
-.peak-providers { display: block; margin-top: .15rem; }\r
-.peak-day { margin-block: 1.1rem .5rem; }\r
-.peak-track {\r
-  position: relative;\r
-  height: .55rem;\r
-  border-radius: .15rem;\r
-  background: color-mix(in srgb, currentColor 13%, transparent);\r
+.peak-settings .peak-navigation [aria-current] {\r
+  color: var(--peak-action);\r
+  border-color: currentColor;\r
+  font-weight: 650;\r
 }\r
-.peak-track span {\r
-  position: absolute;\r
-  height: 100%;\r
-  background: var(--peak-tone-danger);\r
+.peak-overview {\r
+  justify-content: space-between;\r
+  background: var(--peak-surface-control);\r
+  padding: .6rem .85rem;\r
 }\r
-.peak-track i {\r
-  position: absolute;\r
-  inset-block: -.28rem;\r
-  width: 3px;\r
-  transform: translateX(-50%);\r
-  background: currentColor;\r
+.peak-settings .peak-overview button { background: transparent; padding: .25rem 0; }\r
+.peak-rates {\r
+  border-collapse: collapse;\r
+  width: 100%;\r
+  table-layout: fixed;\r
+  text-align: start;\r
+  font-size: var(--peak-text-small);\r
+  line-height: 1.5;\r
 }\r
-.peak-ranges { margin-top: .55rem; }\r
-.peak-ranges span:first-child { margin-inline-end: auto; }\r
-.peak-ranges span:not(:first-child) { color: var(--peak-fg); font-weight: 600; }\r
+.peak-rates :is(th,td) {\r
+  text-align: start;\r
+  padding: .8rem .4rem;\r
+  vertical-align: middle;\r
+  border-bottom: 1px solid var(--peak-rule);\r
+}\r
+.peak-rates thead th { color: var(--peak-fg-secondary); font-weight: 500; padding-block: .35rem; }\r
+.peak-rates thead th:first-child { width: 22%; }\r
+.peak-rates thead th:nth-child(2) { width: 20%; }\r
+.peak-rates thead th:nth-child(3) { width: 27%; }\r
+.peak-rates th:first-child { padding-inline-start: 0; }\r
+.peak-settings .peak-rates button {\r
+  padding: .4rem 0;\r
+  background: transparent;\r
+  text-align: start;\r
+  font-weight: 650;\r
+}\r
+.peak-rates button span { color: var(--peak-action); }\r
+.peak-rates [data-state=peak] strong { color: var(--peak-tone-danger); }\r
+.peak-rates [data-state=offPeak] strong { color: var(--peak-calm); }\r
+.peak-transition time { font-weight: 600; }\r
+.peak-ranges { display: flex; gap: 0 .6rem; flex-wrap: wrap; margin-top: .45rem; }\r
+.peak-track { display: block; position: relative; height: .55rem; background: var(--peak-rule); }\r
+.peak-track span { position: absolute; height: 100%; background: var(--peak-tone-danger); }\r
+.peak-track i { position: absolute; inset-block: -.22rem; width: 2px; transform: translateX(-50%); background: currentColor; }\r
+@container (max-width: 32rem) {\r
+  .peak-rates :is(th,td) { padding: .6rem .2rem; font-size: .78rem; }\r
+  .peak-rates .peak-transition small, .peak-rates button, .peak-rates td small { font-size: inherit; }\r
+  .peak-navigation { gap: .2rem .75rem; }\r
+}\r
 \r
 .peak-settings .peak-conditions small {\r
   display: grid;\r
@@ -1849,7 +1959,7 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   font-weight: 500;\r
 }\r
 \r
-.peak-settings .peak-policy-control input[type=checkbox] {\r
+.peak-settings :is(.peak-policy-control,.peak-reminders) input[type=checkbox] {\r
   appearance: none;\r
   display: grid;\r
   align-items: center;\r
@@ -1861,21 +1971,21 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   border-radius: 1rem;\r
   background: #747981;\r
 }\r
-.peak-policy-control input[type=checkbox]::before {\r
+:is(.peak-policy-control,.peak-reminders) input[type=checkbox]::before {\r
   content: '';\r
   width: .99rem;\r
   height: .99rem;\r
   border-radius: 50%;\r
   background: white;\r
 }\r
-.peak-settings .peak-policy-control input:checked { background: #3269d7; }\r
-.peak-policy-control input:checked::before { justify-self: end; }\r
+.peak-settings :is(.peak-policy-control,.peak-reminders) input:checked { background: #3269d7; }\r
+:is(.peak-policy-control,.peak-reminders) input:checked::before { justify-self: end; }\r
 @media (forced-colors: active) {\r
-  .peak-settings .peak-policy-control input[type=checkbox] { appearance: auto; }\r
-  .peak-policy-control input::before { display: none; }\r
+  .peak-settings :is(.peak-policy-control,.peak-reminders) input[type=checkbox] { appearance: auto; }\r
+  :is(.peak-policy-control,.peak-reminders) input::before { display: none; }\r
 }\r
 \r
-.peak-limit-edit, .peak-reminders {\r
+.peak-limit-edit {\r
   display: flex;\r
   flex-wrap: wrap;\r
   align-items: center;\r
@@ -1884,8 +1994,9 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
 .peak-limit-edit label { flex: 1 1 17rem; }\r
 .peak-settings .peak-limit-edit .peak-actions { margin-top: 0; }\r
 .peak-settings .peak-reminders label {\r
-  flex-direction: row-reverse;\r
-  justify-content: flex-end;\r
+  justify-content: space-between;\r
+  padding: .6rem 0;\r
+  border-bottom: 1px solid var(--peak-rule);\r
   gap: .45rem;\r
   font-weight: 500;\r
   cursor: pointer;\r
@@ -1893,7 +2004,8 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
 .peak-settings .peak-reminders label span { flex: none; max-width: 100%; }\r
 .peak-settings .peak-reminders {\r
   display: grid;\r
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));\r
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));\r
+  gap: 0 1.5rem;\r
   margin-block: .35rem;\r
 }\r
 \r
@@ -1995,6 +2107,7 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   align-items: center;\r
   gap: var(--peak-space-2) var(--peak-space-4);\r
   padding-block: var(--peak-space-3);\r
+  border-top: 1px solid var(--peak-rule);\r
 }\r
 \r
 .peak-settings .peak-approval-list li:last-child {\r
@@ -2027,7 +2140,7 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
 .peak-settings .peak-session-id {\r
   display: block;\r
   font-size: var(--peak-text-code);\r
-  color: var(--peak-fg-muted);\r
+  color: inherit;\r
   white-space: normal;\r
   overflow-wrap: anywhere;\r
   background: none;\r
@@ -2062,26 +2175,6 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   border-color: var(--peak-danger-bg-hover);\r
 }\r
 \r
-.peak-change-notice {\r
-  display: inline-flex;\r
-  align-items: center;\r
-  gap: 0.5rem;\r
-  max-width: min(46ch, 100%);\r
-  line-height: 1.55;\r
-  overflow-wrap: anywhere;\r
-}\r
-.peak-change-notice button {\r
-  background: transparent;\r
-  border: none;\r
-  color: inherit;\r
-  text-decoration: underline;\r
-  cursor: pointer;\r
-}\r
-\r
-.peak-settings .peak-planner {\r
-  border: 0;\r
-  padding-top: 0;\r
-}\r
 .peak-settings .peak-plan-result {\r
   display: grid;\r
   gap: var(--peak-space-2);\r
@@ -2090,11 +2183,10 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   line-height: 1.6;\r
 }\r
 \r
-.peak-settings .peak-plan-result .peak-kv:last-child strong[data-fit="true"] { color: var(--peak-calm); }\r
 .peak-settings .peak-plan-result .peak-kv strong { font-weight: 600; }\r
 .peak-settings .peak-plan-result .peak-kv { align-items: baseline; }\r
 .peak-settings .peak-plan-result small { margin-bottom: .3rem; }\r
-.peak-settings .peak-planner .peak-primary { margin-top: .35rem; }\r
+\r
 .peak-settings .peak-approval-list li > button { background: transparent; color: var(--peak-tone-danger); }\r
 .peak-settings .peak-approval-list li > button:hover { background: var(--peak-surface-danger); }\r
 .peak-settings .peak-group > strong:first-child:not(.peak-policy > strong, .peak-local > strong),\r
@@ -2147,11 +2239,67 @@ body[data-ds-dark-theme] .peak-settings :is(.peak-primary, .peak-actions button:
   }\r
   .peak-settings .peak-plan-result .peak-kv { display: grid; gap: .15rem; }\r
   .peak-settings .peak-plan-result .peak-kv strong { text-align: start; }\r
-  .peak-transition { margin-inline-start: 0; }\r
-  .peak-ranges span:first-child { flex-basis: 100%; }\r
-  .peak-rate-main { flex-direction: column; }\r
   .peak-settings .peak-row > span { flex-basis: 12ch; }\r
   .peak-settings .peak-limit-edit .peak-actions { margin-inline-start: auto; }\r
+}\r
+\r
+.peak-presets {\r
+  display: flex;\r
+  align-items: center;\r
+  flex-wrap: wrap;\r
+  gap: .4rem;\r
+  padding-block: .4rem;\r
+}\r
+.peak-presets button[aria-current] {\r
+  color: var(--peak-action);\r
+  background: color-mix(in srgb, var(--peak-action) 14%, transparent);\r
+  font-weight: 650;\r
+}\r
+.peak-presets .peak-primary { margin-inline-start: auto; }\r
+.peak-settings .peak-scrub { padding: .7rem .25rem; }\r
+.peak-scrub .peak-track { height: 1.1rem; margin: 1rem .5rem .5rem; }\r
+.peak-track b { position: absolute; bottom: -.25rem; height: .28rem; background: var(--peak-action); }\r
+.peak-settings .peak-scrub input[type=range] {\r
+  display: block;\r
+  width: 100%;\r
+  height: 1.6rem;\r
+  margin: 0;\r
+  padding: 0;\r
+  background: none;\r
+  cursor: ew-resize;\r
+  accent-color: var(--peak-action);\r
+}\r
+.peak-settings .peak-plan-result .peak-kv strong[data-fit=true],\r
+.peak-settings .peak-use { color: var(--peak-calm); }\r
+.peak-settings .peak-use { justify-self: end; }\r
+.peak-settings .peak-balance meter::-webkit-meter-bar { background: var(--peak-rule); border: none; }\r
+.peak-settings .peak-balance meter::-webkit-meter-optimum-value { background: var(--peak-calm); }\r
+.peak-settings .peak-balance meter {\r
+  width: 100%;\r
+  height: 1.1rem;\r
+  accent-color: var(--peak-calm);\r
+}\r
+.peak-mobile-day { display: none; }\r
+@container (max-width: 29rem) {\r
+  .peak-rates thead th:last-child, .peak-rates tbody td:last-child { display: none; }\r
+  .peak-rates thead th:first-child { width: 32%; }\r
+  .peak-rates thead th:nth-child(2) { width: 29%; }\r
+  .peak-rates thead th:nth-child(3) { width: 39%; }\r
+  .peak-mobile-day { display: grid; gap: .5rem; margin: .45rem 0; font-size: var(--peak-text-small); }\r
+}\r
+.peak-settings .peak-session-id span {\r
+  font: var(--peak-text-small) var(--peak-font);\r
+  color: var(--peak-fg-secondary);\r
+}\r
+@container (min-width: 40rem) {\r
+  .peak-settings .peak-exceptions:has(.peak-limit):has(.peak-approval-list) {\r
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);\r
+    align-items: start;\r
+  }\r
+}\r
+@media (forced-colors: active) {\r
+  .peak-track span, .peak-track b { background: Highlight; forced-color-adjust: none; }\r
+  .peak-settings button { outline: 1px solid ButtonText; }\r
 }\r
 `;
 
@@ -2160,6 +2308,41 @@ var icon_default = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" v
 
 // src/client/Planner.tsx
 var import_react4 = require("react");
+
+// src/client/Timeline.tsx
+var import_jsx_runtime = require("react/jsx-runtime");
+var protectedRoutes = [
+  { id: "deepseek", name: "DeepSeek", route: "deepseek-official" },
+  { id: "alibaba", name: "Alibaba Cloud · Flash", route: "alibaba" },
+  { id: "commandcode", name: "Command Code · Flash 1214", route: "commandcode" }
+];
+var routes = [
+  ...protectedRoutes,
+  ...references.map(({ id, name }) => ({ id, name, route: "reference" }))
+];
+function dailyPeaks(route, start, end) {
+  const peaks = [];
+  for (let time = start; time < end; ) {
+    const slot = evaluateFor(route, time);
+    if (!slot.nextChange || slot.nextChange <= time) return [];
+    const until = Math.min(slot.nextChange, end);
+    if (slot.state === "peak") peaks.push({ time, until });
+    time = until;
+  }
+  return peaks;
+}
+function Track({ day: day3, now, finish }) {
+  const { start, end, peaks } = day3;
+  const percent = (ms) => 100 * ms / (end - start) + "%";
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-track", "aria-hidden": "true", children: [
+    peaks.map(({ time, until }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { left: percent(time - start), width: percent(until - time) } }, time)),
+    now !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { style: { left: percent(now - start) } }),
+    now !== void 0 && finish !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: {
+      left: percent(now - start),
+      width: percent(Math.min(finish, end) - now)
+    } })
+  ] });
+}
 
 // src/shared/planner.ts
 var minute = 6e4;
@@ -2205,23 +2388,18 @@ function planWork(route, start, minutes) {
 }
 
 // src/client/Planner.tsx
-var import_jsx_runtime = require("react/jsx-runtime");
-var routes = [
-  { id: "deepseek", name: "DeepSeek", route: "deepseek-official" },
-  { id: "commandcode", name: "Command Code · Flash 1214", route: "commandcode" },
-  { id: "alibaba", name: "Alibaba Cloud · Flash", route: "alibaba" },
-  ...references.map(({ id, name }) => ({ id, name, route: "reference" }))
-];
+var import_jsx_runtime2 = require("react/jsx-runtime");
 function localInput(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 }
-function Planner({ t, lang }) {
+var Planner = (0, import_react4.memo)(function Planner2({ t, lang, provider, onProvider, hostZone }) {
   const p = t.planner;
-  const [provider, setProvider] = (0, import_react4.useState)(routes[0]);
   const [start, setStart] = (0, import_react4.useState)(() => localInput(new Date(Date.now())));
+  const [exactStart, setExactStart] = (0, import_react4.useState)();
   const [duration, setDuration] = (0, import_react4.useState)("90");
-  const [requested, setRequested] = (0, import_react4.useState)(false);
-  const [, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
+  const [previewRoute, setPreviewRoute] = (0, import_react4.useState)();
+  const requested = previewRoute === provider.id;
+  const [refresh, refreshLocalTime] = (0, import_react4.useReducer)((tick) => tick + 1, 0);
   (0, import_react4.useEffect)(() => {
     window.addEventListener("focus", refreshLocalTime);
     window.addEventListener("pageshow", refreshLocalTime);
@@ -2230,124 +2408,148 @@ function Planner({ t, lang }) {
       window.removeEventListener("pageshow", refreshLocalTime);
     };
   }, []);
-  const date = new Date(start);
+  const date = exactStart !== void 0 && localInput(new Date(exactStart)) === start ? new Date(exactStart) : new Date(start);
   const valid = Number.isFinite(date.getTime()) && date.getFullYear() <= 9999 && localInput(date) === start && /^\d+$/.test(duration) && Number(duration) >= 1 && Number(duration) <= maxMinutes;
   const startMs = date.getTime();
   const result = (0, import_react4.useMemo)(
     () => requested && valid ? planWork(provider.route, startMs, Number(duration)) : void 0,
     [requested, valid, provider.route, startMs, duration]
   );
-  const time = (ms) => formatLocal(ms, lang);
+  const midnight = new Date(startMs).setHours(0, 0, 0, 0);
+  const tomorrow = new Date(midnight).setHours(24);
+  const day3 = (0, import_react4.useMemo)(() => ({
+    start: midnight,
+    end: tomorrow,
+    peaks: dailyPeaks(provider.route, midnight, tomorrow)
+  }), [provider.route, midnight, tomorrow]);
+  function move(ms) {
+    setExactStart(ms);
+    setStart(localInput(new Date(ms)));
+    setPreviewRoute(provider.id);
+  }
+  const zone = (0, import_react4.useMemo)(() => Intl.DateTimeFormat().resolvedOptions().timeZone, [refresh, hostZone]);
+  const time = (0, import_react4.useMemo)(() => localFormatter(lang, zone).format, [lang, zone]);
+  const candidate = result?.candidate;
   const state = (s) => s === "peak" ? p.peak : s === "offPeak" ? p.offPeak : t.unknown;
   const at = (ms, s) => time(ms) + " · " + state(s);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "peak-group peak-planner", "aria-label": p.title, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: p.title }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-fields", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.provider }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", { name: "peak-provider", value: provider.id, onChange: (e) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("section", { className: "peak-group peak-planner", "aria-label": p.title, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: p.title }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-plan-fields", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.provider }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("select", { name: "peak-provider", value: provider.id, onChange: (e) => {
           const next = routes.find((item) => item.id === e.target.value);
           if (next) {
-            setProvider(next);
-            setRequested(false);
+            onProvider(next);
+            setPreviewRoute(void 0);
           }
-        }, children: routes.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", { value: item.id, children: item.name }, item.id)) })
+        }, children: routes.map((item) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("option", { value: item.id, children: item.name }, item.id)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.start }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.start }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "datetime-local", name: "peak-start", value: start, onChange: (e) => {
+          setExactStart(void 0);
           setStart(e.target.value);
-          setRequested(false);
+          setPreviewRoute(void 0);
         } })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.duration }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "text", inputMode: "numeric", name: "peak-duration", value: duration, onChange: (e) => {
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.duration }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("input", { type: "text", inputMode: "numeric", name: "peak-duration", value: duration, onChange: (e) => {
           setDuration(e.target.value);
-          setRequested(false);
+          setPreviewRoute(void 0);
         } })
       ] })
     ] }),
-    !valid && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { role: "alert", children: p.invalid.replace("{max}", String(maxMinutes)) }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { className: "peak-primary", type: "button", disabled: !valid, onClick: () => {
-      if (requested) refreshLocalTime();
-      else if (valid) setRequested(true);
-    }, children: p.preview }),
-    result && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-plan-result", "aria-live": "polite", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("small", { children: p[result.timing] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.start }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: at(result.start, result.atStart) })
+    !valid && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { role: "alert", children: p.invalid.replace("{max}", String(maxMinutes)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-presets", role: "group", "aria-label": p.duration, children: [
+      [30, 60, 90, 120].map((n) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        "button",
+        {
+          type: "button",
+          "aria-current": duration === String(n) ? "true" : void 0,
+          onClick: () => {
+            setDuration(String(n));
+            setPreviewRoute(provider.id);
+          },
+          children: t.period.replace("{n}", String(n))
+        },
+        n
+      )),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { className: "peak-primary", type: "button", disabled: !valid, onClick: () => {
+        if (requested) refreshLocalTime();
+        else if (valid) setPreviewRoute(provider.id);
+      }, children: p.preview })
+    ] }),
+    result && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-plan-result", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { children: p[result.timing] }),
+      result.overlapMinutes !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-scrub", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("span", { className: "peak-kv", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.ui.adjust }),
+          /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: time(result.start) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Track, { day: day3, now: result.start, finish: result.end }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+          "input",
+          {
+            type: "range",
+            min: midnight,
+            max: tomorrow - 6e4,
+            step: 6e4,
+            value: result.start,
+            "aria-label": t.ui.adjust,
+            "aria-valuetext": time(result.start),
+            onChange: (e) => move(e.currentTarget.valueAsNumber)
+          }
+        )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.finish }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { className: result.timing === "completion" && result.atEnd === "peak" ? "peak-inline-danger" : void 0, children: at(result.end, result.atEnd) })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.start }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: at(result.start, result.atStart) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.first }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: result.firstPeak !== null ? time(result.firstPeak) : result.overlapMinutes === null ? t.unknown : p.none })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.finish }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { className: result.timing === "completion" && result.atEnd === "peak" ? "peak-inline-danger" : void 0, children: at(result.end, result.atEnd) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.overlap }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: result.overlapMinutes ?? t.unknown })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.first }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: result.firstPeak !== null ? time(result.firstPeak) : result.overlapMinutes === null ? t.unknown : p.none })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "peak-kv", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: p.candidate }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { "data-fit": result.candidate !== null, children: result.candidate !== null ? time(result.candidate) : p.noFit.replace("{days}", String(horizonDays)) })
-      ] })
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", role: "status", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.overlap }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: result.overlapMinutes ?? t.unknown })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-kv", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: p.candidate }),
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { "data-fit": result.candidate !== null, children: result.candidate !== null ? time(result.candidate) : p.noFit.replace("{days}", String(horizonDays)) })
+      ] }),
+      candidate != null && candidate > result.start && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("button", { type: "button", className: "peak-use", onClick: () => move(candidate), children: t.ui.use })
     ] })
   ] });
-}
+});
 
 // src/client/Rates.tsx
 var import_react5 = require("react");
-var import_jsx_runtime2 = require("react/jsx-runtime");
-function dailyPeaks(route, start, end) {
-  const peaks = [];
-  for (let time = start; time < end; ) {
-    const slot = evaluateFor(route, time);
-    if (!slot.nextChange || slot.nextChange <= time) return [];
-    const until = Math.min(slot.nextChange, end);
-    if (slot.state === "peak") peaks.push({ time, until });
-    time = until;
-  }
-  return peaks;
-}
-function DaySchedule({ now, day: day3, lang, t }) {
-  const { start, end, peaks } = day3;
-  if (!peaks.length) return null;
-  const percent = (ms) => 100 * ms / (end - start) + "%";
-  const format = new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+var import_jsx_runtime3 = require("react/jsx-runtime");
+function DaySchedule({ now, day: day3, format }) {
+  const { end, peaks } = day3;
+  if (!peaks.length) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: "—" });
   const ranges = peaks.map(({ time, until }) => format.format(time) + "–" + (until === end ? "24:00" : format.format(until)));
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-day", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-track", "aria-hidden": "true", children: [
-      peaks.map(({ time, until }) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { style: { left: percent(time - start), width: percent(until - time) } }, time)),
-      now !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("i", { style: { left: percent(now - start) }, title: format.format(now) })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-ranges", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.todayPeak }),
-      ranges.map((range, i) => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: range }, i))
-    ] })
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-day", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Track, { day: day3, now }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("div", { className: "peak-ranges", children: ranges.map((range, i) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: range }, i)) })
   ] });
 }
-function RateRow({ names, schedule: schedule2, t, lang, zone, calendar, now, day: day3 }) {
-  const { state, reason, nextChange } = schedule2;
-  const expiry = calendar && nextChange !== null && evaluatePeak(nextChange).state === "unknown" && state !== "peak";
-  const label = state === "peak" ? t.end : expiry ? t.expiry : t.start;
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate", "data-state": state, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate-main", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("strong", { children: t[state] }),
-      (reason === "holiday" || reason === "weekend") && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "peak-reason", children: t[reason] }),
-      nextChange !== null && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-transition", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: label }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("time", { className: "peak-num", dateTime: new Date(nextChange).toISOString(), children: formatLocal(nextChange, lang, zone) })
-      ] })
-    ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "peak-providers", children: names }),
-    state !== "unknown" && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(DaySchedule, { now, day: day3, lang, t })
+function Transition({ schedule: schedule2, rows, t, full, calendar }) {
+  const { state, nextChange } = schedule2;
+  if (nextChange === null) return /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { rowSpan: rows, children: "—" });
+  const expired = calendar && evaluatePeak(nextChange).state === "unknown";
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { rowSpan: rows, className: "peak-transition", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: state === "peak" ? t.end : expired ? t.expiry : t.start }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("time", { dateTime: new Date(nextChange).toISOString(), children: full.format(nextChange) })
   ] });
 }
-function Rates({ reading, t, lang }) {
+var Rates = (0, import_react5.memo)(function Rates2({ reading, t, lang, onPlan }) {
   const now = reading?.time ?? Date.now();
   const official2 = reading?.data ?? evaluatePeak(now);
   const cc = reading?.data.commandcode ?? weekdayPeak(now);
@@ -2381,45 +2583,95 @@ function Rates({ reading, t, lang }) {
   ], [start, end]);
   const same = cc.state === official2.state && cc.nextChange === official2.nextChange && china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) => time === weekday.peaks[i].time && until === weekday.peaks[i].until);
   const year = new Date(now + 8 * 36e5).getUTCFullYear();
-  const shared = { now: reading?.time, t, lang, zone: reading?.zone };
+  const zone = reading?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [full, format] = (0, import_react5.useMemo)(() => [
+    localFormatter(lang, zone),
+    new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone })
+  ], [lang, zone]);
+  const shared = { t, full };
+  const common = /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DaySchedule, { now: reading?.time, day: china, format });
+  const weekdays = same ? common : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(DaySchedule, { now: reading?.time, day: weekday, format });
   const names = "DeepSeek · Alibaba Cloud";
-  const command = "Command Code";
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rate-wrap", children: [
-    !reading && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("strong", { role: "status", children: [
-      t.diagnosis.unconfirmed,
-      " · ",
-      t.diagnosis.preview
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-rate-wrap", children: [
+    !reading && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { role: "status", children: t.diagnosis.preview }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("table", { className: "peak-rates", "aria-label": t.ui.rates, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { scope: "col", children: t.planner.provider }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { scope: "col", children: t.ui.price }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { scope: "col", children: t.ui.next }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { scope: "col", children: t.todayPeak })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("tbody", { children: protectedRoutes.map((provider, i) => {
+        const { id } = provider;
+        const isCC = id === "commandcode";
+        const schedule2 = isCC ? cc : official2;
+        const { state, reason } = schedule2;
+        return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("tr", { "data-state": state, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("th", { scope: "row", children: /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+            "button",
+            {
+              type: "button",
+              title: t.ui.withProvider,
+              "aria-label": provider.name + " · " + t.ui.withProvider,
+              onClick: () => onPlan(provider),
+              children: [
+                provider.name.split(" · ")[0],
+                /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { "aria-hidden": "true", children: " →" })
+              ]
+            }
+          ) }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("td", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: t[state] }),
+            (reason === "holiday" || reason === "weekend") && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: t[reason] })
+          ] }),
+          i === 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Transition, { ...shared, schedule: official2, rows: same ? protectedRoutes.length : protectedRoutes.length - 1, calendar: true }),
+          isCC && !same && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Transition, { ...shared, schedule: cc, rows: 1 }),
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("td", { children: state === "unknown" ? "—" : isCC ? weekdays : common })
+        ] }, id);
+      }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-rates", "aria-live": "polite", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, calendar: true, day: china, schedule: official2, names: same ? names + " · " + command : names }),
-      !same && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(RateRow, { ...shared, day: weekday, schedule: cc, names: command })
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-mobile-day", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: t.todayPeak }),
+      official2.state !== "unknown" && china.peaks.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        !same && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: names }),
+        common
+      ] }),
+      !same && weekday.peaks.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { children: "Command Code" }),
+        weekdays
+      ] }),
+      !china.peaks.length && !weekday.peaks.length && (official2.state === "unknown" ? t.unknown : t.planner.none)
     ] }),
-    reading && !reading.data.commandcode && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
+    reading && !reading.data.commandcode && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
       "Command Code · ",
       t.diagnosis.unreported
     ] }),
-    official2.state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "peak-callout", "data-tone": "danger", role: "status", children: [
+    official2.state === "unknown" ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "peak-callout", "data-tone": "danger", role: "status", children: [
       names,
       " · ",
       t.expired
-    ] }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("p", { className: "peak-callout", "data-tone": "warn", role: "status", children: [
+    ] }) : !calendarYears.includes(year + 1) && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "peak-callout", "data-tone": "warn", role: "status", children: [
       names,
       " · ",
       t.missing.replace("{year}", String(year + 1))
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "peak-conditions", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Alibaba Cloud" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.alibabaSchedule })
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-conditions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "Alibaba Cloud" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.alibabaSchedule })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("small", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("b", { children: "Command Code" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: t.commandCodeSchedule })
+      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("small", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("b", { children: "Command Code" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.commandCodeSchedule })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("small", { className: "peak-meta", children: t.coverage.replace("{years}", calendarYears.join(", ")) })
   ] });
-}
+}, (a, b) => {
+  if (a.lang !== b.lang || a.t !== b.t || a.onPlan !== b.onPlan) return false;
+  if (!a.reading || !b.reading) return a.reading === b.reading;
+  return a.reading.zone === b.reading.zone && !!a.reading.data.commandcode === !!b.reading.data.commandcode && Math.floor(a.reading.time / 6e4) === Math.floor(b.reading.time / 6e4);
+});
 
 // src/client/Warning.tsx
 var import_react11 = require("react");
@@ -2559,8 +2811,25 @@ function useComposerLock(blocks, id, reason) {
 
 // src/client/ExceptionControl.tsx
 var import_react8 = require("react");
-var import_jsx_runtime3 = require("react/jsx-runtime");
-function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, t, lang }) {
+
+// src/client/clockLabel.ts
+var cached;
+function formatEnd(end, lang, zone) {
+  if (!cached || cached.lang !== lang || cached.zone !== zone) {
+    const formatter = new Intl.DateTimeFormat(lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: zone
+    });
+    cached = { lang, zone, formatter };
+  }
+  return cached.formatter.format(end);
+}
+
+// src/client/ExceptionControl.tsx
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, now, zone, t, lang }) {
   const pinned = (0, import_react8.useRef)();
   const latest = () => clock.get()?.data.exceptions?.serial ?? target.serial;
   function open() {
@@ -2571,25 +2840,27 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
   const dialog = (0, import_react8.useRef)(null);
   const [minutes, setMinutes] = (0, import_react8.useState)(supportsOnce ? "once" : timedMinutes[0]);
   const { busy } = change;
+  const expires = typeof minutes === "number" && now !== void 0 ? formatEnd(grantExpiry(minutes, now, target.peakEnd), lang, zone) : time;
+  const [scope, ...conditions] = (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time).split("\n");
   async function submit() {
     if (busy) return;
     await change.submit({ ...target, serial: allowed ? latest() : pinned.current ?? latest(), minutes: allowed ? 0 : minutes });
     dialog.current?.close();
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-exception", lang, onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
-    !allowed && /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-dialog-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("strong", { children: t.exception }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "peak-dialog-target", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-exception", lang, onKeyDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: () => allowed ? void submit() : open(), children: allowed ? t.revoke : t.exception }),
+    !allowed && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("dialog", { ref: dialog, "aria-label": t.exception, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-dialog-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("strong", { children: t.exception }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-dialog-target", children: [
           target.provider,
           " · ",
           target.model
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("label", { className: "peak-dialog-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { children: t.duration }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("label", { className: "peak-dialog-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { children: t.duration }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
           "select",
           {
             "aria-label": t.duration,
@@ -2600,38 +2871,42 @@ function ExceptionControl({ clock, change, target, supportsOnce, allowed, time, 
               if (duration !== void 0) setMinutes(duration);
             },
             children: [
-              supportsOnce && /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "once", children: t.onceOption }),
-              timedMinutes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: n, children: t.period.replace("{n}", String(n)) }, n)),
-              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("option", { value: "peak", children: t.untilEnd.replace("{time}", time) })
+              supportsOnce && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "once", children: t.onceOption }),
+              timedMinutes.map((n) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: n, children: t.period.replace("{n}", String(n)) }, n)),
+              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("option", { value: "peak", children: t.untilEnd.replace("{time}", time) })
             ]
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: (minutes === "once" ? t.onceConsent : t.consent).replace("{time}", time) }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "peak-dialog-consent", children: t.planner[metered[target.provider].timing] }),
-      /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("footer", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
-        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "peak-decision", "aria-live": "polite", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { children: scope }),
+        typeof minutes === "number" && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("b", { children: t.ui.estimate.replace("{time}", expires) })
+      ] }),
+      conditions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("ul", { children: conditions.map((line, i) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("li", { children: line }, i)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("p", { className: "peak-dialog-consent", children: t.planner[metered[target.provider].timing] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("footer", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: () => dialog.current?.close(), disabled: busy, children: t.cancel }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", disabled: busy, onClick: submit, children: minutes === "once" ? t.onceConfirm : t.confirm })
       ] })
     ] })
   ] });
 }
 
 // src/client/ChangeNotice.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_jsx_runtime5 = require("react/jsx-runtime");
 function ChangeNotice({ change, t }) {
   const { notice, busy, dismiss } = change;
   if (!notice) return null;
   const alert = !busy && notice !== "changeMatched";
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("small", { className: "peak-change-notice", role: alert ? "alert" : "status", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("small", { className: "peak-change-notice", role: alert ? "alert" : "status", children: [
     t[notice],
-    !busy && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", onClick: dismiss, children: t.diagnosis.close })
+    !busy && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", onClick: dismiss, children: t.diagnosis.close })
   ] });
 }
 
 // src/client/Diagnosis.tsx
 var import_react9 = require("react");
-var import_jsx_runtime5 = require("react/jsx-runtime");
+var import_jsx_runtime6 = require("react/jsx-runtime");
 function explain({ selection, route, reading, t, lang, grant, once }) {
   const d = t.diagnosis;
   if (selection.pending || !selection.current?.model) return d.pending;
@@ -2667,7 +2942,7 @@ function Diagnosis(props) {
   (0, import_react9.useLayoutEffect)(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
     "div",
     {
       className: "peak-exception peak-diagnosis",
@@ -2675,7 +2950,7 @@ function Diagnosis(props) {
       onKeyDown: (event) => event.stopPropagation(),
       onClick: (event) => event.stopPropagation(),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "input",
           {
             type: "button",
@@ -2686,38 +2961,36 @@ function Diagnosis(props) {
             onClick: () => setOpen(true)
           }
         ),
-        open && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("dialog", { className: "peak-session-report", ref: dialog, "aria-label": d.title, onClose: () => setOpen(false), children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-dialog-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: d.title }),
-            current2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "peak-dialog-target", children: [
+        open && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("dialog", { className: "peak-session-report", ref: dialog, "aria-label": d.title, onClose: () => setOpen(false), children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "peak-dialog-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: d.title }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { "aria-live": "polite", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { className: "peak-decision", children: explain(props) }),
+            current2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "peak-dialog-target", children: [
               current2.provider,
               " · ",
               current2.model
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { "aria-live": "polite", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: explain(props) }),
-            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("strong", { children: "Alibaba Cloud" }),
-              " · ",
-              t.alibabaSchedule
             ] }),
-            props.route && props.route !== "reference" && metered[props.route].timing === "unspecified" && props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== "bypass" && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t.planner.unspecified }),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { className: "peak-diagnosis-mode", children: [
               t.mode,
               " · ",
               local
             ] }),
-            ref && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("p", { children: [
+            props.route && props.route !== "reference" && metered[props.route].timing === "completion" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("strong", { children: "Alibaba Cloud" }),
+              " · ",
+              t.alibabaSchedule
+            ] }),
+            props.route && props.route !== "reference" && metered[props.route].timing === "unspecified" && props.reading?.data.actions[props.route] && props.reading.data.actions[props.route] !== "bypass" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.planner.unspecified }),
+            ref && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("p", { children: [
               ref.name,
               " · ",
               prefs.enabled && prefs[ref.id] ? d.referenceOn : t.off
             ] }),
-            locked && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t.lockBadge }),
-            external && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: d.external }),
-            unsupported && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("p", { children: t.unsupported })
+            locked && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.lockBadge }),
+            external && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: d.external }),
+            unsupported && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("p", { children: t.unsupported })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("input", { type: "button", value: d.close, onClick: () => dialog.current?.close() })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { type: "button", value: d.close, onClick: () => dialog.current?.close() })
         ] })
       ]
     }
@@ -2851,7 +3124,9 @@ body[data-ds-dark-theme] .peak-exception select {\r
 \r
 .peak-exception dialog {\r
   margin: auto;\r
-  padding: var(--peak-space-6);\r
+  padding: clamp(1rem, 4vw, var(--peak-space-6));\r
+  max-height: 86dvh;\r
+  overflow-y: auto;\r
   box-sizing: border-box;\r
   width: var(--peak-dialog-width);\r
   border: 0;\r
@@ -2885,6 +3160,8 @@ body[data-ds-dark-theme] .peak-exception select {\r
 }\r
 \r
 .peak-exception .peak-dialog-target {\r
+  overflow-wrap: anywhere;\r
+  line-height: 1.55;\r
   font-size: var(--peak-text-small);\r
   color: var(--peak-fg-secondary);\r
 }\r
@@ -2963,33 +3240,48 @@ body[data-ds-dark-theme] .peak-exception select {\r
   padding: .6em 1.15em;\r
 }\r
 \r
-.peak-change-notice {\r
-  display: inline-flex;\r
-  align-items: center;\r
-  gap: 0.5rem;\r
-  max-width: min(46ch, 100%);\r
-  line-height: 1.55;\r
-  overflow-wrap: anywhere;\r
-}\r
-.peak-change-notice button {\r
-  background: transparent;\r
-  border: none;\r
-  color: inherit;\r
-  text-decoration: underline;\r
-  cursor: pointer;\r
-}\r
-\r
 .peak-exception:lang(ko) dialog { word-break: keep-all; }\r
-.peak-exception .peak-dialog-consent:first-of-type { color: inherit; }\r
-.peak-exception .peak-dialog-consent:first-of-type::first-line,\r
-.peak-session-report p:first-child { color: inherit; font-weight: 550; }\r
-.peak-exception .peak-dialog-consent + p,\r
-.peak-session-report p:not(:first-child) { font-size: var(--peak-text-small); color: var(--peak-fg-secondary); }\r
 .peak-exception footer button:first-child { background: transparent; }\r
 .peak-exception .peak-dialog-row select { min-width: 0; }\r
-.peak-exception .peak-dialog-target { font-variant-numeric: tabular-nums; }\r
 @media (forced-colors: active) {\r
   .peak-exception button, .peak-exception dialog { outline: 1px solid ButtonText; }\r
+}\r
+\r
+.peak-tools {\r
+  display: inline-flex;\r
+  gap: .25rem .55rem;\r
+  align-items: center;\r
+  flex-wrap: wrap;\r
+  max-width: 100%;\r
+  min-width: 0;\r
+  vertical-align: middle;\r
+}\r
+.peak-tools .peak-exception { max-width: 100%; min-width: 0; }\r
+.peak-tools [data-peak-guard] { line-height: 1.55; }\r
+.peak-tools .peak-exception > button { min-height: 1.85rem; }\r
+.peak-tools .peak-diagnosis > input { min-height: 1.85rem; }\r
+.peak-tools [data-peak-guard=locked],\r
+.peak-tools [data-peak-guard=official] { color: #a12533; }\r
+body[data-ds-dark-theme] .peak-tools :is([data-peak-guard=locked],[data-peak-guard=official]) { color: #ffaaa3; }\r
+.peak-exception dialog .peak-decision {\r
+  background: var(--peak-control-bg);\r
+  margin: .7rem 0;\r
+  padding: .75rem .9rem;\r
+  font-size: var(--peak-text-dialog);\r
+  line-height: 1.6;\r
+  font-weight: 600;\r
+}\r
+.peak-exception .peak-decision p { margin: 0; }\r
+.peak-exception .peak-decision b { display: block; margin-top: .4rem; }\r
+.peak-exception dialog ul { padding-inline-start: 1.25rem; margin: .9rem 0; }\r
+.peak-exception dialog li { line-height: 1.6; margin-top: .3rem; }\r
+.peak-exception .peak-dialog-consent,\r
+.peak-session-report p:not(.peak-decision) { font-size: var(--peak-text-small); color: var(--peak-fg-secondary); }\r
+.peak-session-report .peak-dialog-target { margin-block: 1.2rem .45rem; }\r
+.peak-session-report p.peak-diagnosis-mode { font-weight: 600; }\r
+@media (max-width: 26rem) {\r
+  .peak-exception .peak-dialog-row select { width: 100%; }\r
+  .peak-exception dialog footer button { flex: 1 1 auto; }\r
 }\r
 `;
 
@@ -3041,20 +3333,8 @@ function placeholder(host, sessionId, text) {
 }
 
 // src/client/Warning.tsx
-var import_jsx_runtime6 = require("react/jsx-runtime");
-var cached;
-function formatEnd(end, lang, zone) {
-  if (!cached || cached.lang !== lang || cached.zone !== zone) {
-    const formatter = new Intl.DateTimeFormat(lang, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: zone
-    });
-    cached = { lang, zone, formatter };
-  }
-  return cached.formatter.format(end);
-}
+var import_jsx_runtime7 = require("react/jsx-runtime");
+var styles = /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("style", { children: composer_default + notice_default });
 function Warning({ clock, host, sessionId, language: language2 }) {
   const { enabled, block, lead } = usePreferences();
   const { selection, route, model } = useTarget(host, sessionId);
@@ -3087,72 +3367,78 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   }, [host, sessionId, text, locked, status]);
   const schedule2 = reading && route ? scheduleFor(reading.data, route) : void 0;
   const change = useChange(clock.changes, "session:" + sessionId);
-  const diagnosis = /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(ChangeNotice, { change, t }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-      Diagnosis,
-      {
-        selection,
-        route,
-        reading,
-        t,
-        lang,
-        grant,
-        once: !!once,
-        locked,
-        external: status === "external",
-        unsupported: status === "unsupported"
-      }
-    )
-  ] });
-  if (route && route !== "reference" && (!reading || schedule2?.state === "unknown")) return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: composer_default }),
-    diagnosis,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking })
-  ] });
-  if (!warning) return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: composer_default }),
-    diagnosis
-  ] });
-  const remaining = t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes));
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("style", { children: composer_default }),
-    diagnosis,
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { lang, "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target, title: text, "aria-label": text + " · " + remaining, children: [
-      stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === "reference" ? t.referenceBadge : warning.upcoming ? t.soon : target === "official" ? "2×" : t.short,
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
-        "· ",
-        balance && !stopped ? balance : remaining
-      ] })
-    ] }),
-    data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-      ExceptionControl,
-      {
-        clock,
-        change,
-        lang,
-        supportsOnce: !!extra.once,
-        t,
-        allowed: !!held,
-        time,
-        target: {
-          sessionId,
-          provider: route,
-          model,
-          generation: data.generation,
-          revision: data.revision,
-          serial: extra.serial,
-          peakEnd: warning.end
+  const unknown = route && route !== "reference" && (!reading || schedule2?.state === "unknown");
+  const remaining = warning && t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes));
+  const label = stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === "reference" ? t.referenceBadge : warning?.upcoming ? t.soon : target === "official" ? "2×" : t.short;
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+    styles,
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-tools", lang, role: "group", "aria-label": t.meta.title, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(ChangeNotice, { change, t }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        Diagnosis,
+        {
+          selection,
+          route,
+          reading,
+          t,
+          lang,
+          grant,
+          once: !!once,
+          locked,
+          external: status === "external",
+          unsupported: status === "unsupported"
         }
-      },
-      JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])
-    )
+      ),
+      unknown ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { role: "status", lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking }) : warning && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+          "span",
+          {
+            role: "status",
+            lang,
+            "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target,
+            title: text,
+            "aria-label": text + " · " + remaining,
+            children: [
+              label,
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
+                "· ",
+                balance && !stopped ? balance : remaining
+              ] })
+            ]
+          }
+        ),
+        data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          ExceptionControl,
+          {
+            clock,
+            change,
+            lang,
+            supportsOnce: !!extra.once,
+            now: reading?.time,
+            zone: reading?.zone,
+            t,
+            allowed: !!held,
+            time,
+            target: {
+              sessionId,
+              provider: route,
+              model,
+              generation: data.generation,
+              revision: data.revision,
+              serial: extra.serial,
+              peakEnd: warning.end
+            }
+          },
+          JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])
+        )
+      ] })
+    ] })
   ] });
 }
 
 // src/client/QuotaControl.tsx
 var import_react12 = require("react");
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 function QuotaControl({ change, data, quota, t }) {
   const [value, setValue] = (0, import_react12.useState)(String(quota.next));
   const { busy } = change;
@@ -3167,12 +3453,26 @@ function QuotaControl({ change, data, quota, t }) {
       nextLimit
     });
   }
-  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-group peak-limit", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-limit-edit", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { className: "peak-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { children: t.quota }),
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+  if (quota.unavailable) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "peak-group", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.quotaError }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-group peak-limit", children: [
+    quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
+      quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "peak-balance-status", children: t.paused }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) }),
+      quota.limit > 0 && quota.remaining !== null && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        "meter",
+        {
+          min: 0,
+          max: quota.limit,
+          value: quota.remaining,
+          "aria-label": t.ui.access,
+          "aria-valuetext": t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit))
+        }
+      )
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-limit-edit", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { className: "peak-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: t.quota }),
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           "input",
           {
             type: "number",
@@ -3184,19 +3484,15 @@ function QuotaControl({ change, data, quota, t }) {
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) })
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy || !valid || nextLimit === quota.next, onClick: save, children: t.saveQuota }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("small", { children: t.quotaHint }),
-    quotaWindow(data.issuedAt) && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "peak-kv peak-balance", "data-tone": quota.remaining === 0 ? "danger" : void 0, children: [
-      quota.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "peak-balance-status", children: t.paused }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("strong", { children: quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)) })
-    ] })
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { children: t.quotaHint })
   ] });
 }
 
 // src/client/ApprovalList.tsx
 var import_react13 = require("react");
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function sameGrants(a = [], b = []) {
   return a === b || a.length === b.length && a.every((grant, i) => {
     const other = b[i];
@@ -3219,33 +3515,39 @@ var ApprovalList = (0, import_react13.memo)(function ApprovalList2({ change, dat
     setConfirm(void 0);
     await change.submit(grant ? { ...version, sessionId: grant.sessionId, provider: grant.provider, model: grant.model, minutes: 0 } : { ...version, revokeAll: true });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-kv peak-list-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t.approvals }),
-      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "peak-num peak-count", children: rows.length })
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("section", { className: "peak-group", "aria-label": t.approvals, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-kv peak-list-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t.approvals }),
+      rows.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "peak-num peak-count", children: rows.length })
     ] }),
-    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { children: [
-        data.quota?.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { className: "peak-inline-danger", children: t.paused }),
+    rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { className: "peak-meta", children: t.noApprovals }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { children: [
+        data.quota?.remaining === 0 && /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(import_jsx_runtime9.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { className: "peak-inline-danger", children: t.paused }),
           " · "
         ] }),
         t.revokeHint
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("ul", { className: "peak-approval-list", children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("li", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-approval-info", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-approval-top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { children: kind }),
-            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("time", { className: "peak-num", dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("ul", { className: "peak-approval-list", children: rows.map(({ grant, kind }) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("li", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-approval-info", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("code", { className: "peak-session-id", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
+              t.ui.session,
+              " · "
+            ] }),
+            grant.sessionId
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("small", { className: "peak-meta", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-approval-top", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: kind }),
+            /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("time", { className: "peak-num", dateTime: new Date(grant.until).toISOString(), children: t.expiresAt.replace("{time}", time.format(grant.until)) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("small", { className: "peak-meta", children: [
             grant.provider,
             " · ",
             grant.model
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("code", { className: "peak-session-id", children: grant.sessionId })
+          ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
           "button",
           {
             type: "button",
@@ -3256,21 +3558,21 @@ var ApprovalList = (0, import_react13.memo)(function ApprovalList2({ change, dat
           }
         )
       ] }, grant.sessionId)) }),
-      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "peak-confirm-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
-        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "peak-btn-danger", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
+      data.revokeAll === true && rows.length > 1 && (confirm === key2 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-confirm-row", role: "group", "aria-label": t.revokeAll, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { role: "status", children: t.confirmAll.replace("{n}", String(rows.length)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", onClick: () => setConfirm(void 0), children: t.cancel }),
+        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", className: "peak-btn-danger", disabled: busy, onClick: () => revoke(), children: t.revokeAll })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "peak-actions", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { type: "button", disabled: busy, onClick: () => setConfirm(key2), children: t.revokeAll }) }))
     ] })
   ] });
 }, (a, b) => a.t === b.t && a.lang === b.lang && a.zone === b.zone && a.peakEnd === b.peakEnd && a.change.busy === b.change.busy && a.change.submit === b.change.submit && a.data.generation === b.data.generation && a.data.revision === b.data.revision && a.data.revokeAll === b.data.revokeAll && a.data.quota?.remaining === 0 === (b.data.quota?.remaining === 0) && a.extra.serial === b.extra.serial && sameGrants(a.extra.grants, b.extra.grants) && sameGrants(a.extra.once, b.extra.once));
 
 // src/client/Protection.tsx
 var import_react14 = require("react");
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function Protection({ host, t }) {
   const form = host.configForms?.get?.("peak-guard");
-  return form ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.unavailable });
+  return form ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Control, { form, t }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.unavailable });
 }
 function Control({ form, t }) {
   const state = (0, import_react14.useSyncExternalStore)((0, import_react14.useCallback)((cb) => form.subscribe(cb), [form]), () => form.getSnapshot());
@@ -3292,12 +3594,12 @@ function Control({ form, t }) {
     }
   }
   if (state.status !== "ready" || state.value?.policy?.schema !== 1 || state.revision === void 0) {
-    return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.unavailable });
+    return state.status === "loading" ? null : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.unavailable });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "peak-policy-control", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "peak-row peak-row-check", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t.protect }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-policy-control", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row peak-row-check", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.protect }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
         "input",
         {
           type: "checkbox",
@@ -3308,32 +3610,44 @@ function Control({ form, t }) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { children: t.protectionScope }),
-    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { className: "peak-meta", children: t.readOnly }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.protectionScope }),
+    !state.writable && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { className: "peak-meta", children: t.readOnly }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { className: "peak-callout", "data-tone": "danger", role: "alert", children: t.saveError })
   ] });
 }
 
 // src/client.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 var inject = ["slots", "locale", "configForms"];
+var styles2 = /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("style", { children: settings_default + notice_default });
 function Panel({ context, clock }) {
   const host = context.locale;
   const lang = (0, import_react15.useSyncExternalStore)((0, import_react15.useCallback)((cb) => host.subscribe(cb), [host]), () => language(host), () => language(host));
   const prefs = usePreferences();
   const t = translations[lang];
   const reading = useReading(clock);
+  const [page, setPage] = (0, import_react15.useState)("rates");
+  const [provider, setProvider] = (0, import_react15.useState)(routes[0]);
+  const plannerLink = (0, import_react15.useRef)(null);
+  const planWith = (0, import_react15.useCallback)((next) => {
+    setProvider(next);
+    setPage("plan");
+    plannerLink.current?.focus();
+  }, []);
   const quotaChange = useChange(clock.changes, "quota");
   const approvalChange = useChange(clock.changes, "approvals");
   const peakEnd = reading && quotaWindow(reading.time)?.end;
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("section", { lang, className: "peak-settings", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("style", { children: settings_default }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("header", { className: "peak-header", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { children: t.meta.title }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("p", { className: "peak-subtitle", children: t.meta.description }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
+  const quota = reading?.data.quota;
+  const hasAccess = !!(quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice);
+  const current2 = page === "access" && !hasAccess ? "rates" : page;
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("section", { lang, className: "peak-settings", children: [
+    styles2,
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("header", { className: "peak-header", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { children: t.meta.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("p", { className: "peak-subtitle", children: t.meta.description }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { role: "group", "aria-label": t.language, className: "peak-languages", children: ["auto", ...Object.keys(languages)].map((id) => {
         const selected2 = (prefs.language ?? "auto") === id;
-        return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           "button",
           {
             type: "button",
@@ -3346,43 +3660,92 @@ function Panel({ context, clock }) {
         );
       }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Rates, { reading, lang, t }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group peak-policy", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.diagnosis.profile }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Protection, { host: context, t })
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("nav", { className: "peak-navigation", "aria-label": t.meta.title, children: ["rates", "reminders", "access", "plan"].map((id) => id !== "access" || hasAccess ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      "button",
+      {
+        type: "button",
+        ref: id === "plan" ? plannerLink : void 0,
+        "aria-current": current2 === id ? "page" : void 0,
+        onClick: () => setPage(id),
+        children: t.ui[id]
+      },
+      id
+    ) : null) }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-overview", hidden: current2 === "access" && !!reading, children: [
+      reading ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: reading.data.mode === "enforce" ? t.ui.on : t.ui.off }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("b", { children: t.diagnosis.unconfirmed }),
+      quota && (peakEnd || quota.unavailable) && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+        "button",
+        {
+          type: "button",
+          onClick: () => setPage("access"),
+          className: quota.unavailable || quota.remaining === 0 ? "peak-inline-danger" : void 0,
+          children: [
+            quota.unavailable ? t.paused : quota.remaining === null ? t.unlimited : t.balance.replace("{n}", String(quota.remaining)).replace("{max}", String(quota.limit)),
+            " →"
+          ]
+        }
+      )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group peak-local", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.diagnosis.address }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-display-options", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-mode", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.mode }),
-            /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)(
-              "select",
-              {
-                value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
-                onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
-                children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "warn", children: t.warn }),
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "block", children: t.block }),
-                  /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: "off", children: t.off })
-                ]
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.scope })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t.lead }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
-            const lead = leads.find((n) => String(n) === e.target.value);
-            if (lead !== void 0) setPreference({ lead });
-          }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
-        ] })
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ChangeNotice, { change: quotaChange, t }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ChangeNotice, { change: approvalChange, t }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-page", hidden: current2 !== "rates", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Rates, { reading, lang, t, onPlan: planWith }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-group peak-policy", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t.diagnosis.profile }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Protection, { host: context, t })
       ] })
     ] }),
-    (reading?.data.quota || reading?.data.exceptions || quotaChange.notice || approvalChange.notice) && /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-exceptions", children: [
-      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-page", hidden: current2 !== "reminders", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-group peak-local", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t.diagnosis.address }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-display-options", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-mode", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "peak-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t.mode }),
+              /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
+                "select",
+                {
+                  value: !prefs.enabled ? "off" : prefs.block ? "block" : "warn",
+                  onChange: (e) => setPreference({ enabled: e.target.value !== "off", block: e.target.value === "block" }),
+                  children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "warn", children: t.warn }),
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "block", children: t.block }),
+                    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: "off", children: t.off })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { children: t.scope })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "peak-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: t.lead }),
+            /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("select", { disabled: !prefs.enabled, value: prefs.lead, onChange: (e) => {
+              const lead = leads.find((n) => String(n) === e.target.value);
+              if (lead !== void 0) setPreference({ lead });
+            }, children: leads.map((n) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("option", { value: n, children: n ? t.before.replace("{n}", String(n)) : t.noLead }, n)) })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t.referenceTitle }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { children: t.referenceHint }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "peak-reminders", children: references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("label", { className: "peak-row peak-row-check", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: name }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+            "input",
+            {
+              type: "checkbox",
+              "aria-label": name,
+              checked: !!prefs[id],
+              disabled: !prefs.enabled,
+              onChange: (event) => setPreference({ [id]: event.target.checked })
+            }
+          )
+        ] }, id)) })
+      ] })
+    ] }),
+    hasAccess && /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "peak-exceptions", hidden: current2 !== "access", children: [
+      reading?.data.quota && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         QuotaControl,
         {
           change: quotaChange,
@@ -3392,8 +3755,7 @@ function Panel({ context, clock }) {
         },
         reading.data.generation + ":" + reading.data.quota.next
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ChangeNotice, { change: quotaChange, t }),
-      reading?.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      reading?.data.exceptions && peakEnd != null && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
         ApprovalList,
         {
           change: approvalChange,
@@ -3404,40 +3766,22 @@ function Panel({ context, clock }) {
           t,
           lang
         }
-      ),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ChangeNotice, { change: approvalChange, t })
+      )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Planner, { t, lang }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "peak-group", role: "group", "aria-label": t.referenceTitle, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t.referenceTitle }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { children: t.referenceHint }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "peak-reminders", children: references.map(({ id, name }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "peak-row peak-row-check", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: name }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-          "input",
-          {
-            type: "checkbox",
-            "aria-label": name,
-            checked: !!prefs[id],
-            disabled: !prefs.enabled,
-            onChange: (event) => setPreference({ [id]: event.target.checked })
-          }
-        )
-      ] }, id)) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("small", { role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
-    ] })
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { hidden: current2 !== "plan", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Planner, { t, lang, hostZone: reading?.zone, provider, onProvider: setProvider }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("small", { hidden: !prefs.temporary && current2 !== "reminders", role: "status", className: prefs.temporary ? "peak-callout" : "peak-meta", "data-tone": prefs.temporary ? "warn" : void 0, children: prefs.temporary ? t.temporary : t.local })
   ] });
 }
 function apply(host) {
   const { slots, locale } = host;
   const clock = createClock(host);
-  mountComposer(host, (scope, sessionId) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Warning, { clock, host: scope, sessionId, language: () => language(locale) }));
-  optionalSlot(host, "settings.section.icon", ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("img", { src: icon_default, alt: "", width: size, height: size }));
+  mountComposer(host, (scope, sessionId) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Warning, { clock, host: scope, sessionId, language: () => language(locale) }));
+  optionalSlot(host, "settings.section.icon", ({ size }) => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("img", { src: icon_default, alt: "", width: size, height: size }));
   slots.inject("settings.section", () => slots.register({
     name: "settings.section",
     id: "peak-guard",
     order: 40,
     label: () => translations[language(locale)].meta.title
-  }, () => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(Panel, { context: host, clock })));
+  }, () => /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(Panel, { context: host, clock })));
 }
 ;return module.exports}});

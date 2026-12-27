@@ -1,0 +1,15 @@
+.peak-change-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(46ch, 100%);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.peak-change-notice button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

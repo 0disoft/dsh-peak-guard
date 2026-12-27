@@ -1,4 +1,19 @@
 {
+  "ui": {
+    "estimate": "예상 만료 · {time}",
+    "rates": "요금 비교",
+    "reminders": "알림 설정",
+    "access": "예외와 한도",
+    "plan": "작업 계획",
+    "price": "현재 요금",
+    "next": "다음 전환",
+    "use": "이 시각으로 변경",
+    "adjust": "시작 시각 이동",
+    "session": "세션",
+    "on": "호출 보호 켜짐",
+    "off": "호출 보호 꺼짐",
+    "withProvider": "이 공급자로 작업 시간 확인"
+  },
   "planner": {
     "title": "작업 시간 미리보기",
     "provider": "공급자",

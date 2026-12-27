@@ -915,6 +915,21 @@ defineMethod("transform", [
 
 // locale/en.json
 var en_default = {
+  ui: {
+    estimate: "Estimated expiry · {time}",
+    rates: "Rates",
+    reminders: "Reminders",
+    access: "Approvals & limit",
+    plan: "Planner",
+    price: "Current rate",
+    next: "Next change",
+    use: "Use this start",
+    adjust: "Adjust start time",
+    session: "Session",
+    on: "Protection on",
+    off: "Protection off",
+    withProvider: "Plan with this provider"
+  },
   planner: {
     title: "Plan a task",
     provider: "Provider",
@@ -1047,6 +1062,21 @@ var en_default = {
 
 // locale/ko.json
 var ko_default = {
+  ui: {
+    estimate: "예상 만료 · {time}",
+    rates: "요금 비교",
+    reminders: "알림 설정",
+    access: "예외와 한도",
+    plan: "작업 계획",
+    price: "현재 요금",
+    next: "다음 전환",
+    use: "이 시각으로 변경",
+    adjust: "시작 시각 이동",
+    session: "세션",
+    on: "호출 보호 켜짐",
+    off: "호출 보호 꺼짐",
+    withProvider: "이 공급자로 작업 시간 확인"
+  },
   planner: {
     title: "작업 시간 미리보기",
     provider: "공급자",
@@ -1179,6 +1209,21 @@ var ko_default = {
 
 // locale/zh.json
 var zh_default = {
+  ui: {
+    estimate: "预计到期 · {time}",
+    rates: "费率对比",
+    reminders: "提醒设置",
+    access: "例外与限额",
+    plan: "任务规划",
+    price: "当前费率",
+    next: "下次变化",
+    use: "使用此开始时间",
+    adjust: "调整开始时间",
+    session: "会话",
+    on: "保护已开启",
+    off: "保护已关闭",
+    withProvider: "使用此供应商规划任务"
+  },
   planner: {
     title: "任务时间预览",
     provider: "服务商",
@@ -1311,6 +1356,21 @@ var zh_default = {
 
 // locale/hi.json
 var hi_default = {
+  ui: {
+    estimate: "अनुमानित समाप्ति · {time}",
+    rates: "दरें",
+    reminders: "सूचनाएँ",
+    access: "अनुमति और सीमा",
+    plan: "योजना",
+    price: "मौजूदा दर",
+    next: "अगला बदलाव",
+    use: "इस समय से शुरू करें",
+    adjust: "शुरू होने का समय बदलें",
+    session: "सत्र",
+    on: "सुरक्षा चालू",
+    off: "सुरक्षा बंद",
+    withProvider: "इस प्रदाता के साथ योजना बनाएँ"
+  },
   planner: {
     title: "कार्य की योजना",
     provider: "प्रदाता",
@@ -1443,6 +1503,21 @@ var hi_default = {
 
 // locale/es.json
 var es_default = {
+  ui: {
+    estimate: "Caducidad prevista · {time}",
+    rates: "Tarifas",
+    reminders: "Avisos",
+    access: "Permisos y límite",
+    plan: "Planificar",
+    price: "Tarifa actual",
+    next: "Próximo cambio",
+    use: "Usar este inicio",
+    adjust: "Ajustar inicio",
+    session: "Sesión",
+    on: "Protección activa",
+    off: "Protección inactiva",
+    withProvider: "Planificar con este proveedor"
+  },
   planner: {
     title: "Planificar una tarea",
     provider: "Proveedor",
@@ -1575,6 +1650,21 @@ var es_default = {
 
 // locale/fr.json
 var fr_default = {
+  ui: {
+    estimate: "Expiration estimée · {time}",
+    rates: "Tarifs",
+    reminders: "Alertes",
+    access: "Accès et plafond",
+    plan: "Planifier",
+    price: "Tarif actuel",
+    next: "Prochain changement",
+    use: "Choisir ce début",
+    adjust: "Ajuster le début",
+    session: "Session",
+    on: "Protection activée",
+    off: "Protection désactivée",
+    withProvider: "Planifier avec ce fournisseur"
+  },
   planner: {
     title: "Planifier une tâche",
     provider: "Fournisseur",

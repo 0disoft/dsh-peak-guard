@@ -1,4 +1,19 @@
 {
+  "ui": {
+    "estimate": "Estimated expiry · {time}",
+    "rates": "Rates",
+    "reminders": "Reminders",
+    "access": "Approvals & limit",
+    "plan": "Planner",
+    "price": "Current rate",
+    "next": "Next change",
+    "use": "Use this start",
+    "adjust": "Adjust start time",
+    "session": "Session",
+    "on": "Protection on",
+    "off": "Protection off",
+    "withProvider": "Plan with this provider"
+  },
   "planner": {
     "title": "Plan a task",
     "provider": "Provider",

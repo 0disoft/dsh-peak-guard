@@ -1,3 +1,4 @@
+import { localFormatter } from './localTime.ts'
 import y2026 from '../../data/holidays/2026.json'
 import y2027 from '../../data/holidays/2027.json'
 
@@ -77,8 +78,5 @@ function schedule(now: number, useCalendar: boolean): Schedule {
 }
 
 export function formatLocal(time: number, locale: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    month: 'short', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit',
-    hourCycle: 'h23', timeZone, timeZoneName: 'short',
-  }).format(time)
+  return localFormatter(locale, timeZone).format(time)
 }

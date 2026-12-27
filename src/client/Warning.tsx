@@ -11,18 +11,10 @@ import { ChangeNotice } from './ChangeNotice.tsx'
 import { Diagnosis } from './Diagnosis.tsx'
 import css from './composer.css'
 import { placeholder, useTarget, type Host } from './harness.ts'
+import noticeCss from './notice.css'
+import { formatEnd } from './clockLabel.ts'
 
-// All composers in this window share the clock's current time zone.
-let cached: { lang: Language; zone?: string; formatter: Intl.DateTimeFormat } | undefined
-function formatEnd(end: number, lang: Language, zone?: string) {
-  if (!cached || cached.lang !== lang || cached.zone !== zone) {
-    const formatter = new Intl.DateTimeFormat(lang, {
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone,
-    })
-    cached = { lang, zone, formatter }
-  }
-  return cached.formatter.format(end)
-}
+const styles = <style>{css + noticeCss}</style>
 
 export function Warning({ clock, host, sessionId, language }: {
   clock: Clock
@@ -71,22 +63,32 @@ export function Warning({ clock, host, sessionId, language }: {
 
   const schedule = reading && route ? scheduleFor(reading.data, route) : undefined
   const change = useChange(clock.changes, "session:" + sessionId)
-  const diagnosis = <><ChangeNotice change={change} t={t} /><Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
-    grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} /></>
-  if (route && route !== 'reference' && (!reading || schedule?.state === 'unknown')) return <>
-    <style>{css}</style>{diagnosis}<span lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>{reading ? t.unknown : t.checking}</span>
-  </>
-  if (!warning) return <><style>{css}</style>{diagnosis}</>
-  const remaining = t.minutes.replace('{n}', String(grant && reading ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes))
+  const unknown = route && route !== 'reference' && (!reading || schedule?.state === 'unknown')
+  const remaining = warning && t.minutes.replace('{n}', String(grant && reading
+    ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes))
+  const label = stopped ? quota?.unavailable ? t.paused : t.empty
+    : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge
+    : route === 'reference' ? t.referenceBadge : warning?.upcoming ? t.soon : target === 'official' ? '2×' : t.short
   return <>
-    <style>{css}</style>{diagnosis}
-    <span lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target} title={text} aria-label={text + ' · ' + remaining}>
-      {stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === 'reference' ? t.referenceBadge : warning.upcoming ? t.soon : target === 'official' ? '2×' : t.short}<span>· {balance && !stopped ? balance : remaining}</span>
-    </span>
-    {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
-      key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
-      clock={clock} change={change} lang={lang} supportsOnce={!!extra.once} t={t} allowed={!!held} time={time}
-      target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
-        serial: extra.serial, peakEnd: warning.end }} />}
+    {styles}
+    <div className="peak-tools" lang={lang} role="group" aria-label={t.meta.title}>
+      <ChangeNotice change={change} t={t} />
+      <Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
+        grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} />
+      {unknown ? <span role="status" lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>
+        {reading ? t.unknown : t.checking}
+      </span> : warning && <>
+        <span role="status" lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target}
+          title={text} aria-label={text + ' · ' + remaining}>
+          {label}<span>· {balance && !stopped ? balance : remaining}</span>
+        </span>
+        {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
+          key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
+          clock={clock} change={change} lang={lang} supportsOnce={!!extra.once} now={reading?.time}
+          zone={reading?.zone} t={t} allowed={!!held} time={time}
+          target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
+            serial: extra.serial, peakEnd: warning.end }} />}
+      </>}
+    </div>
   </>
 }

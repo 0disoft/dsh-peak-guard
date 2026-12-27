@@ -1,4 +1,19 @@
 {
+  "ui": {
+    "estimate": "预计到期 · {time}",
+    "rates": "费率对比",
+    "reminders": "提醒设置",
+    "access": "例外与限额",
+    "plan": "任务规划",
+    "price": "当前费率",
+    "next": "下次变化",
+    "use": "使用此开始时间",
+    "adjust": "调整开始时间",
+    "session": "会话",
+    "on": "保护已开启",
+    "off": "保护已关闭",
+    "withProvider": "使用此供应商规划任务"
+  },
   "planner": {
     "title": "任务时间预览",
     "provider": "服务商",

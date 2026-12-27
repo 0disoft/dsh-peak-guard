@@ -1,4 +1,19 @@
 {
+  "ui": {
+    "estimate": "Caducidad prevista · {time}",
+    "rates": "Tarifas",
+    "reminders": "Avisos",
+    "access": "Permisos y límite",
+    "plan": "Planificar",
+    "price": "Tarifa actual",
+    "next": "Próximo cambio",
+    "use": "Usar este inicio",
+    "adjust": "Ajustar inicio",
+    "session": "Sesión",
+    "on": "Protección activa",
+    "off": "Protección inactiva",
+    "withProvider": "Planificar con este proveedor"
+  },
   "planner": {
     "title": "Planificar una tarea",
     "provider": "Proveedor",

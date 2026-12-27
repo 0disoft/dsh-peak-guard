@@ -124,7 +124,9 @@ body[data-ds-dark-theme] .peak-exception select {
 
 .peak-exception dialog {
   margin: auto;
-  padding: var(--peak-space-6);
+  padding: clamp(1rem, 4vw, var(--peak-space-6));
+  max-height: 86dvh;
+  overflow-y: auto;
   box-sizing: border-box;
   width: var(--peak-dialog-width);
   border: 0;
@@ -158,6 +160,8 @@ body[data-ds-dark-theme] .peak-exception select {
 }
 
 .peak-exception .peak-dialog-target {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
   font-size: var(--peak-text-small);
   color: var(--peak-fg-secondary);
 }
@@ -236,31 +240,46 @@ body[data-ds-dark-theme] .peak-exception select {
   padding: .6em 1.15em;
 }
 
-.peak-change-notice {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  max-width: min(46ch, 100%);
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.peak-change-notice button {
-  background: transparent;
-  border: none;
-  color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .peak-exception:lang(ko) dialog { word-break: keep-all; }
-.peak-exception .peak-dialog-consent:first-of-type { color: inherit; }
-.peak-exception .peak-dialog-consent:first-of-type::first-line,
-.peak-session-report p:first-child { color: inherit; font-weight: 550; }
-.peak-exception .peak-dialog-consent + p,
-.peak-session-report p:not(:first-child) { font-size: var(--peak-text-small); color: var(--peak-fg-secondary); }
 .peak-exception footer button:first-child { background: transparent; }
 .peak-exception .peak-dialog-row select { min-width: 0; }
-.peak-exception .peak-dialog-target { font-variant-numeric: tabular-nums; }
 @media (forced-colors: active) {
   .peak-exception button, .peak-exception dialog { outline: 1px solid ButtonText; }
+}
+
+.peak-tools {
+  display: inline-flex;
+  gap: .25rem .55rem;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+.peak-tools .peak-exception { max-width: 100%; min-width: 0; }
+.peak-tools [data-peak-guard] { line-height: 1.55; }
+.peak-tools .peak-exception > button { min-height: 1.85rem; }
+.peak-tools .peak-diagnosis > input { min-height: 1.85rem; }
+.peak-tools [data-peak-guard=locked],
+.peak-tools [data-peak-guard=official] { color: #a12533; }
+body[data-ds-dark-theme] .peak-tools :is([data-peak-guard=locked],[data-peak-guard=official]) { color: #ffaaa3; }
+.peak-exception dialog .peak-decision {
+  background: var(--peak-control-bg);
+  margin: .7rem 0;
+  padding: .75rem .9rem;
+  font-size: var(--peak-text-dialog);
+  line-height: 1.6;
+  font-weight: 600;
+}
+.peak-exception .peak-decision p { margin: 0; }
+.peak-exception .peak-decision b { display: block; margin-top: .4rem; }
+.peak-exception dialog ul { padding-inline-start: 1.25rem; margin: .9rem 0; }
+.peak-exception dialog li { line-height: 1.6; margin-top: .3rem; }
+.peak-exception .peak-dialog-consent,
+.peak-session-report p:not(.peak-decision) { font-size: var(--peak-text-small); color: var(--peak-fg-secondary); }
+.peak-session-report .peak-dialog-target { margin-block: 1.2rem .45rem; }
+.peak-session-report p.peak-diagnosis-mode { font-weight: 600; }
+@media (max-width: 26rem) {
+  .peak-exception .peak-dialog-row select { width: 100%; }
+  .peak-exception dialog footer button { flex: 1 1 auto; }
 }

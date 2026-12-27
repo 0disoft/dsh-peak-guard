@@ -1,66 +1,38 @@
-import { useEffect, useMemo, useReducer } from 'react'
-import { calendarYears, evaluatePeak, weekdayPeak, formatLocal, type Schedule } from '../shared/pricing.ts'
-import { evaluateFor, type DisplayRoute } from '../shared/billing.ts'
+import { memo, useEffect, useMemo, useReducer } from 'react'
+import { calendarYears, evaluatePeak, weekdayPeak, type Schedule } from '../shared/pricing.ts'
+import { dailyPeaks, protectedRoutes, Track, type Day, type PlannerRoute } from './Timeline.tsx'
+import { localFormatter } from '../shared/localTime.ts'
 import type { Reading } from './clock.ts'
 
 type Labels = typeof import('../../locale/en.json')
 
-// Use the device's local day, including 23/25-hour days. The schedule itself
-// stays anchored to Beijing. A partial day outside calendar coverage is omitted.
-function dailyPeaks(route: DisplayRoute, start: number, end: number) {
-  const peaks = []
-  for (let time = start; time < end;) {
-    const slot = evaluateFor(route, time)
-    if (!slot.nextChange || slot.nextChange <= time) return []
-    const until = Math.min(slot.nextChange, end)
-    if (slot.state === 'peak') peaks.push({ time, until })
-    time = until
-  }
-  return peaks
-}
-
-type Day = { start: number; end: number; peaks: ReturnType<typeof dailyPeaks> }
-
-function DaySchedule({ now, day, lang, t }: { now?: number; day: Day; lang: string; t: Labels }) {
-  const { start, end, peaks } = day
-  if (!peaks.length) return null
-  const percent = (ms: number) => 100 * ms / (end - start) + '%'
-  const format = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+function DaySchedule({ now, day, format }: { now?: number; day: Day; format: Intl.DateTimeFormat }) {
+  const { end, peaks } = day
+  if (!peaks.length) return <span>—</span>
   const ranges = peaks.map(({ time, until }) => format.format(time) + '–' + (until === end ? '24:00' : format.format(until)))
   return <div className="peak-day">
-    <div className="peak-track" aria-hidden="true">
-      {peaks.map(({ time, until }) => <span key={time} style={{ left: percent(time - start), width: percent(until - time) }} />)}
-      {now !== undefined && <i style={{ left: percent(now - start) }} title={format.format(now)} />}
-    </div>
+    <Track day={day} now={now} />
     <div className="peak-ranges">
-      <span>{t.todayPeak}</span>
       {ranges.map((range, i) => <span key={i}>{range}</span>)}
     </div>
   </div>
 }
 
-function RateRow({ names, schedule, t, lang, zone, calendar, now, day }: {
-  now?: number; day: Day
-  names: string; calendar?: boolean; schedule: Schedule; t: Labels; lang: string; zone?: string
+function Transition({ schedule, rows, t, full, calendar }: {
+  schedule: Schedule; rows: number; t: Labels; full: Intl.DateTimeFormat; calendar?: boolean
 }) {
-  const { state, reason, nextChange } = schedule
-  const expiry = calendar && nextChange !== null && evaluatePeak(nextChange).state === 'unknown' && state !== 'peak'
-  const label = state === 'peak' ? t.end : expiry ? t.expiry : t.start
-  return <div className="peak-rate" data-state={state}>
-    <div className="peak-rate-main">
-      <strong>{t[state]}</strong>
-      {(reason === 'holiday' || reason === 'weekend') && <span className="peak-reason">{t[reason]}</span>}
-      {nextChange !== null && <div className="peak-transition">
-        <span>{label}</span>
-        <time className="peak-num" dateTime={new Date(nextChange).toISOString()}>{formatLocal(nextChange, lang, zone)}</time>
-      </div>}
-    </div>
-    <span className="peak-providers">{names}</span>
-    {state !== 'unknown' && <DaySchedule now={now} day={day} lang={lang} t={t} />}
-  </div>
+  const { state, nextChange } = schedule
+  if (nextChange === null) return <td rowSpan={rows}>—</td>
+  const expired = calendar && evaluatePeak(nextChange).state === 'unknown'
+  return <td rowSpan={rows} className="peak-transition">
+    <small>{state === 'peak' ? t.end : expired ? t.expiry : t.start}</small>
+    <time dateTime={new Date(nextChange).toISOString()}>{full.format(nextChange)}</time>
+  </td>
 }
 
-export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels; lang: string }) {
+export const Rates = memo(function Rates({ reading, t, lang, onPlan }: {
+  reading: Reading | null; t: Labels; lang: string; onPlan: (provider: PlannerRoute) => void
+}) {
   const now = reading?.time ?? Date.now()
   const official = reading?.data ?? evaluatePeak(now)
   const cc = reading?.data.commandcode ?? weekdayPeak(now)
@@ -98,14 +70,48 @@ export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels
     china.peaks.length === weekday.peaks.length && china.peaks.every(({ time, until }, i) =>
       time === weekday.peaks[i].time && until === weekday.peaks[i].until)
   const year = new Date(now + 8 * 3600000).getUTCFullYear()
-  const shared = { now: reading?.time, t, lang, zone: reading?.zone }
+  const zone = reading?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
+  const [full, format] = useMemo(() => [
+    localFormatter(lang, zone),
+    new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }),
+  ], [lang, zone])
+  const shared = { t, full }
+  const common = <DaySchedule now={reading?.time} day={china} format={format} />
+  const weekdays = same ? common : <DaySchedule now={reading?.time} day={weekday} format={format} />
   const names = 'DeepSeek · Alibaba Cloud'
-  const command = 'Command Code'
   return <div className="peak-rate-wrap">
-    {!reading && <strong role="status">{t.diagnosis.unconfirmed} · {t.diagnosis.preview}</strong>}
-    <div className="peak-rates" aria-live="polite">
-      <RateRow {...shared} calendar day={china} schedule={official} names={same ? names + ' · ' + command : names} />
-      {!same && <RateRow {...shared} day={weekday} schedule={cc} names={command} />}
+    {!reading && <strong role="status">{t.diagnosis.preview}</strong>}
+    <table className="peak-rates" aria-label={t.ui.rates}>
+      <thead><tr>
+        <th scope="col">{t.planner.provider}</th><th scope="col">{t.ui.price}</th>
+        <th scope="col">{t.ui.next}</th><th scope="col">{t.todayPeak}</th>
+      </tr></thead>
+      <tbody>{protectedRoutes.map((provider, i) => {
+        const { id } = provider
+        const isCC = id === 'commandcode'
+        const schedule = isCC ? cc : official
+        const { state, reason } = schedule
+        return <tr key={id} data-state={state}>
+          <th scope="row"><button type="button" title={t.ui.withProvider}
+            aria-label={provider.name + ' · ' + t.ui.withProvider} onClick={() => onPlan(provider)}>
+            {provider.name.split(' · ')[0]}<span aria-hidden="true"> →</span>
+          </button></th>
+          <td><strong>{t[state]}</strong>
+            {(reason === 'holiday' || reason === 'weekend') && <small>{t[reason]}</small>}
+          </td>
+          {i === 0 && <Transition {...shared} schedule={official} rows={same ? protectedRoutes.length : protectedRoutes.length - 1} calendar />}
+          {isCC && !same && <Transition {...shared} schedule={cc} rows={1} />}
+          <td>{state === 'unknown' ? '—' : isCC ? weekdays : common}</td>
+        </tr>
+      })}</tbody>
+    </table>
+    <div className="peak-mobile-day">
+      <b>{t.todayPeak}</b>
+      {official.state !== 'unknown' && china.peaks.length > 0 && <>
+        {!same && <small>{names}</small>}{common}
+      </>}
+      {!same && weekday.peaks.length > 0 && <><small>Command Code</small>{weekdays}</>}
+      {!china.peaks.length && !weekday.peaks.length && (official.state === 'unknown' ? t.unknown : t.planner.none)}
     </div>
     {reading && !reading.data.commandcode && <small>Command Code · {t.diagnosis.unreported}</small>}
     {official.state === 'unknown' ? <p className="peak-callout" data-tone="danger" role="status">{names} · {t.expired}</p>
@@ -116,4 +122,12 @@ export function Rates({ reading, t, lang }: { reading: Reading | null; t: Labels
     </div>
     <small className="peak-meta">{t.coverage.replace('{years}', calendarYears.join(', '))}</small>
   </div>
-}
+}, (a, b) => {
+  if (a.lang !== b.lang || a.t !== b.t || a.onPlan !== b.onPlan) return false
+  if (!a.reading || !b.reading) return a.reading === b.reading
+  // Verified price boundaries fall on whole minutes. Changes to approvals
+  // and quota between ticks do not change the schedule or the minute marker.
+  return a.reading.zone === b.reading.zone &&
+    !!a.reading.data.commandcode === !!b.reading.data.commandcode &&
+    Math.floor(a.reading.time / 60000) === Math.floor(b.reading.time / 60000)
+})

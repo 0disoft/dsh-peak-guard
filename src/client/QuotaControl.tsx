@@ -18,6 +18,14 @@ export function QuotaControl({ change, data, quota, t }: {
   }
   if (quota.unavailable) return <div className="peak-group"><small className="peak-callout" data-tone="danger" role="alert">{t.quotaError}</small></div>
   return <div className="peak-group peak-limit">
+    {quotaWindow(data.issuedAt) && <div className="peak-kv peak-balance" data-tone={quota.remaining === 0 ? 'danger' : undefined}>
+      {quota.remaining === 0 && <span className="peak-balance-status">{t.paused}</span>}
+      <strong>{quota.remaining === null ? t.unlimited :
+        t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit))}</strong>
+      {quota.limit > 0 && quota.remaining !== null &&
+        <meter min={0} max={quota.limit} value={quota.remaining} aria-label={t.ui.access}
+          aria-valuetext={t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit))} />}
+    </div>}
     <div className="peak-limit-edit">
       <label className="peak-row">
         <span>{t.quota}</span>
@@ -29,10 +37,5 @@ export function QuotaControl({ change, data, quota, t }: {
       </div>
     </div>
     <small>{t.quotaHint}</small>
-    {quotaWindow(data.issuedAt) && <div className="peak-kv peak-balance" data-tone={quota.remaining === 0 ? 'danger' : undefined}>
-      {quota.remaining === 0 && <span className="peak-balance-status">{t.paused}</span>}
-      <strong>{quota.remaining === null ? t.unlimited :
-        t.balance.replace('{n}', String(quota.remaining)).replace('{max}', String(quota.limit))}</strong>
-    </div>}
   </div>
 }

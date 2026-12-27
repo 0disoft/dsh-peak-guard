@@ -1,3 +1,17 @@
+// src/shared/localTime.ts
+function localFormatter(locale, timeZone) {
+  return new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone,
+    timeZoneName: "short"
+  });
+}
+
 // data/holidays/2026.json
 var __default = {
   year: 2026,
@@ -87,16 +101,7 @@ function schedule(now, useCalendar) {
   }
 }
 function formatLocal(time, locale, timeZone) {
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone,
-    timeZoneName: "short"
-  }).format(time);
+  return localFormatter(locale, timeZone).format(time);
 }
 
 // src/shared/catalog.ts
