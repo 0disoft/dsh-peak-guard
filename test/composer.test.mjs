@@ -1536,6 +1536,35 @@ test('POST timeout and failed reconciliation leave no replay on reconnect', asyn
   } finally { f.dispose() }
 })
 
+test('confirmed revocations relock only affected sessions before the follow-up read resolves', async () => {
+  for (const all of [false, true]) {
+    const f = await fixture('en', 0, '{"display":"warn","lockWhenDenied":true}')
+    const panel = f.panel()
+    try {
+      await act(async () => f.models.b.set(f.selection()))
+      await f.policy('enforce')
+      const exceptions = { ...active.exceptions, grants: [{ ...approval, sessionId: 'b' }] }
+      await f.response({ sequence: 1, exceptions, revokeAll: true })
+      const locked = id => !!f.blocks.storeFor(id).getSnapshot()
+      assert.ok(!locked('a') && !locked('b'))
+      const resume = f.hold()
+      if (all) {
+        await clickChange(panel, 'Revoke all')
+        await clickChange(panel, 'Revoke all')
+      } else await clickChange(f, 'Revoke')
+      assert.ok(locked('a'))
+      assert.equal(locked('b'), all)
+      assert.equal(f.buttons().filter(b => b.children[0] === 'Revoke').length, all ? 0 : 1)
+      assert.equal(writes(f), 1)
+      const finish = resume()
+      await act(async () => finish())
+      assert.ok(locked('a'))
+      assert.equal(locked('b'), all)
+      assert.deepEqual(f.notices(), [])
+    } finally { panel.close(); f.dispose() }
+  }
+})
+
 test('revocation after the last subscriber leaves refreshes the other window and releases the channel', async () => {
   const channels = new Set()
   class Channel {

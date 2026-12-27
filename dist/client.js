@@ -274,6 +274,7 @@ function createChanges(hostTime, refresh) {
   }
   async function submit(key2, input) {
     if (states.get(key2)?.busy) return;
+    let confirmed;
     const pending2 = { input, hostTime: hostTime() };
     update(key2, { busy: true });
     const controller = new AbortController();
@@ -287,14 +288,16 @@ function createChanges(hostTime, refresh) {
         body: JSON.stringify(input)
       });
       if (controller.signal.aborted) throw Error("Timed out");
-      if (response.status === 204) update(key2);
-      else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
+      if (response.status === 204) {
+        confirmed = input;
+        update(key2);
+      } else if ([400, 403, 409, 503].includes(response.status)) update(key2, { busy: false, notice: rejection(response) });
       else throw Error("Unexpected response");
     } catch {
       update(key2, { busy: true, notice: "changeChecking", pending: pending2 });
     } finally {
       window.clearTimeout(timeout);
-      refresh();
+      refresh(confirmed);
     }
   }
   return {
@@ -470,7 +473,13 @@ function createClock(host) {
     } catch {
     }
   }
-  const changes = createChanges(() => previous?.issuedAt, () => {
+  const changes = createChanges(() => previous?.issuedAt, (confirmed) => {
+    const extra = reading?.data.exceptions;
+    if (reading && extra && confirmed && "serial" in confirmed && ("revokeAll" in confirmed || confirmed.minutes === 0) && reading.data.generation === confirmed.generation && reading.data.revision === confirmed.revision && extra.serial === confirmed.serial) {
+      const keep = (grant) => "sessionId" in confirmed && grant.sessionId !== confirmed.sessionId;
+      const exceptions = { ...extra, grants: extra.grants.filter(keep), once: extra.once?.filter(keep) };
+      publish2({ ...reading, data: { ...reading.data, exceptions } }, true);
+    }
     refresh(void 0, true);
     try {
       if (!listeners2.size && typeof BroadcastChannel !== "undefined") channel = new BroadcastChannel(channelName);
@@ -482,10 +491,10 @@ function createClock(host) {
     }
   });
   const listeners2 = /* @__PURE__ */ new Set();
-  function publish2(next) {
+  function publish2(next, force = false) {
     if (next === reading) return;
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange && meteredIds.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
+    if (!force && reading && next && zone === localZone && reading.data.generation === next.data.generation && reading.data.revokeAll === next.data.revokeAll && reading.data.quota?.serial === next.data.quota?.serial && reading.data.quota?.unavailable === next.data.quota?.unavailable && reading.data.exceptions?.serial === next.data.exceptions?.serial && reading.data.revision === next.data.revision && reading.data.mode === next.data.mode && reading.data.nextChange === next.data.nextChange && reading.data.reason === next.data.reason && nextTick(next.data, reading.time) === nextTick(next.data, next.time) && reading.data.commandcode?.nextChange === next.data.commandcode?.nextChange && meteredIds.every((p) => reading?.data.actions[p] === next.data.actions[p])) return;
     zone = localZone;
     reading = next && { ...next, zone };
     for (const fn of listeners2) fn();

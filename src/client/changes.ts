@@ -41,7 +41,7 @@ function reconcile({ input, hostTime }: Pending, data: Snapshot): Notice {
   return grant.until >= earliest && grant.until <= latest ? 'changeMatched' : 'changeUnknown'
 }
 
-export function createChanges(hostTime: () => number | undefined, refresh: () => void) {
+export function createChanges(hostTime: () => number | undefined, refresh: (confirmed?: Mutation) => void) {
   const states = new Map<string, State>()
   const listeners = new Map<string, Set<() => void>>()
   function update(key: string, state?: State) {
@@ -51,6 +51,7 @@ export function createChanges(hostTime: () => number | undefined, refresh: () =>
   }
   async function submit(key: string, input: Mutation) {
     if (states.get(key)?.busy) return
+    let confirmed: Mutation | undefined
     const pending = { input, hostTime: hostTime() }
     update(key, { busy: true })
     const controller = new AbortController()
@@ -62,14 +63,16 @@ export function createChanges(hostTime: () => number | undefined, refresh: () =>
         body: JSON.stringify(input),
       })
       if (controller.signal.aborted) throw Error('Timed out')
-      if (response.status === 204) update(key)
-      else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
+      if (response.status === 204) {
+        confirmed = input
+        update(key)
+      } else if ([400, 403, 409, 503].includes(response.status)) update(key, { busy: false, notice: rejection(response) })
       else throw Error('Unexpected response')
     } catch {
       update(key, { busy: true, notice: 'changeChecking', pending })
     } finally {
       window.clearTimeout(timeout)
-      refresh()
+      refresh(confirmed)
     }
   }
   return {

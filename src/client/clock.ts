@@ -4,7 +4,7 @@ import { decodeDecision, validateDecision } from './decision.ts'
 import { useSyncExternalStore } from 'react'
 import type { Host } from './harness.ts'
 import { evaluateFor, meteredIds, scheduleFor, type DisplayRoute } from '../shared/billing.ts'
-import type { Snapshot } from '../shared/target.ts'
+import type { Grant, Snapshot } from '../shared/target.ts'
 
 // One read for the whole profile. Bind its provider decision to the current
 // session selection at render time; only explicit owner changes submit a target.
@@ -44,7 +44,18 @@ export function createClock(host: Host) {
     channel = undefined
     try { current?.close() } catch { /* Continue removing local subscriptions. */ }
   }
-  const changes = createChanges(() => previous?.issuedAt, () => {
+  const changes = createChanges(() => previous?.issuedAt, confirmed => {
+    // Drop confirmed revocations from the view only. Keep the original delta
+    // base intact and never revoke a newer grant received during the POST.
+    const extra = reading?.data.exceptions
+    if (reading && extra && confirmed && 'serial' in confirmed &&
+      ('revokeAll' in confirmed || confirmed.minutes === 0) &&
+      reading.data.generation === confirmed.generation && reading.data.revision === confirmed.revision &&
+      extra.serial === confirmed.serial) {
+      const keep = (grant: Grant) => 'sessionId' in confirmed && grant.sessionId !== confirmed.sessionId
+      const exceptions = { ...extra, grants: extra.grants.filter(keep), once: extra.once?.filter(keep) }
+      publish({ ...reading, data: { ...reading.data, exceptions } }, true)
+    }
     refresh(undefined, true)
     // The last subscriber may have left while the POST was in flight.
     try {
@@ -54,10 +65,10 @@ export function createClock(host: Host) {
     finally { if (!listeners.size) closeChannel() }
   })
   const listeners = new Set<() => void>()
-  function publish(next: Reading | null) {
+  function publish(next: Reading | null, force = false) {
     if (next === reading) return
     const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    if (reading && next && zone === localZone && reading.data.generation === next.data.generation &&
+    if (!force && reading && next && zone === localZone && reading.data.generation === next.data.generation &&
       reading.data.revokeAll === next.data.revokeAll &&
       reading.data.quota?.serial === next.data.quota?.serial &&
       reading.data.quota?.unavailable === next.data.quota?.unavailable &&
