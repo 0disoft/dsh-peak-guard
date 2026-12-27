@@ -100,6 +100,22 @@ test('aliased duplicate plugins stop migration before the patch or receipt chang
   assert.equal(p.read(), original)
 })
 
+test('aliased policy keys cannot mask mixed or duplicate protection settings', t => {
+  const p = profile(t, 'protectCalls: true')
+  for (const [key, value] of [['policy', '{schema: 1, mode: observe}'], ['protectCalls', 'false']]) {
+    const original = [
+      '- id: other', '  config: {field: &key ' + key + '}',
+      '- id: peak-guard', '  config:', '    protectCalls: true', '    *key : ' + value, '',
+    ].join('\n')
+    writeFileSync(p.path, original)
+    for (const command of ['check', 'apply', 'rollback']) {
+      assert.match(p.run(command, false), /Mixed or duplicate/)
+      assert.equal(p.read(), original)
+      assert.deepEqual(readdirSync(p.dir), ['cordis.patch.yml'])
+    }
+  }
+})
+
 test('mixed or invalid policy and changed mode preserve the original document', t => {
   const p = profile(t, 'protectCalls: true')
   p.run('apply')

@@ -7400,10 +7400,11 @@ function inspect(text, rollback = false) {
   const config = entry.get("config", true);
   if (!config) return null;
   if (!(0, import_yaml.isMap)(config) || config.anchor || config.has("<<")) throw Error("Expected an explicit config mapping");
-  if (config.has("policy") && config.has("protectCalls")) throw Error("Mixed v0 and v1 settings");
-  const pair = config.items.find((p) => ["protectCalls", "policy"].includes(p.key.value));
+  const settings = config.items.filter((p) => matches(p.key, "protectCalls") || matches(p.key, "policy"));
+  if (settings.length > 1) throw Error("Mixed or duplicate Peak Guard settings");
+  const [pair] = settings;
   if (!pair) return null;
-  if (pair.key.anchor || pair.value?.anchor || !pair.value?.range) throw Error("Unsupported setting");
+  if ((0, import_yaml.isAlias)(pair.key) || pair.key.anchor || pair.value?.anchor || !pair.value?.range) throw Error("Unsupported setting");
   const old = pair.key.value === "protectCalls";
   let mode;
   if (old) {
