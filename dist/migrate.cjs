@@ -7405,6 +7405,11 @@ function inspect(text, rollback = false) {
   const [pair] = settings;
   if (!pair) return null;
   if ((0, import_yaml.isAlias)(pair.key) || pair.key.anchor || pair.value?.anchor || !pair.value?.range) throw Error("Unsupported setting");
+  if (entry.anchor) (0, import_yaml.visit)(doc, {
+    Alias(_, alias) {
+      if (alias.resolve(doc) === entry) throw Error("Cannot change a referenced Peak Guard entry");
+    }
+  });
   const old = pair.key.value === "protectCalls";
   let mode;
   if (old) {

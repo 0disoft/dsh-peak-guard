@@ -128,6 +128,29 @@ test('mixed or invalid policy and changed mode preserve the original document', 
   }
 })
 
+test('migration preserves other plugins referencing the complete Peak Guard entry', t => {
+  const p = profile(t, 'protectCalls: true')
+  const shared = [
+    '- &plugin', '  id: peak-guard', '  config: {protectCalls: true}',
+    '- id: other', '  config: {template: *plugin}', '',
+  ].join('\n')
+  writeFileSync(p.path, shared)
+  assert.match(p.run('apply', false), /referenced Peak Guard entry/)
+  assert.equal(p.read(), shared)
+  assert.deepEqual(readdirSync(p.dir), ['cordis.patch.yml'])
+
+  const independent = shared.replace('template:', 'source: &plugin safe, template:')
+  writeFileSync(p.path, independent)
+  p.run('apply')
+  const migrated = shared.replace('protectCalls: true', 'policy: { schema: 1, mode: enforce }')
+  writeFileSync(p.path, migrated)
+  assert.match(p.run('rollback', false), /referenced Peak Guard entry/)
+  assert.equal(p.read(), migrated)
+  writeFileSync(p.path, migrated.replace('template:', 'source: &plugin safe, template:'))
+  p.run('rollback')
+  assert.equal(p.read(), independent)
+})
+
 test('rollback preserves policy anchors referenced outside the replaced mapping', t => {
   const p = profile(t, 'protectCalls: true')
   p.run('apply')
