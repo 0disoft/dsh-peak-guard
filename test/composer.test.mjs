@@ -1489,6 +1489,38 @@ test('lost replies require a fresh full read and never replay an approval', asyn
   }
 })
 
+test('composer and settings serialize revocation of the same approval in either order', async () => {
+  for (const fromPanel of [true, false]) {
+    const f = await fixture('en')
+    const panel = f.panel()
+    try {
+      await f.policy('enforce')
+      const exceptions = { version: 1, serial: 1, grants: [approval], once: [] }
+      const quota = { serial: 1, limit: 2, next: 2, remaining: 2 }
+      await f.response({ exceptions, quota })
+      panel.limit('5')
+      const done = Promise.withResolvers()
+      f.interceptPost(() => done.promise)
+      const composer = () => f.buttons().find(b => b.children[0] === 'Revoke')
+      const settings = () => panel.buttons().find(b => b.props['aria-label'] === 'Revoke · a')
+      const [first, second] = fromPanel ? [settings, composer] : [composer, settings]
+      const queued = second().props.onClick
+      act(() => { void first().props.onClick() })
+      assert.equal(second().props.disabled, true)
+      assert.equal(panel.buttons().find(b => b.children[0] === 'Save shared limit').props.disabled, false)
+      act(() => { void queued() })
+      assert.equal(writes(f), 1)
+      exceptions.grants = []
+      exceptions.serial++
+      await act(async () => done.resolve({ status: 204 }))
+      assert.equal(settings(), undefined)
+      assert.equal(f.buttons().find(b => b.children[0] === 'Allow this session').props.disabled, false)
+      assert.deepEqual(f.notices(), [])
+      assert.doesNotMatch(panel.content(), /Change unconfirmed/)
+    } finally { panel.close(); f.dispose() }
+  }
+})
+
 test('a confirmed limit cannot be resubmitted while the new quota serial is in flight', async () => {
   const f = await fixture('en')
   const panel = f.panel()

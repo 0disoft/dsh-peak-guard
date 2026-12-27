@@ -267,13 +267,21 @@ function reconcile({ input, hostTime }, data) {
 function createChanges(hostTime, refresh) {
   const states = /* @__PURE__ */ new Map();
   const listeners2 = /* @__PURE__ */ new Map();
+  let approvalBusy = false;
+  const busy = (key2) => key2 === "quota" ? !!states.get(key2)?.busy : approvalBusy;
   function update(key2, state) {
+    const sharedChange = key2 !== "quota" && !!states.get(key2)?.busy !== !!state?.busy;
     if (state && (state.busy || listeners2.has(key2))) states.set(key2, state);
     else states.delete(key2);
-    for (const fn of listeners2.get(key2) ?? []) fn();
+    if (sharedChange) {
+      approvalBusy = !!state?.busy;
+      for (const [id, group] of listeners2) {
+        if (id !== "quota") for (const fn of group) fn();
+      }
+    } else for (const fn of listeners2.get(key2) ?? []) fn();
   }
   async function submit(key2, input) {
-    if (states.get(key2)?.busy) return;
+    if (busy(key2)) return;
     let confirmed;
     const pending2 = { input, hostTime: hostTime() };
     update(key2, { busy: true });
@@ -313,7 +321,8 @@ function createChanges(hostTime, refresh) {
         if (!states.get(key2)?.busy) states.delete(key2);
       };
     },
-    get: (key2) => states.get(key2),
+    busy,
+    notice: (key2) => states.get(key2)?.notice,
     dismiss(key2) {
       if (!states.get(key2)?.busy) update(key2);
     },
@@ -328,10 +337,11 @@ function createChanges(hostTime, refresh) {
 }
 function useChange(changes, key2) {
   const subscribe = (0, import_react.useCallback)((fn) => changes.subscribe(key2, fn), [changes, key2]);
-  const state = (0, import_react.useSyncExternalStore)(subscribe, () => changes.get(key2), () => void 0);
+  const busy = (0, import_react.useSyncExternalStore)(subscribe, () => changes.busy(key2), () => false);
+  const notice = (0, import_react.useSyncExternalStore)(subscribe, () => changes.notice(key2), () => void 0);
   return {
-    busy: !!state?.busy,
-    notice: state?.notice,
+    busy,
+    notice,
     submit: (0, import_react.useCallback)((input) => changes.submit(key2, input), [changes, key2]),
     dismiss: () => changes.dismiss(key2)
   };

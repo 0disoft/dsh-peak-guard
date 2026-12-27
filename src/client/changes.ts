@@ -44,13 +44,22 @@ function reconcile({ input, hostTime }: Pending, data: Snapshot): Notice {
 export function createChanges(hostTime: () => number | undefined, refresh: (confirmed?: Mutation) => void) {
   const states = new Map<string, State>()
   const listeners = new Map<string, Set<() => void>>()
+  // All approval controls write against one profile serial. Quota uses its own.
+  let approvalBusy = false
+  const busy = (key: string) => key === 'quota' ? !!states.get(key)?.busy : approvalBusy
   function update(key: string, state?: State) {
+    const sharedChange = key !== 'quota' && !!states.get(key)?.busy !== !!state?.busy
     if (state && (state.busy || listeners.has(key))) states.set(key, state)
     else states.delete(key)
-    for (const fn of listeners.get(key) ?? []) fn()
+    if (sharedChange) {
+      approvalBusy = !!state?.busy
+      for (const [id, group] of listeners) {
+        if (id !== 'quota') for (const fn of group) fn()
+      }
+    } else for (const fn of listeners.get(key) ?? []) fn()
   }
   async function submit(key: string, input: Mutation) {
-    if (states.get(key)?.busy) return
+    if (busy(key)) return
     let confirmed: Mutation | undefined
     const pending = { input, hostTime: hostTime() }
     update(key, { busy: true })
@@ -89,7 +98,8 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
         if (!states.get(key)?.busy) states.delete(key)
       }
     },
-    get: (key: string) => states.get(key),
+    busy,
+    notice: (key: string) => states.get(key)?.notice,
     dismiss(key: string) { if (!states.get(key)?.busy) update(key) },
     needsFull: () => [...states.values()].some(s => s.pending),
     settle(data?: Snapshot, partial = false) {
@@ -103,9 +113,10 @@ export function createChanges(hostTime: () => number | undefined, refresh: (conf
 
 export function useChange(changes: ReturnType<typeof createChanges>, key: string) {
   const subscribe = useCallback((fn: () => void) => changes.subscribe(key, fn), [changes, key])
-  const state = useSyncExternalStore(subscribe, () => changes.get(key), () => undefined)
+  const busy = useSyncExternalStore(subscribe, () => changes.busy(key), () => false)
+  const notice = useSyncExternalStore(subscribe, () => changes.notice(key), () => undefined)
   return {
-    busy: !!state?.busy, notice: state?.notice,
+    busy, notice,
     submit: useCallback((input: Mutation) => changes.submit(key, input), [changes, key]),
     dismiss: () => changes.dismiss(key),
   }
