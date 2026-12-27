@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore, type ComponentType } from 'react'
 import { selected, type Selection, type Policy } from '../shared/target.ts'
-import { resolveLanguage } from '../shared/language.ts'
+import { resolveLanguage, supportedLanguage } from '../shared/language.ts'
 import { preferences } from './settings.ts'
 import type { ComposerBlocks } from './lock.ts'
 
@@ -49,7 +49,8 @@ export function language(host: Host['locale']) {
   if (manual) return manual
   const { active, locales } = host.getLocale()
   const browser = resolveLanguage(navigator.language)
-  const current = resolveLanguage(active)
+  const current = supportedLanguage(active)
+  if (!current) return 'en'
   return current === 'en' && !locales.some(l => resolveLanguage(l.id) === browser) ? browser : current
 }
 

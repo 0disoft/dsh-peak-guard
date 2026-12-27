@@ -13,7 +13,11 @@ export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && Object.hasOwn(languages, value)
 }
 
-export function resolveLanguage(tag: string): Language {
+export function supportedLanguage(tag: string): Language | undefined {
   const base = tag.trim().toLowerCase().split(/[-_.@]/)[0]
-  return isLanguage(base) ? base : 'en'
+  return isLanguage(base) ? base : undefined
+}
+
+export function resolveLanguage(tag: string): Language {
+  return supportedLanguage(tag) ?? 'en'
 }

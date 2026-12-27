@@ -1801,9 +1801,12 @@ var translations = { ko: ko_default, en: en_default, zh: zh_default, hi: hi_defa
 function isLanguage(value) {
   return typeof value === "string" && Object.hasOwn(languages, value);
 }
-function resolveLanguage(tag) {
+function supportedLanguage(tag) {
   const base = tag.trim().toLowerCase().split(/[-_.@]/)[0];
-  return isLanguage(base) ? base : "en";
+  return isLanguage(base) ? base : void 0;
+}
+function resolveLanguage(tag) {
+  return supportedLanguage(tag) ?? "en";
 }
 
 // src/shared/catalog.ts

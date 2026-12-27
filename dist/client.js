@@ -1547,9 +1547,12 @@ var translations = { ko: ko_default, en: en_default, zh: zh_default, hi: hi_defa
 function isLanguage(value) {
   return typeof value === "string" && Object.hasOwn(languages, value);
 }
-function resolveLanguage(tag) {
+function supportedLanguage(tag) {
   const base = tag.trim().toLowerCase().split(/[-_.@]/)[0];
-  return isLanguage(base) ? base : "en";
+  return isLanguage(base) ? base : void 0;
+}
+function resolveLanguage(tag) {
+  return supportedLanguage(tag) ?? "en";
 }
 
 // src/client/settings.ts
@@ -3345,7 +3348,8 @@ function language(host) {
   if (manual) return manual;
   const { active, locales } = host.getLocale();
   const browser = resolveLanguage(navigator.language);
-  const current2 = resolveLanguage(active);
+  const current2 = supportedLanguage(active);
+  if (!current2) return "en";
   return current2 === "en" && !locales.some((l) => resolveLanguage(l.id) === browser) ? browser : current2;
 }
 function useTarget(host, sessionId) {

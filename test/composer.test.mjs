@@ -1149,6 +1149,20 @@ test('auto accepts regional tags, respects installed packs and ignores invalid s
   }
 })
 
+test('an unsupported active locale falls back to English even with a supported browser language', async () => {
+  const f = await fixture('de-DE', 0, null, false, false, [], undefined, 'fr-CA', [{ id: 'de-DE' }, { id: 'en' }])
+  const panel = f.panel()
+  try {
+    assert.equal(JSON.parse(panel.content()).props.lang, 'en')
+    assert.match(f.hint('a'), /API rates are/)
+    act(() => localeButtons(panel)[6].props.onClick())
+    assert.equal(JSON.parse(panel.content()).props.lang, 'fr')
+    act(() => localeButtons(panel)[0].props.onClick())
+    assert.equal(JSON.parse(panel.content()).props.lang, 'en')
+    assert.match(f.hint('a'), /API rates are/)
+  } finally { panel.close(); f.dispose() }
+})
+
 test('language selection survives a storage failure for the life of the window', async () => {
   const f = await fixture('en', 0, '{"display":"warn","lead":5}', true)
   const panel = f.panel()
