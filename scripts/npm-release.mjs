@@ -40,7 +40,24 @@ async function registry() {
   return { latest, published }
 }
 
-if (command === 'preflight') {
+if (command === 'oidc') {
+  const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+  url.searchParams.set('audience', 'npm:registry.npmjs.org')
+  const request = async (target, method, bearer) => {
+    assert.ok(typeof bearer === 'string' && bearer.length, 'Missing OIDC credential')
+    const response = await fetch(target, {
+      method, redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { Authorization: 'Bearer ' + bearer, Accept: 'application/json' },
+    })
+    if (!response.ok) throw Error(target.hostname + ' OIDC HTTP ' + response.status)
+    return response.json()
+  }
+  const { value } = await request(url, 'GET', process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN)
+  const exchange = new URL('/-/npm/v1/oidc/token/exchange/package/' + name.replace('/', '%2f'), 'https://registry.npmjs.org')
+  const { token } = await request(exchange, 'POST', value)
+  assert.ok(typeof token === 'string' && token.length, 'npm did not issue a token')
+  console.log('npm accepted GitHub OIDC for ' + name + '. No publication requested.')
+} else if (command === 'preflight') {
   const { latest, published } = await registry()
   if (published) {
     console.log('Already published with matching integrity. Current latest is ' + latest)

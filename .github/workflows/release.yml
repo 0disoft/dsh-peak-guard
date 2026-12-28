@@ -1,5 +1,5 @@
 name: Validate and publish Peak Guard
-run-name: "${{ inputs.publish && 'Publish' || 'Validate' }} Peak Guard ${{ inputs.version }}"
+run-name: "${{ inputs.verify_oidc && 'Verify OIDC for' || inputs.publish && 'Publish' || 'Validate' }} Peak Guard ${{ inputs.version }}"
 
 on:
   workflow_dispatch:
@@ -8,6 +8,10 @@ on:
         description: Stable version matching main and its Git tag (e.g. 1.13.0)
         required: true
         type: string
+      verify_oidc:
+        description: Verify npm OIDC without publishing (overrides publish)
+        type: boolean
+        default: false
       publish:
         description: Publish the verified tarball to npm latest
         type: boolean
@@ -54,7 +58,14 @@ jobs:
         id: pack
         run: |
           node scripts/npm-release.mjs pack
-          npm publish "0disoft-dsh-peak-guard-$VERSION.tgz" --dry-run --ignore-scripts --access public
+      - name: Check whether a publish dry run is applicable
+        id: registry
+        env:
+          EXPECTED_INTEGRITY: ${{ steps.pack.outputs.integrity }}
+        run: node scripts/npm-release.mjs preflight
+      - name: Dry run for an unpublished version
+        if: steps.registry.outputs.publish == 'true'
+        run: npm publish "0disoft-dsh-peak-guard-$VERSION.tgz" --dry-run --ignore-scripts --access public
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
         with:
@@ -66,7 +77,7 @@ jobs:
 
   publish:
     needs: validate
-    if: inputs.publish && github.repository == '0disoft/dsh-peak-guard' && github.ref == 'refs/heads/main'
+    if: (inputs.publish || inputs.verify_oidc) && github.repository == '0disoft/dsh-peak-guard' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment: npm-release
@@ -91,9 +102,12 @@ jobs:
       - name: Check archive and current npm version
         id: preflight
         run: node scripts/npm-release.mjs preflight
+      - name: Verify GitHub to npm OIDC exchange without publishing
+        if: inputs.verify_oidc
+        run: node scripts/npm-release.mjs oidc
       - name: Publish through npm Trusted Publishing
-        if: steps.preflight.outputs.publish == 'true'
+        if: inputs.publish && !inputs.verify_oidc && steps.preflight.outputs.publish == 'true'
         run: npm publish "0disoft-dsh-peak-guard-$VERSION.tgz" --ignore-scripts --access public --tag latest --provenance --registry=https://registry.npmjs.org/
       - name: Verify npm latest and archive integrity
-        if: steps.preflight.outputs.publish == 'true'
+        if: inputs.publish && !inputs.verify_oidc && steps.preflight.outputs.publish == 'true'
         run: node scripts/npm-release.mjs verify
