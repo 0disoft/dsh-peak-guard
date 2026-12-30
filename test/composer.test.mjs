@@ -171,10 +171,12 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
     },
     consent: () => root.root.findAllByProps({ className: 'peak-dialog-consent' }).map(n => n.children.join('')),
     notices: () => root.root.findAllByProps({ className: 'peak-change-notice' }).map(n => n.children[0]),
+    triggers: () => root.root.findAllByProps({ 'aria-haspopup': 'dialog' }),
     diagnose(index) {
-      const trigger = root.root.findAllByProps({ 'aria-haspopup': 'dialog' })[index]
+      const wrapper = root.root.findAllByProps({ className: 'peak-exception peak-diagnosis' })[index]
+      const trigger = wrapper.findByProps({ 'aria-haspopup': 'dialog' })
       act(() => trigger.props.onClick())
-      return () => trigger.parent.findByProps({ className: 'peak-session-report' }).findAllByType('p')
+      return () => wrapper.findByProps({ className: 'peak-session-report' }).findAllByType('p')
         .map(p => p.children.join('')).join(' ')
     },
     elapse(ms) { now += ms },
@@ -251,7 +253,7 @@ async function fixture(active = 'ko', count = 0, saved = null, failSave = false,
       timers.delete(fn)
       await act(async () => { fn() })
     },
-    buttons: () => root.root.findAllByType('button'),
+    buttons: () => root.root.findAllByType('button').filter(b => b.props['aria-haspopup'] !== 'dialog'),
     badges: () => root.root.findAll(n => !!n.props?.['data-peak-guard']).map(n => n.props),
     async focus(iso) { now = Date.parse(iso); await act(async () => { win.dispatchEvent(new Event('focus')) }) },
     dispose() { act(() => root.unmount()) },
@@ -1384,6 +1386,22 @@ test('v1.8.1 composer locks the five protected IDs only on matching selections',
       await act(async () => f.models.b.set({ current: { provider, model }, routable: true, pending: null }))
       assert.equal(!!input.getSnapshot(), locked, provider)
     }
+  } finally { f.dispose() }
+})
+
+test('the denial label opens diagnosis while a session without a badge retains its own trigger', async () => {
+  const f = await fixture('ko')
+  const t = require('../locale/ko.json')
+  try {
+    await f.policy('enforce')
+    const triggers = f.triggers()
+    assert.equal(triggers.length, 2)
+    assert.deepEqual(triggers[0].children, [t.deniedBadge])
+    assert.equal(triggers[0].parent.props['data-peak-guard'], 'official')
+    assert.equal(triggers[1].props.value, t.meta.title)
+    const before = f.traffic.length
+    assert.ok(f.diagnose(0)().includes(t.denied.split('{time}')[1]))
+    assert.equal(f.traffic.length, before)
   } finally { f.dispose() }
 })
 

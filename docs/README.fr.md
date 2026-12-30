@@ -51,7 +51,7 @@ Le plafond commun est renouvelé à chaque plage du matin et de l’après-midi 
 
 Ouvrez **Paramètres → Peak Guard**.
 
-Sélectionnez **Peak Guard** près de la zone de saisie pour consulter le fournisseur, le modèle, la décision de l’hôte et vos réglages. Cette consultation n’envoie aucun message et n’autorise aucun appel. Les routes de même tarif et de même horaire sont regroupées. L’aperçu local ne confirme pas la protection.
+Sélectionnez le statut près de la zone de saisie (ou **Peak Guard** si aucun statut ne s’affiche) pour consulter le fournisseur, le modèle, la décision de l’hôte et vos réglages. Cette consultation n’envoie aucun message et n’autorise aucun appel. Les routes de même tarif et de même horaire sont regroupées. L’aperçu local ne confirme pas la protection.
 Hors ligne, vous pouvez comparer les horaires de Command Code avec le calendrier des jours fériés chinois. Le blocage des appels ne peut pas être confirmé.
 
 | Paramètre | Options | Défaut | Portée |

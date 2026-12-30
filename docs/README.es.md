@@ -51,7 +51,7 @@ El límite compartido se renueva en cada franja de mañana y tarde de lunes a vi
 
 Abre **Ajustes → Peak Guard**.
 
-Elige **Peak Guard** junto al cuadro de texto para consultar el proveedor, el modelo, la decisión del servidor y tus preferencias. La consulta no envía mensajes ni autoriza llamadas. Los ajustes agrupan rutas con la misma tarifa y hora de cambio. La vista previa local no confirma la protección.
+Selecciona el estado junto al cuadro de texto (o **Peak Guard** si no aparece ningún estado) para consultar el proveedor, el modelo, la decisión del servidor y tus preferencias. La consulta no envía mensajes ni autoriza llamadas. Los ajustes agrupan rutas con la misma tarifa y hora de cambio. La vista previa local no confirma la protección.
 Sin conexión puedes comparar el horario de Command Code con el calendario de festivos chinos. No se puede confirmar el bloqueo de llamadas.
 
 | Ajuste | Opciones | Predeterminado | Alcance |

@@ -2986,7 +2986,7 @@ function explain({ selection, route, reading, t, lang, grant, once }) {
 function Diagnosis(props) {
   const [open, setOpen] = (0, import_react9.useState)(false);
   const dialog = (0, import_react9.useRef)(null);
-  const { selection, t, lang, locked, external, unsupported } = props;
+  const { badge, selection, t, lang, locked, external, unsupported } = props;
   const d = t.diagnosis;
   const current2 = selection.current;
   const prefs = preferences();
@@ -3003,7 +3003,22 @@ function Diagnosis(props) {
       onKeyDown: (event) => event.stopPropagation(),
       onClick: (event) => event.stopPropagation(),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+        badge ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { role: "status", lang, "data-peak-guard": badge.kind, title: badge.title, "aria-label": badge.description, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "button",
+            {
+              type: "button",
+              "aria-label": badge.label + " · " + d.title,
+              "aria-haspopup": "dialog",
+              onClick: () => setOpen(true),
+              children: badge.label
+            }
+          ),
+          badge.detail && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
+            "· ",
+            badge.detail
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
           "input",
           {
             type: "button",
@@ -3267,6 +3282,18 @@ body[data-ds-dark-theme] .peak-exception select {\r
   background: var(--peak-danger-bg-hover);\r
 }\r
 \r
+.peak-diagnosis [data-peak-guard] button {\r
+  font: inherit;\r
+  padding: 0;\r
+  min-height: 1.85rem;\r
+  background: transparent;\r
+}\r
+.peak-diagnosis [data-peak-guard] button:is(:hover, :focus-visible) {\r
+  background: transparent;\r
+  text-decoration: underline;\r
+  text-underline-offset: .18em;\r
+}\r
+\r
 .peak-diagnosis input[type="button"] {\r
   appearance: none;\r
   border: 0;\r
@@ -3422,7 +3449,7 @@ function Warning({ clock, host, sessionId, language: language2 }) {
   const schedule2 = reading && route ? scheduleFor(reading.data, route) : void 0;
   const change = useChange(clock.changes, "session:" + sessionId);
   const unknown = route && route !== "reference" && (!reading || schedule2?.state === "unknown");
-  const remaining = warning && t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes));
+  const remaining = warning ? t.minutes.replace("{n}", String(grant && reading ? Math.ceil((grant.until - reading.time) / 6e4) : warning.minutes)) : "";
   const label = stopped ? quota?.unavailable ? t.paused : t.empty : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge : route === "reference" ? t.referenceBadge : warning?.upcoming ? t.soon : target === "official" ? "2×" : t.short;
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
     styles,
@@ -3440,52 +3467,44 @@ function Warning({ clock, host, sessionId, language: language2 }) {
           once: !!once,
           locked,
           external: status === "external",
-          unsupported: status === "unsupported"
+          unsupported: status === "unsupported",
+          badge: unknown ? {
+            kind: "schedule",
+            label: reading ? t.unknown : t.checking,
+            title: reading ? t.expired : t.checking
+          } : warning ? {
+            kind: locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target,
+            label,
+            title: text,
+            description: text + " · " + remaining,
+            detail: balance && !stopped ? balance : remaining
+          } : void 0
         }
       ),
-      unknown ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { role: "status", lang, "data-peak-guard": "schedule", title: reading ? t.expired : t.checking, children: reading ? t.unknown : t.checking }) : warning && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
-          "span",
-          {
-            role: "status",
-            lang,
-            "data-peak-guard": locked ? "locked" : warning.upcoming && target === "official" ? "advance" : target,
-            title: text,
-            "aria-label": text + " · " + remaining,
-            children: [
-              label,
-              /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { children: [
-                "· ",
-                balance && !stopped ? balance : remaining
-              ] })
-            ]
+      !unknown && warning && data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        ExceptionControl,
+        {
+          clock,
+          change,
+          lang,
+          supportsOnce: !!extra.once,
+          now: reading?.time,
+          zone: reading?.zone,
+          t,
+          allowed: !!held,
+          time,
+          target: {
+            sessionId,
+            provider: route,
+            model,
+            generation: data.generation,
+            revision: data.revision,
+            serial: extra.serial,
+            peakEnd: warning.end
           }
-        ),
-        data && extra && (!stopped || held) && sessionId && route && route !== "reference" && model && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
-          ExceptionControl,
-          {
-            clock,
-            change,
-            lang,
-            supportsOnce: !!extra.once,
-            now: reading?.time,
-            zone: reading?.zone,
-            t,
-            allowed: !!held,
-            time,
-            target: {
-              sessionId,
-              provider: route,
-              model,
-              generation: data.generation,
-              revision: data.revision,
-              serial: extra.serial,
-              peakEnd: warning.end
-            }
-          },
-          JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])
-        )
-      ] })
+        },
+        JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])
+      )
     ] })
   ] });
 }

@@ -64,8 +64,8 @@ export function Warning({ clock, host, sessionId, language }: {
   const schedule = reading && route ? scheduleFor(reading.data, route) : undefined
   const change = useChange(clock.changes, "session:" + sessionId)
   const unknown = route && route !== 'reference' && (!reading || schedule?.state === 'unknown')
-  const remaining = warning && t.minutes.replace('{n}', String(grant && reading
-    ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes))
+  const remaining = warning ? t.minutes.replace('{n}', String(grant && reading
+    ? Math.ceil((grant.until - reading.time) / 60000) : warning.minutes)) : ''
   const label = stopped ? quota?.unavailable ? t.paused : t.empty
     : once ? t.onceBadge : grant ? t.allowedBadge : locked ? t.lockBadge : denied ? t.deniedBadge
     : route === 'reference' ? t.referenceBadge : warning?.upcoming ? t.soon : target === 'official' ? '2×' : t.short
@@ -74,21 +74,19 @@ export function Warning({ clock, host, sessionId, language }: {
     <div className="peak-tools" lang={lang} role="group" aria-label={t.meta.title}>
       <ChangeNotice change={change} t={t} />
       <Diagnosis selection={selection} route={route} reading={reading} t={t} lang={lang}
-        grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'} />
-      {unknown ? <span role="status" lang={lang} data-peak-guard="schedule" title={reading ? t.expired : t.checking}>
-        {reading ? t.unknown : t.checking}
-      </span> : warning && <>
-        <span role="status" lang={lang} data-peak-guard={locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target}
-          title={text} aria-label={text + ' · ' + remaining}>
-          {label}<span>· {balance && !stopped ? balance : remaining}</span>
-        </span>
-        {data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
-          key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
-          clock={clock} change={change} lang={lang} supportsOnce={!!extra.once} now={reading?.time}
-          zone={reading?.zone} t={t} allowed={!!held} time={time}
-          target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
-            serial: extra.serial, peakEnd: warning.end }} />}
-      </>}
+        grant={grant} once={!!once} locked={locked} external={status === 'external'} unsupported={status === 'unsupported'}
+        badge={unknown ? {
+          kind: 'schedule', label: reading ? t.unknown : t.checking, title: reading ? t.expired : t.checking
+        } : warning ? {
+          kind: locked ? 'locked' : warning.upcoming && target === 'official' ? 'advance' : target,
+          label, title: text, description: text + ' · ' + remaining, detail: balance && !stopped ? balance : remaining
+        } : undefined} />
+      {!unknown && warning && data && extra && (!stopped || held) && sessionId && route && route !== 'reference' && model && <ExceptionControl
+        key={JSON.stringify([sessionId, route, model, data.generation, data.revision, warning.end, held?.until, !!single])}
+        clock={clock} change={change} lang={lang} supportsOnce={!!extra.once} now={reading?.time}
+        zone={reading?.zone} t={t} allowed={!!held} time={time}
+        target={{ sessionId, provider: route, model, generation: data.generation, revision: data.revision,
+          serial: extra.serial, peakEnd: warning.end }} />}
     </div>
   </>
 }

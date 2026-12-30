@@ -6,6 +6,7 @@ import type { Reading } from './clock.ts'
 import { preferences } from './settings.ts'
 
 type Props = {
+  badge?: { kind: string, label: string, title: string, description?: string, detail?: string }
   selection: Selection
   route?: DisplayRoute
   reading: Reading | null
@@ -46,7 +47,7 @@ function explain({ selection, route, reading, t, lang, grant, once }: Props) {
 export function Diagnosis(props: Props) {
   const [open, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const { selection, t, lang, locked, external, unsupported } = props
+  const { badge, selection, t, lang, locked, external, unsupported } = props
   const d = t.diagnosis
   const current = selection.current
   const prefs = preferences()
@@ -58,8 +59,12 @@ export function Diagnosis(props: Props) {
 
   return <div className="peak-exception peak-diagnosis" lang={lang}
     onKeyDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <input type="button" value={t.meta.title} title={d.title} aria-label={d.title}
-      aria-haspopup="dialog" onClick={() => setOpen(true)} />
+    {badge ? <span role="status" lang={lang} data-peak-guard={badge.kind} title={badge.title} aria-label={badge.description}>
+      <button type="button" aria-label={badge.label + ' · ' + d.title} aria-haspopup="dialog"
+        onClick={() => setOpen(true)}>{badge.label}</button>
+      {badge.detail && <span>· {badge.detail}</span>}
+    </span> : <input type="button" value={t.meta.title} title={d.title} aria-label={d.title}
+      aria-haspopup="dialog" onClick={() => setOpen(true)} />}
     {open && <dialog className="peak-session-report" ref={dialog} aria-label={d.title} onClose={() => setOpen(false)}>
       <div className="peak-dialog-head">
         <strong>{d.title}</strong>

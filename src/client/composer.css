@@ -214,6 +214,18 @@ body[data-ds-dark-theme] .peak-exception select {
   background: var(--peak-danger-bg-hover);
 }
 
+.peak-diagnosis [data-peak-guard] button {
+  font: inherit;
+  padding: 0;
+  min-height: 1.85rem;
+  background: transparent;
+}
+.peak-diagnosis [data-peak-guard] button:is(:hover, :focus-visible) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
 .peak-diagnosis input[type="button"] {
   appearance: none;
   border: 0;
